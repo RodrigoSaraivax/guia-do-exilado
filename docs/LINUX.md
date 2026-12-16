@@ -25,12 +25,6 @@ npm run dist:linux
 
 O AppImage fica em `release/`, com nome `Guia do Exilado-<versão>-linux.AppImage`. `dist:linux` já executa o `build`; o comando separado acima é o mesmo que se usa para conferir o app antes de empacotar.
 
-Enquanto esta mudança não estiver na branch principal do projeto, clone o fork e a branch com o suporte a Linux:
-
-```bash
-git clone -b cursor/linux-poe2-f728 https://github.com/RodrigoSaraivax/guia-do-exilado.git
-```
-
 O script `scripts/install-linux.sh` faz esses passos, copia o AppImage para `~/.local/bin` e cria o atalho `.desktop`.
 
 ```bash
@@ -81,7 +75,7 @@ O log de diagnóstico fica em `~/.config/guia-do-exilado/debug.log`. Procure est
 - `tecla enviada` — Ctrl+C, o chat ou Esc foi mandado ao jogo
 - `clipboard lido` — a área de transferência foi lida (`item: true` quando o texto parece um item)
 - `log do jogo` — caminho do Client.txt
-- `linux: X11 indisponível` — falta `DISPLAY`, XWayland ou `libxtst6`
+- `linux: X11 indisponível` — falta `DISPLAY` ou XWayland
 
 ---
 
@@ -109,12 +103,6 @@ npm run dist:linux
 ```
 
 The AppImage is written to `release/` as `Guia do Exilado-<version>-linux.AppImage`. `dist:linux` already runs the build; the separate `npm run build` above is how you check the app before packaging.
-
-Until this change is on the project's main branch, clone the fork and the Linux branch:
-
-```bash
-git clone -b cursor/linux-poe2-f728 https://github.com/RodrigoSaraivax/guia-do-exilado.git
-```
 
 `scripts/install-linux.sh` runs these steps, copies the AppImage to `~/.local/bin`, and writes the `.desktop` launcher.
 
@@ -166,4 +154,4 @@ The diagnostic log is `~/.config/guia-do-exilado/debug.log`. Look for:
 - `tecla enviada` — Ctrl+C, chat or Esc was sent to the game
 - `clipboard lido` — the clipboard was read (`item: true` when the text looks like an item)
 - `log do jogo` — Client.txt path
-- `linux: X11 indisponível` — missing `DISPLAY`, XWayland or `libxtst6`
+- `linux: X11 indisponível` — missing `DISPLAY` or XWayland
