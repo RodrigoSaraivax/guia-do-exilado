@@ -7,7 +7,11 @@ import { collector, requireMain } from './fixtures/test-harness.mjs';
 
 const { ok, same, throwsNot, done } = collector('atualização');
 
-const electron = { app: { getVersion: () => '0.8.3', isPackaged: false, getPath: () => os.tmpdir(), quit: () => undefined } };
+const opened = [];
+const electron = {
+  app: { getVersion: () => '0.8.3', isPackaged: false, getPath: () => os.tmpdir(), quit: () => undefined },
+  shell: { openExternal: async (url) => opened.push(url) },
+};
 const { Updater } = requireMain('app/updater.cjs', { electron, real: ['app/lang.cjs'] });
 
 let reply = null;
@@ -149,6 +153,16 @@ for (const tag of ['', null, undefined, 'latest', 'nightly', 'abc.def.ghi', 'v',
   fetched = [];
   await devUp.install();
   same([devUp.status.state, fetched.length], ['error', 0], 'modo dev: instalar só avisa');
+}
+{
+  const up = new Updater(() => undefined);
+  up.kind = 'linux';
+  up.status = { state: 'available', url: 'https://github.com/zahduk/guia-do-exilado/releases/tag/v0.9.0', current: '0.8.3' };
+  fetched = [];
+  await up.install();
+  same(opened.at(-1), up.status.url, 'linux abre a página da release');
+  same(fetched.length, 0, 'linux não baixa o EXE');
+  same(up.status.state, 'available', 'linux continua na página, sem instalador');
 }
 
 done();

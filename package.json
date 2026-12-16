@@ -64,6 +64,7 @@
     "test:compare-text": "node --no-warnings scripts/test-compare-text.mjs",
     "test:follow-payloads": "node --no-warnings scripts/test-follow-payloads.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
+    "test:linux-paths": "node --no-warnings scripts/test-linux-paths.mjs",
     "test:div-rate": "node --no-warnings scripts/test-div-rate.mjs",
     "runes:data": "node dataParser/import-poe2db-runeshape.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
@@ -81,6 +82,7 @@
     "app": "npm run build && electron .",
     "dev": "npm run content && concurrently -k -n ng,electron \"ng serve --port 4300\" \"wait-on http-get://localhost:4300 && node scripts/dev-electron.mjs\"",
     "dist": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux AppImage",
     "dist:dir": "npm run build && electron-builder --win --dir",
     "dist:teste": "npm run build && electron-builder --win portable --config.directories.output=release-teste",
     "icon": "electron scripts/make-icon.cjs"
@@ -123,6 +125,7 @@
     "@parcel/watcher": false
   },
   "description": "Guia do Exilado — Act Tracker e Regex para Path of Exile 2 (pt-BR)",
+  "desktopName": "guia-do-exilado.desktop",
   "license": "MIT",
   "author": "Guia do Exilado",
   "main": "main/src/main.cjs",
@@ -179,6 +182,26 @@
     },
     "portable": {
       "artifactName": "${productName}-${version}-portatil.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "syncDesktopName": true,
+      "artifactName": "${productName}-${version}-linux.${ext}",
+      "synopsis": "Guia do Exilado para Path of Exile 2"
+    },
+    "appImage": {
+      "executableArgs": [
+        "--ozone-platform-hint=auto"
+      ]
     },
     "compression": "maximum",
     "electronLanguages": [

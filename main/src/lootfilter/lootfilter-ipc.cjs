@@ -30,10 +30,16 @@ let lastSendAt = 0;
 let lastCheckAt = 0;
 let lastUpdateSent = null;
 
+let lastGameDirLog = undefined;
+
 function gameDir() {
   const saved = lfStore.getData().gameDir;
-  if (saved && fs.existsSync(saved)) return saved;
-  return paths.findGameDir(paths.gameDirCandidates(app.getPath('documents')));
+  const dir = saved && fs.existsSync(saved) ? saved : paths.findGameDir(paths.gameDirCandidates(app.getPath('documents')));
+  if (dir !== lastGameDirLog) {
+    lastGameDirLog = dir;
+    dlog('filtro: pasta do jogo', { encontrada: !!dir, pasta: dir || '' });
+  }
+  return dir;
 }
 
 // By file first (`#name:` changed on the site), else by name (downloaded again under another file).

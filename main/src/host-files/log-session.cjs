@@ -55,6 +55,7 @@ function createWatcher() {
 // Another log file: the area read from the previous one no longer says where the player is.
 function watchFile(file) {
   if (file !== watcher.file) {
+    dlog('log do jogo', { arquivo: file || '' });
     shared.game.area = null;
     shared.game.hasArea = false;
   }
