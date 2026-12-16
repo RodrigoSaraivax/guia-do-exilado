@@ -1,9 +1,9 @@
 'use strict';
 // Foreground window and key injection for PoE2 on Linux (X11 or XWayland).
-// Keys are delivered with XSendEvent to the game window, with the modifier mask in the
-// event. That is the path libuiohook uses when built without USE_XTEST, which is how
-// uiohook-napi (Exiled Exchange 2, MIT) is built. XTest is not used: Xwayland's input
-// portal can drop those events, so a physical Ctrl plus an injected C never arrives.
+// Same sequence as libuiohook post_event.c when USE_XTEST is off, which is how
+// uiohook-napi (Exiled Exchange 2, MIT) is built: XSendEvent to XGetInputFocus.
+// Ctrl is its own KeyPress/KeyRelease; the letter carries ControlMask in state.
+// XTest is not used: on GNOME/Xwayland it opens the RemoteDesktop portal and steals focus.
 // This file is original; it is not a copy of that project.
 // Overlay placement stays on the screen under the mouse: reading the game's client rect is not implemented.
 const fs = require('node:fs');
@@ -131,15 +131,14 @@ function createApi() {
   const XSendEvent = x11.func('int XSendEvent(void* dpy, uintptr_t w, bool propagate, int64_t mask, void* event)');
   const XSync = x11.func('int XSync(void* dpy, bool discard)');
   const XGetInputFocus = x11.func('int XGetInputFocus(void* dpy, _Out_ uintptr_t* win, _Out_ int32_t* revert)');
-  const XQueryTree = x11.func('int XQueryTree(void* dpy, uintptr_t w, _Out_ uintptr_t* root, _Out_ uintptr_t* parent, _Out_ void** children, _Out_ uint32_t* nchildren)');
-  // uiohook-napi is built without USE_XTEST, so its letters go out with XSendEvent. Wine still
-  // reads modifiers from the real keymap (XQueryKeymap), which XSendEvent does not change.
-  // Modifiers are therefore also posted with XTest, the same keyToggle(Ctrl) EE2 does before C.
-  let XTestFakeKeyEvent = null;
+  const XSelectInput = x11.func('int XSelectInput(void* dpy, uintptr_t w, int64_t mask)');
+  const XLockDisplay = x11.func('void XLockDisplay(void* dpy)');
+  const XUnlockDisplay = x11.func('void XUnlockDisplay(void* dpy)');
+  const XInitThreads = x11.func('int XInitThreads()');
   try {
-    XTestFakeKeyEvent = koffi.load('libXtst.so.6').func('int XTestFakeKeyEvent(void* dpy, uint32_t keycode, bool press, uint32_t delay)');
+    XInitThreads();
   } catch {
-    XTestFakeKeyEvent = null;
+    /* locking still works on the thread that opened the display */
   }
 
   if (!errorHandler) {
@@ -332,8 +331,7 @@ function createApi() {
   // ShiftMask 1, ControlMask 4, Mod1Mask (Alt) 8. Tracked like libuiohook's non-XTest poster.
   const MOD_MASK = { 0x10: 1, 0xa0: 1, 0xa1: 1, 0x11: 4, 0xa2: 4, 0xa3: 4, 0x12: 8, 0xa4: 8, 0xa5: 8 };
   let modState = 0;
-  let gameCache = { at: 0, id: 0 };
-  let sentToActive = false;
+  let lastFocusLog = -1;
 
   function ptrBits(p) {
     if (typeof p === 'bigint') return p;
@@ -353,95 +351,54 @@ function createApi() {
     return false;
   }
 
-  function eventState() {
-    let state = modState;
-    try {
-      const keys = Buffer.alloc(32);
-      XQueryKeymap(dpy, keys);
-      if (keymapDown(keys, 0x11) || keymapDown(keys, 0xa2) || keymapDown(keys, 0xa3)) state |= 4;
-      if (keymapDown(keys, 0x10) || keymapDown(keys, 0xa0) || keymapDown(keys, 0xa1)) state |= 1;
-      if (keymapDown(keys, 0x12) || keymapDown(keys, 0xa4) || keymapDown(keys, 0xa5)) state |= 8;
-    } catch {
-      /* the synthetic mask still applies */
-    }
-    return state;
-  }
-
-  function gameWindowId() {
-    const now = Date.now();
-    if (now - gameCache.at < 500) return gameCache.id;
-    const id = findGame();
-    gameCache = { at: now, id };
-    return id;
-  }
-
-  function parentWindow(win) {
-    const root = [0];
-    const parent = [0];
-    const children = [null];
-    const count = [0];
-    try {
-      if (!XQueryTree(dpy, win, root, parent, children, count)) return 0;
-    } catch {
-      return 0;
-    }
-    if (children[0]) {
-      try {
-        XFree(children[0]);
-      } catch {
-        /* already freed */
-      }
-    }
-    return num(parent[0]);
-  }
-  // uiohook posts to XGetInputFocus, which for Wine is often a child of the top-level game window.
-  function keyTarget() {
-    const game = gameWindowId();
-    const root = num(XDefaultRootWindow(dpy));
+  // libuiohook hook_post_event without USE_XTEST: XGetInputFocus, XSelectInput, XSendEvent, XSync.
+  // state is the mask from keys we already posted, snapshotted before this key updates it.
+  function postToFocus(keycode, down, state) {
     const focus = [0];
     const revert = [0];
-    let focused = 0;
+    let win = 0;
     try {
       XGetInputFocus(dpy, focus, revert);
-      focused = num(focus[0]);
+      win = num(focus[0]);
     } catch {
-      focused = 0;
+      win = 0;
     }
-    if (focused && focused !== root) {
-      let walk = focused;
-      for (let i = 0; i < 8 && walk && walk !== root; i++) {
-        if (game && walk === game) return focused;
-        walk = parentWindow(walk);
-      }
+    const root = num(XDefaultRootWindow(dpy));
+    // None is 0, PointerRoot is 1. Neither is a window.
+    if (!win || win === root || win === 1) {
+      logLine('linux: sem foco para a tecla', { id: win });
+      return false;
     }
-    if (game) return game;
-    const active = card32(root, '_NET_ACTIVE_WINDOW')[0] || 0;
-    if (active && !sentToActive) {
-      sentToActive = true;
-      logLine('linux: tecla na janela ativa', { id: active });
+    if (win !== lastFocusLog) {
+      lastFocusLog = win;
+      logLine('linux: tecla no foco', { id: win });
     }
-    return active;
-  }
-  function sendKey(keycode, down, vk) {
-    if (!keycode) return false;
-    // Modifiers go through XTest first so XQueryKeymap (what Wine reads) shows them down.
-    if (MOD_MASK[vk] && XTestFakeKeyEvent) {
-      XTestFakeKeyEvent(dpy, keycode, down, 0);
-      XFlush(dpy);
-    }
-    const win = keyTarget();
-    if (!win) return false;
-    const maskBit = down ? 1 : 2; // KeyPressMask / KeyReleaseMask
+    const maskBit = down ? 1 : 2;
     const ev = Buffer.alloc(192);
-    ev.writeInt32LE(down ? 2 : 3, 0); // KeyPress / KeyRelease
+    ev.writeInt32LE(down ? 2 : 3, 0);
     ev.writeBigUInt64LE(ptrBits(dpy), 24);
     ev.writeBigUInt64LE(BigInt(win), 32);
-    ev.writeBigUInt64LE(BigInt(num(XDefaultRootWindow(dpy))), 40);
-    ev.writeUInt32LE(eventState() >>> 0, 80);
+    ev.writeBigUInt64LE(BigInt(root), 40);
+    ev.writeUInt32LE(state >>> 0, 80);
     ev.writeUInt32LE(keycode >>> 0, 84);
-    ev.writeInt32LE(1, 88); // same_screen
-    const sent = XSendEvent(dpy, win, false, maskBit, ev);
-    XFlush(dpy);
+    ev.writeInt32LE(1, 88);
+    try {
+      XLockDisplay(dpy);
+    } catch {
+      /* single-threaded display */
+    }
+    let sent = 0;
+    try {
+      XSelectInput(dpy, win, 3);
+      sent = XSendEvent(dpy, win, false, maskBit, ev);
+      XSync(dpy, true);
+    } finally {
+      try {
+        XUnlockDisplay(dpy);
+      } catch {
+        /* not locked */
+      }
+    }
     return sent !== 0;
   }
 
@@ -459,7 +416,7 @@ function createApi() {
     return found;
   }
 
-  logLine('linux: X11 pronto', { xdotool: !!xdotool, teclado: XTestFakeKeyEvent ? 'xtest-mod+xsend' : 'xsend' });
+  logLine('linux: X11 pronto', { xdotool: !!xdotool, teclado: 'xsend-foco' });
 
   let watchTimer = null;
 
@@ -548,14 +505,18 @@ function createApi() {
     },
     MapVirtualKeyW: () => 0,
     keybd_event: (vk, _scan, flags) => {
-      const up = (flags & 2) !== 0;
-      if (up) synthetic.delete(vk);
-      else synthetic.add(vk);
-      const bit = MOD_MASK[vk] || 0;
-      if (up && bit) modState &= ~bit;
+      const down = (flags & 2) === 0;
+      if (down) synthetic.add(vk);
+      else synthetic.delete(vk);
       const kc = keycodeFor(vk);
-      if (kc) sendKey(kc, !up, vk);
-      if (!up && bit) modState |= bit;
+      if (!kc) return;
+      const bit = MOD_MASK[vk] || 0;
+      const state = modState;
+      if (bit) {
+        if (down) modState |= bit;
+        else modState &= ~bit;
+      }
+      postToFocus(kc, down, state);
     },
     GetAsyncKeyState: (vk) => {
       if (synthetic.has(vk)) return -32768;

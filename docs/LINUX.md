@@ -6,7 +6,7 @@ O app no Linux usa X11 ou XWayland para ver a janela do jogo e enviar Ctrl+C, Ct
 
 ## Instalar e gerar o AppImage
 
-Requisitos: `git`, `curl`, `build-essential` e `libx11-6`, que o desktop já traz. `xdotool` é opcional e ajuda a devolver o foco ao jogo (`sudo apt install xdotool`). A letra vai direto para a janela do jogo (XSendEvent). O Ctrl também passa pelo XTest, porque o Wine lê o modificador no teclado real e ignora o campo do evento sintético. Não é preciso entrar no grupo `input`.
+Requisitos: `git`, `curl`, `build-essential` e `libx11-6`, que o desktop já traz. `xdotool` é opcional e ajuda a devolver o foco ao jogo (`sudo apt install xdotool`). Ctrl+C e Ctrl+V são eventos XSendEvent na janela que tem o foco do teclado: um KeyPress do Ctrl, a letra com a máscara do Ctrl, e os soltares. Não usamos XTest, porque no GNOME ele abre o portal de controle remoto e tira o foco do jogo. Não é preciso entrar no grupo `input`.
 
 ```bash
 # Node.js 22
@@ -91,7 +91,7 @@ Short guide for Ubuntu (Wayland session, Path of Exile 2 through Steam/Proton). 
 
 ### Install and build the AppImage
 
-You need `git`, `curl`, `build-essential`, and `libx11-6`, which a desktop already has. `xdotool` is optional and helps put focus back on the game (`sudo apt install xdotool`). The letter is delivered straight to the game window (XSendEvent). Ctrl also goes through XTest, because Wine reads the modifier from the real keymap and ignores the synthetic event field. The `input` group is not required.
+You need `git`, `curl`, `build-essential`, and `libx11-6`, which a desktop already has. `xdotool` is optional and helps put focus back on the game (`sudo apt install xdotool`). Ctrl+C and Ctrl+V are XSendEvent key events sent to the window that has keyboard focus: a Ctrl KeyPress, the letter with the Ctrl mask, then the releases. XTest is not used, because on GNOME it opens the remote-control portal and pulls focus off the game. The `input` group is not required.
 
 ```bash
 # Node.js 22
