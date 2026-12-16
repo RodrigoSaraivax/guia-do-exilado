@@ -62,7 +62,7 @@ Type=Application
 Name=Guia do Exilado
 GenericName=Path of Exile 2 companion
 Comment=Guia do Exilado para Path of Exile 2
-Exec=$HOME/.local/bin/guia-do-exilado.AppImage --ozone-platform-hint=auto %U
+Exec=$HOME/.local/bin/guia-do-exilado.AppImage --ozone-platform=x11 %U
 Icon=guia-do-exilado
 Terminal=false
 Categories=Game;
@@ -76,5 +76,5 @@ fi
 echo
 echo "Pronto: ~/.local/bin/guia-do-exilado.AppImage"
 echo "Atalho: ~/.local/share/applications/guia-do-exilado.desktop"
-echo "Se Ctrl+D não funcionar com o jogo em foco, troque --ozone-platform-hint=auto por --ozone-platform=x11 nessa linha Exec."
+echo "O atalho já abre com --ozone-platform=x11 (necessário no Wayland para os atalhos globais)."
 echo "Se o Client.txt não for achado: Configurações → Integrações. Ver docs/LINUX.md."

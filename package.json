@@ -200,7 +200,7 @@
     },
     "appImage": {
       "executableArgs": [
-        "--ozone-platform-hint=auto"
+        "--ozone-platform=x11"
       ]
     },
     "compression": "maximum",

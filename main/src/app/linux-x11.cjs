@@ -130,6 +130,17 @@ function createApi() {
   const XSetErrorHandler = x11.func('void* XSetErrorHandler(void* cb)');
   const XSendEvent = x11.func('int XSendEvent(void* dpy, uintptr_t w, bool propagate, int64_t mask, void* event)');
   const XSync = x11.func('int XSync(void* dpy, bool discard)');
+  const XGetInputFocus = x11.func('int XGetInputFocus(void* dpy, _Out_ uintptr_t* win, _Out_ int32_t* revert)');
+  const XQueryTree = x11.func('int XQueryTree(void* dpy, uintptr_t w, _Out_ uintptr_t* root, _Out_ uintptr_t* parent, _Out_ void** children, _Out_ uint32_t* nchildren)');
+  // uiohook-napi is built without USE_XTEST, so its letters go out with XSendEvent. Wine still
+  // reads modifiers from the real keymap (XQueryKeymap), which XSendEvent does not change.
+  // Modifiers are therefore also posted with XTest, the same keyToggle(Ctrl) EE2 does before C.
+  let XTestFakeKeyEvent = null;
+  try {
+    XTestFakeKeyEvent = koffi.load('libXtst.so.6').func('int XTestFakeKeyEvent(void* dpy, uint32_t keycode, bool press, uint32_t delay)');
+  } catch {
+    XTestFakeKeyEvent = null;
+  }
 
   if (!errorHandler) {
     const proto = koffi.proto('int GdeXError(void* dpy, void* ev)');
@@ -211,6 +222,14 @@ function createApi() {
 
   let lastMiss = '';
   let lastFound = -1;
+  let stickyGame = 0;
+  let xdotool = '';
+  try {
+    const found = spawnSync('sh', ['-c', 'command -v xdotool'], { encoding: 'utf8', timeout: 500 });
+    if (found.status === 0) xdotool = found.stdout.trim();
+  } catch {
+    xdotool = '';
+  }
   function noteFound(id) {
     if (id !== lastFound) {
       lastFound = id;
@@ -218,9 +237,35 @@ function createApi() {
     }
     return id;
   }
+  function titleOf(win) {
+    try {
+      return textOf(win);
+    } catch {
+      return null;
+    }
+  }
+  // A short _NET_CLIENT_LIST (0 or 1 windows) is a bad read, not "the game closed".
+  function stickyStillGame() {
+    if (!stickyGame) return false;
+    const title = titleOf(stickyGame);
+    if (title === null || /^path of exile 2$/i.test(String(title).trim())) return true;
+    stickyGame = 0;
+    return false;
+  }
+  function xdotoolGame() {
+    if (!xdotool) return 0;
+    try {
+      const run = spawnSync(xdotool, ['search', '--name', '^Path of Exile 2$'], { encoding: 'utf8', timeout: 400 });
+      if (run.status !== 0) return 0;
+      const id = Number(String(run.stdout).trim().split(/\s+/)[0]);
+      return id || 0;
+    } catch {
+      return 0;
+    }
+  }
   function findGame() {
     const wins = topLevel();
-    let fallback = 0;
+    let exact = 0;
     for (const win of wins) {
       let info;
       try {
@@ -228,20 +273,24 @@ function createApi() {
       } catch {
         continue;
       }
-      if (!isGameWindow(info.title, info.cls, info.name)) continue;
-      if (/^path of exile 2$/i.test(info.title.trim())) return noteFound(win);
-      if (!fallback) fallback = win;
-    }
-    if (!fallback) {
-      const key = String(wins.length);
-      if (key !== lastMiss) {
-        lastMiss = key;
-        logLine('linux: jogo não está na lista', { janelas: wins.length });
+      if (/^path of exile 2$/i.test(info.title.trim())) {
+        exact = win;
+        break;
       }
-      return noteFound(0);
     }
-    lastMiss = '';
-    return noteFound(fallback);
+    if (!exact && wins.length < 2 && !stickyGame) exact = xdotoolGame();
+    if (exact) {
+      stickyGame = exact;
+      lastMiss = '';
+      return noteFound(exact);
+    }
+    if (stickyStillGame()) return noteFound(stickyGame);
+    const key = String(wins.length);
+    if (key !== lastMiss) {
+      lastMiss = key;
+      logLine('linux: jogo não está na lista', { janelas: wins.length });
+    }
+    return noteFound(0);
   }
 
   function pidOf(win) {
@@ -326,14 +375,62 @@ function createApi() {
     return id;
   }
 
-  function sendKey(keycode, down) {
-    const game = gameWindowId();
-    const win = game || card32(num(XDefaultRootWindow(dpy)), '_NET_ACTIVE_WINDOW')[0] || 0;
-    if (!game && win && !sentToActive) {
-      sentToActive = true;
-      logLine('linux: tecla na janela ativa', { id: win });
+  function parentWindow(win) {
+    const root = [0];
+    const parent = [0];
+    const children = [null];
+    const count = [0];
+    try {
+      if (!XQueryTree(dpy, win, root, parent, children, count)) return 0;
+    } catch {
+      return 0;
     }
-    if (!win || !keycode) return false;
+    if (children[0]) {
+      try {
+        XFree(children[0]);
+      } catch {
+        /* already freed */
+      }
+    }
+    return num(parent[0]);
+  }
+  // uiohook posts to XGetInputFocus, which for Wine is often a child of the top-level game window.
+  function keyTarget() {
+    const game = gameWindowId();
+    const root = num(XDefaultRootWindow(dpy));
+    const focus = [0];
+    const revert = [0];
+    let focused = 0;
+    try {
+      XGetInputFocus(dpy, focus, revert);
+      focused = num(focus[0]);
+    } catch {
+      focused = 0;
+    }
+    if (focused && focused !== root) {
+      let walk = focused;
+      for (let i = 0; i < 8 && walk && walk !== root; i++) {
+        if (game && walk === game) return focused;
+        walk = parentWindow(walk);
+      }
+    }
+    if (game) return game;
+    const active = card32(root, '_NET_ACTIVE_WINDOW')[0] || 0;
+    if (active && !sentToActive) {
+      sentToActive = true;
+      logLine('linux: tecla na janela ativa', { id: active });
+    }
+    return active;
+  }
+  function sendKey(keycode, down, vk) {
+    if (!keycode) return false;
+    // Modifiers go through XTest first so XQueryKeymap (what Wine reads) shows them down.
+    if (MOD_MASK[vk] && XTestFakeKeyEvent) {
+      XTestFakeKeyEvent(dpy, keycode, down, 0);
+      XFlush(dpy);
+    }
+    const win = keyTarget();
+    if (!win) return false;
     const maskBit = down ? 1 : 2; // KeyPressMask / KeyReleaseMask
     const ev = Buffer.alloc(192);
     ev.writeInt32LE(down ? 2 : 3, 0); // KeyPress / KeyRelease
@@ -344,7 +441,7 @@ function createApi() {
     ev.writeUInt32LE(keycode >>> 0, 84);
     ev.writeInt32LE(1, 88); // same_screen
     const sent = XSendEvent(dpy, win, false, maskBit, ev);
-    XSync(dpy, false);
+    XFlush(dpy);
     return sent !== 0;
   }
 
@@ -362,15 +459,7 @@ function createApi() {
     return found;
   }
 
-  let xdotool = '';
-  try {
-    const found = spawnSync('sh', ['-c', 'command -v xdotool'], { encoding: 'utf8', timeout: 500 });
-    if (found.status === 0) xdotool = found.stdout.trim();
-  } catch {
-    xdotool = '';
-  }
-
-  logLine('linux: X11 pronto', { xdotool: !!xdotool, teclado: 'xsend' });
+  logLine('linux: X11 pronto', { xdotool: !!xdotool, teclado: XTestFakeKeyEvent ? 'xtest-mod+xsend' : 'xsend' });
 
   let watchTimer = null;
 
@@ -465,7 +554,7 @@ function createApi() {
       const bit = MOD_MASK[vk] || 0;
       if (up && bit) modState &= ~bit;
       const kc = keycodeFor(vk);
-      if (kc) sendKey(kc, !up);
+      if (kc) sendKey(kc, !up, vk);
       if (!up && bit) modState |= bit;
     },
     GetAsyncKeyState: (vk) => {

@@ -6,7 +6,7 @@ O app no Linux usa X11 ou XWayland para ver a janela do jogo e enviar Ctrl+C, Ct
 
 ## Instalar e gerar o AppImage
 
-Requisitos: `git`, `curl`, `build-essential` e `libx11-6`, que o desktop já traz. `xdotool` é opcional e ajuda a devolver o foco ao jogo (`sudo apt install xdotool`). As teclas vão direto para a janela do jogo (XSendEvent), não pelo XTest: o portal de input do Xwayland pode descartar o XTest. Não é preciso entrar no grupo `input`.
+Requisitos: `git`, `curl`, `build-essential` e `libx11-6`, que o desktop já traz. `xdotool` é opcional e ajuda a devolver o foco ao jogo (`sudo apt install xdotool`). A letra vai direto para a janela do jogo (XSendEvent). O Ctrl também passa pelo XTest, porque o Wine lê o modificador no teclado real e ignora o campo do evento sintético. Não é preciso entrar no grupo `input`.
 
 ```bash
 # Node.js 22
@@ -41,16 +41,10 @@ O script `scripts/install-linux.sh` faz esses passos, copia o AppImage para `~/.
 
 ```bash
 chmod +x "release/Guia do Exilado-"*.AppImage
-"./release/Guia do Exilado-"*.AppImage --ozone-platform-hint=auto
-```
-
-No Wayland, se Ctrl+D, F5 ou F6 não fizerem nada com o jogo em foco, feche o app e abra com XWayland:
-
-```bash
 "./release/Guia do Exilado-"*.AppImage --ozone-platform=x11
 ```
 
-O atalho criado pelo script usa `--ozone-platform-hint=auto`. Para trocar, edite `~/.local/share/applications/guia-do-exilado.desktop` e mude a linha `Exec=`.
+O atalho criado pelo script já usa `--ozone-platform=x11`. No Wayland é isso que faz o atalho global chegar com o jogo em foco.
 
 ## Client.txt e filtro de itens
 
@@ -71,7 +65,7 @@ Se o rodapé não achar o log, em **Configurações → Integrações** escolha 
 
 ## Limitações
 
-- Atalhos globais com o jogo em foco, no Wayland, dependem de `--ozone-platform=x11` (XWayland instalado). Com `--ozone-platform-hint=auto` eles podem não disparar.
+- Atalhos globais com o jogo em foco, no Wayland, precisam de `--ozone-platform=x11` (XWayland instalado). O atalho `.desktop` já passa essa opção.
 - Os painéis não se alinham à janela do jogo: caem no monitor que está sob o mouse.
 - Devolver o foco ao jogo funciona melhor com `xdotool`. Sem ele, alguns desktops ignoram o pedido.
 - A atualização automática não baixa o AppImage. O botão abre a página de releases.
@@ -79,7 +73,7 @@ Se o rodapé não achar o log, em **Configurações → Integrações** escolha 
 
 ## Se algo falhar
 
-O log de diagnóstico fica em `~/.config/Guia do Exilado/debug.log`. Procure estas linhas:
+O log de diagnóstico fica em `~/.config/guia-do-exilado/debug.log`. Procure estas linhas:
 
 - `atalhos registrados` — a tecla foi aceita
 - `atalho NÃO registrado` — outro programa está com a tecla, ou o Wayland não entregou o atalho
@@ -97,7 +91,7 @@ Short guide for Ubuntu (Wayland session, Path of Exile 2 through Steam/Proton). 
 
 ### Install and build the AppImage
 
-You need `git`, `curl`, `build-essential`, and `libx11-6`, which a desktop already has. `xdotool` is optional and helps put focus back on the game (`sudo apt install xdotool`). Keys are delivered straight to the game window (XSendEvent), not through XTest: Xwayland's input portal can drop XTest events. The `input` group is not required.
+You need `git`, `curl`, `build-essential`, and `libx11-6`, which a desktop already has. `xdotool` is optional and helps put focus back on the game (`sudo apt install xdotool`). The letter is delivered straight to the game window (XSendEvent). Ctrl also goes through XTest, because Wine reads the modifier from the real keymap and ignores the synthetic event field. The `input` group is not required.
 
 ```bash
 # Node.js 22
@@ -132,16 +126,10 @@ git clone -b cursor/linux-poe2-f728 https://github.com/RodrigoSaraivax/guia-do-e
 
 ```bash
 chmod +x "release/Guia do Exilado-"*.AppImage
-"./release/Guia do Exilado-"*.AppImage --ozone-platform-hint=auto
-```
-
-On Wayland, if Ctrl+D, F5 or F6 do nothing while the game is focused, quit and start with XWayland:
-
-```bash
 "./release/Guia do Exilado-"*.AppImage --ozone-platform=x11
 ```
 
-The launcher from the script uses `--ozone-platform-hint=auto`. Edit `Exec=` in `~/.local/share/applications/guia-do-exilado.desktop` to switch.
+The launcher from the script already uses `--ozone-platform=x11`. On Wayland that is what delivers global hotkeys while the game is focused.
 
 ### Client.txt and the loot filter
 
@@ -162,7 +150,7 @@ If the footer does not find the log, pick `Client.txt` from the game's `logs` fo
 
 ### Limitations
 
-- Global hotkeys while the game is focused on Wayland need `--ozone-platform=x11` (XWayland installed). With `--ozone-platform-hint=auto` they may not fire.
+- Global hotkeys while the game is focused on Wayland need `--ozone-platform=x11` (XWayland installed). The `.desktop` launcher already passes that flag.
 - Panels are not aligned to the game window. They open on the monitor under the mouse.
 - Returning focus to the game works better with `xdotool`. Without it, some desktops ignore the request.
 - Automatic update does not download the AppImage. The button opens the releases page.
@@ -170,7 +158,7 @@ If the footer does not find the log, pick `Client.txt` from the game's `logs` fo
 
 ### When something fails
 
-The diagnostic log is `~/.config/Guia do Exilado/debug.log`. Look for:
+The diagnostic log is `~/.config/guia-do-exilado/debug.log`. Look for:
 
 - `atalhos registrados` — the hotkey was accepted
 - `atalho NÃO registrado` — another program owns the key, or Wayland did not deliver it
