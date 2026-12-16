@@ -34,7 +34,12 @@ const followWindow = require('../windowing/follow-window.cjs');
 const liveWindow = require('../windowing/live-window.cjs');
 
 // Windows repeats a held hotkey: each one runs once per press (ESC has its own hold logic).
-const pressGuard = createPressGuard({ isKeyDown, vkOf, repeatDelayMs: keyRepeatDelayMs });
+const pressGuard = createPressGuard({
+  isKeyDown,
+  vkOf,
+  repeatDelayMs: keyRepeatDelayMs,
+  blindRepeatMs: () => (process.platform === 'linux' ? 400 : 0),
+});
 
 // Keys the app sends to the game, and the game's own copy keys: as a hotkey they would trigger on every copy or paste.
 const SENT_KEYS = new Set(['ctrl+alt+c', 'ctrl+c', 'ctrl+v', 'ctrl+f', 'ctrl+a']);

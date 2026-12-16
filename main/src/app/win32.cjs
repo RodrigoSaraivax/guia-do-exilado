@@ -138,7 +138,10 @@ function matchGame(className, title) {
   if (isPoeClass && /path of exile 2/i.test(t)) return 'classe+título';
   if (NOT_GAME_CLASS.test(String(className || ''))) return '';
   // Proton on Linux: the X11 class is the Steam appid (2694490) or the exe name, not POEWindowClass.
-  if (/steam_app_2694490/i.test(String(className || ''))) return 'steam appid';
+  if (/steam_app_2694490/i.test(String(className || ''))) {
+    if (!t || /^(default ime|steam|input|xalia event window)$/i.test(t)) return '';
+    return 'steam appid';
+  }
   if (/pathofexile/i.test(String(className || '')) && !/^path of exile\s*$/i.test(t.trim())) return 'classe wine';
   if (extraTitle && t.toLowerCase().includes(extraTitle) && !BROWSER_TITLE.test(t)) return 'título do jogador';
   // A browser tab with the game name in its title is not the game (the real title is short, no browser brand).
@@ -340,7 +343,7 @@ function foregroundInfo() {
       const key = `${info.poeFocused}|${info.via}|${info.className}`;
       if (key !== lastLinuxFg) {
         lastLinuxFg = key;
-        note('janela ativa', { jogo: info.poeFocused, via: info.via, classe: info.className || '' });
+        note('janela ativa', { jogo: info.poeFocused, via: info.via, classe: info.className || '', tituloPoe2: /^path of exile 2$/i.test(String(title).trim()) });
       }
     }
     return info;
@@ -353,7 +356,8 @@ function foregroundInfo() {
 // Ctrl is pressed only if not already down, and let go 10 ms later (the game was dropping an instant release).
 const CTRL_RELEASE_MS = 10;
 function tapCtrlC(a) {
-  const pressCtrl = !isKeyDown(0x11);
+  // Linux: the hotkey's physical Ctrl is not part of an XSendEvent. Send our own Ctrl so the C event carries ControlMask.
+  const pressCtrl = a.platform === 'linux' || !isKeyDown(0x11);
   // Release scheduled first: a key call that throws must not leave Ctrl down in the game.
   if (pressCtrl) setTimeout(() => kb(a, 0x11, 0x0002), CTRL_RELEASE_MS);
   if (pressCtrl) kb(a, 0x11, 0);
@@ -378,7 +382,7 @@ function sendItemCopy() {
     copyBusy = false;
   }, 260);
   tapCtrlC(a);
-  note('tecla enviada', { acao: 'Ctrl+C' });
+  note('tecla enviada', { acao: 'Ctrl+C', via: a.platform || 'win32' });
   return true;
 }
 
@@ -555,7 +559,7 @@ async function sendChatPaste(heldAccelerator = '', canSend = () => true) {
   kb(a, VK_CONTROL, KEYUP);
   kb(a, VK_RETURN, 0);
   kb(a, VK_RETURN, KEYUP);
-  note('tecla enviada', { acao: 'Enter Ctrl+V Enter' });
+  note('tecla enviada', { acao: 'Enter Ctrl+V Enter', via: a.platform || 'win32' });
   return true;
 }
 

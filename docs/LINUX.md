@@ -6,7 +6,7 @@ O app no Linux usa X11 ou XWayland para ver a janela do jogo e enviar Ctrl+C, Ct
 
 ## Instalar e gerar o AppImage
 
-Requisitos: `git`, `curl`, `build-essential` e as bibliotecas que o desktop já traz (`libx11-6`, `libxtst6`). `xdotool` é opcional e ajuda a devolver o foco ao jogo (`sudo apt install xdotool`). Não é preciso entrar no grupo `input`: as teclas passam pelo XTest, não pelo evdev.
+Requisitos: `git`, `curl`, `build-essential` e `libx11-6`, que o desktop já traz. `xdotool` é opcional e ajuda a devolver o foco ao jogo (`sudo apt install xdotool`). As teclas vão direto para a janela do jogo (XSendEvent), não pelo XTest: o portal de input do Xwayland pode descartar o XTest. Não é preciso entrar no grupo `input`.
 
 ```bash
 # Node.js 22
@@ -97,7 +97,7 @@ Short guide for Ubuntu (Wayland session, Path of Exile 2 through Steam/Proton). 
 
 ### Install and build the AppImage
 
-You need `git`, `curl`, `build-essential`, and the X libraries a desktop already has (`libx11-6`, `libxtst6`). `xdotool` is optional and helps put focus back on the game (`sudo apt install xdotool`). The `input` group is not required: keys go through XTest, not evdev.
+You need `git`, `curl`, `build-essential`, and `libx11-6`, which a desktop already has. `xdotool` is optional and helps put focus back on the game (`sudo apt install xdotool`). Keys are delivered straight to the game window (XSendEvent), not through XTest: Xwayland's input portal can drop XTest events. The `input` group is not required.
 
 ```bash
 # Node.js 22

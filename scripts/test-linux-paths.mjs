@@ -70,6 +70,10 @@ test('game window: PoE2 title, Steam appid and PoE1 rejected', () => {
   assert.equal(isGameWindow('Path of Exile 2', '', ''), true);
   assert.equal(isGameWindow('Path of Exile', 'pathofexile.exe', 'pathofexile.exe'), false);
   assert.equal(isGameWindow('Path of Exile 2 - Google Chrome', 'google-chrome', 'google-chrome'), false);
+  assert.equal(isGameWindow('Default IME', 'steam_app_2694490', 'steam_app_2694490'), false);
+  assert.equal(isGameWindow('Steam', 'steam_app_2694490', 'steam_app_2694490'), false);
+  assert.equal(isGameWindow('', 'steam_app_2694490', 'steam_app_2694490'), false);
+  assert.equal(isGameWindow('Xalia event window', 'steam_app_2694490', 'steam_app_2694490'), false);
 });
 
 test('Ctrl maps to both X11 control keysyms', () => {

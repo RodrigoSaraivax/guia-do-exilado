@@ -1,7 +1,9 @@
 'use strict';
 // Foreground window and key injection for PoE2 on Linux (X11 or XWayland).
-// Keys go through the XTest extension, the same mechanism libuiohook uses in
-// Exiled Exchange 2 (MIT, https://github.com/Kvan7/Exiled-Exchange-2).
+// Keys are delivered with XSendEvent to the game window, with the modifier mask in the
+// event. That is the path libuiohook uses when built without USE_XTEST, which is how
+// uiohook-napi (Exiled Exchange 2, MIT) is built. XTest is not used: Xwayland's input
+// portal can drop those events, so a physical Ctrl plus an injected C never arrives.
 // This file is original; it is not a copy of that project.
 // Overlay placement stays on the screen under the mouse: reading the game's client rect is not implemented.
 const fs = require('node:fs');
@@ -9,17 +11,30 @@ const { spawnSync } = require('node:child_process');
 const { installDirFromBlob } = require('../host-files/linux-paths.cjs');
 
 const BROWSER = /(chrome|chromium|edge|firefox|brave|opera|vivaldi|discord|youtube|twitch)/i;
+// Proton opens several windows with the game's class. Only the real client is the game.
+const HELPER_TITLE = /^(default ime|steam|input|xalia event window)$/i;
 
 function isGameWindow(title, className, resName) {
   const t = String(title || '').trim();
   const cls = String(className || '');
   const name = String(resName || '');
-  if (BROWSER.test(t)) return false;
+  if (BROWSER.test(t) || HELPER_TITLE.test(t)) return false;
   const poe2Id = /steam_app_2694490/i.test(cls) || /steam_app_2694490/i.test(name);
   const poeExe = /pathofexile/i.test(cls) || /pathofexile/i.test(name) || cls === 'POEWindowClass';
   if (/^path of exile\s*$/i.test(t) && !poe2Id && !/path of exile 2/i.test(cls + name)) return false;
-  if (poe2Id || poeExe) return true;
+  if (/^path of exile 2$/i.test(t)) return true;
+  if (!t) return false;
+  if (poe2Id || poeExe) return /^path of exile 2\b/i.test(t);
   return /^path of exile 2\b/i.test(t) && t.length <= 80;
+}
+
+// koffi.decode of more than one integer comes back as a TypedArray. Array#concat does not flatten those.
+function asIds(decoded) {
+  if (decoded == null) return [];
+  if (typeof decoded === 'number' || typeof decoded === 'bigint') return [num(decoded)];
+  if (ArrayBuffer.isView(decoded)) return Array.from(decoded, (v) => num(v));
+  if (Array.isArray(decoded)) return decoded.flatMap(asIds);
+  return [num(decoded)];
 }
 
 // Windows virtual-key codes used by win32.cjs, as X11 keysyms (keysymdef.h).
@@ -92,11 +107,9 @@ let errorHandler = null;
 function createApi() {
   let koffi;
   let x11;
-  let xtst;
   try {
     koffi = require('koffi');
     x11 = koffi.load('libX11.so.6');
-    xtst = koffi.load('libXtst.so.6');
   } catch (err) {
     logLine('linux: X11 indisponível', { msg: String(err?.message || err) });
     return null;
@@ -115,7 +128,8 @@ function createApi() {
   const XRaiseWindow = x11.func('int XRaiseWindow(void* dpy, uintptr_t w)');
   const XSetInputFocus = x11.func('int XSetInputFocus(void* dpy, uintptr_t w, int revert, uint32_t time)');
   const XSetErrorHandler = x11.func('void* XSetErrorHandler(void* cb)');
-  const XTestFakeKeyEvent = xtst.func('int XTestFakeKeyEvent(void* dpy, uint32_t keycode, bool press, uint32_t delay)');
+  const XSendEvent = x11.func('int XSendEvent(void* dpy, uintptr_t w, bool propagate, int64_t mask, void* event)');
+  const XSync = x11.func('int XSync(void* dpy, bool discard)');
 
   if (!errorHandler) {
     const proto = koffi.proto('int GdeXError(void* dpy, void* ev)');
@@ -150,8 +164,8 @@ function createApi() {
     const format = num(fmt[0]);
     const count = num(nitems[0]);
     try {
-      if (!count) return { format, values: [] };
-      if (format === 32) return { format, values: [].concat(koffi.decode(data[0], 'uint32_t', count)).map(num) };
+      if (!count || count > 4096) return { format, values: [] };
+      if (format === 32) return { format, values: asIds(koffi.decode(data[0], 'uint32_t', count)).filter(Boolean) };
       if (format === 8) return { format, values: Buffer.from(koffi.decode(data[0], 'uint8_t', count)) };
       return null;
     } finally {
@@ -195,12 +209,39 @@ function createApi() {
     return { title: textOf(win), cls, name };
   }
 
-  function findGame() {
-    for (const win of topLevel()) {
-      const info = describe(win);
-      if (isGameWindow(info.title, info.cls, info.name)) return win;
+  let lastMiss = '';
+  let lastFound = -1;
+  function noteFound(id) {
+    if (id !== lastFound) {
+      lastFound = id;
+      logLine('linux: janela do jogo', { id, achou: !!id });
     }
-    return 0;
+    return id;
+  }
+  function findGame() {
+    const wins = topLevel();
+    let fallback = 0;
+    for (const win of wins) {
+      let info;
+      try {
+        info = describe(win);
+      } catch {
+        continue;
+      }
+      if (!isGameWindow(info.title, info.cls, info.name)) continue;
+      if (/^path of exile 2$/i.test(info.title.trim())) return noteFound(win);
+      if (!fallback) fallback = win;
+    }
+    if (!fallback) {
+      const key = String(wins.length);
+      if (key !== lastMiss) {
+        lastMiss = key;
+        logLine('linux: jogo não está na lista', { janelas: wins.length });
+      }
+      return noteFound(0);
+    }
+    lastMiss = '';
+    return noteFound(fallback);
   }
 
   function pidOf(win) {
@@ -239,6 +280,73 @@ function createApi() {
   const synthetic = new Set();
   const procs = new Map();
   const keycodeCache = new Map();
+  // ShiftMask 1, ControlMask 4, Mod1Mask (Alt) 8. Tracked like libuiohook's non-XTest poster.
+  const MOD_MASK = { 0x10: 1, 0xa0: 1, 0xa1: 1, 0x11: 4, 0xa2: 4, 0xa3: 4, 0x12: 8, 0xa4: 8, 0xa5: 8 };
+  let modState = 0;
+  let gameCache = { at: 0, id: 0 };
+  let sentToActive = false;
+
+  function ptrBits(p) {
+    if (typeof p === 'bigint') return p;
+    if (typeof p === 'number') return BigInt(p);
+    try {
+      return BigInt(koffi.address(p));
+    } catch {
+      return 0n;
+    }
+  }
+
+  function keymapDown(keys, vk) {
+    for (const sym of vkKeysyms(vk)) {
+      const kc = num(XKeysymToKeycode(dpy, sym));
+      if (kc && keys[kc >> 3] & (1 << (kc & 7))) return true;
+    }
+    return false;
+  }
+
+  function eventState() {
+    let state = modState;
+    try {
+      const keys = Buffer.alloc(32);
+      XQueryKeymap(dpy, keys);
+      if (keymapDown(keys, 0x11) || keymapDown(keys, 0xa2) || keymapDown(keys, 0xa3)) state |= 4;
+      if (keymapDown(keys, 0x10) || keymapDown(keys, 0xa0) || keymapDown(keys, 0xa1)) state |= 1;
+      if (keymapDown(keys, 0x12) || keymapDown(keys, 0xa4) || keymapDown(keys, 0xa5)) state |= 8;
+    } catch {
+      /* the synthetic mask still applies */
+    }
+    return state;
+  }
+
+  function gameWindowId() {
+    const now = Date.now();
+    if (now - gameCache.at < 500) return gameCache.id;
+    const id = findGame();
+    gameCache = { at: now, id };
+    return id;
+  }
+
+  function sendKey(keycode, down) {
+    const game = gameWindowId();
+    const win = game || card32(num(XDefaultRootWindow(dpy)), '_NET_ACTIVE_WINDOW')[0] || 0;
+    if (!game && win && !sentToActive) {
+      sentToActive = true;
+      logLine('linux: tecla na janela ativa', { id: win });
+    }
+    if (!win || !keycode) return false;
+    const maskBit = down ? 1 : 2; // KeyPressMask / KeyReleaseMask
+    const ev = Buffer.alloc(192);
+    ev.writeInt32LE(down ? 2 : 3, 0); // KeyPress / KeyRelease
+    ev.writeBigUInt64LE(ptrBits(dpy), 24);
+    ev.writeBigUInt64LE(BigInt(win), 32);
+    ev.writeBigUInt64LE(BigInt(num(XDefaultRootWindow(dpy))), 40);
+    ev.writeUInt32LE(eventState() >>> 0, 80);
+    ev.writeUInt32LE(keycode >>> 0, 84);
+    ev.writeInt32LE(1, 88); // same_screen
+    const sent = XSendEvent(dpy, win, false, maskBit, ev);
+    XSync(dpy, false);
+    return sent !== 0;
+  }
 
   function keycodeFor(vk) {
     if (keycodeCache.has(vk)) return keycodeCache.get(vk);
@@ -262,7 +370,7 @@ function createApi() {
     xdotool = '';
   }
 
-  logLine('linux: X11 pronto', { xdotool: !!xdotool });
+  logLine('linux: X11 pronto', { xdotool: !!xdotool, teclado: 'xsend' });
 
   let watchTimer = null;
 
@@ -354,20 +462,18 @@ function createApi() {
       const up = (flags & 2) !== 0;
       if (up) synthetic.delete(vk);
       else synthetic.add(vk);
+      const bit = MOD_MASK[vk] || 0;
+      if (up && bit) modState &= ~bit;
       const kc = keycodeFor(vk);
-      if (!kc) return;
-      XTestFakeKeyEvent(dpy, kc, !up, 0);
-      XFlush(dpy);
+      if (kc) sendKey(kc, !up);
+      if (!up && bit) modState |= bit;
     },
     GetAsyncKeyState: (vk) => {
       if (synthetic.has(vk)) return -32768;
       try {
         const keys = Buffer.alloc(32);
         XQueryKeymap(dpy, keys);
-        for (const sym of vkKeysyms(vk)) {
-          const kc = num(XKeysymToKeycode(dpy, sym));
-          if (kc && keys[kc >> 3] & (1 << (kc & 7))) return -32768;
-        }
+        if (keymapDown(keys, vk)) return -32768;
       } catch {
         return 0;
       }
