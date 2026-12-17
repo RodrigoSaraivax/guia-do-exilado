@@ -125,6 +125,9 @@ function createApi() {
   );
   const XKeysymToKeycode = x11.func('uint32_t XKeysymToKeycode(void* dpy, uintptr_t keysym)');
   const XQueryKeymap = x11.func('int XQueryKeymap(void* dpy, _Out_ uint8_t* keys)');
+  const XQueryPointer = x11.func(
+    'bool XQueryPointer(void* dpy, uintptr_t w, _Out_ uintptr_t* root, _Out_ uintptr_t* child, _Out_ int32_t* rx, _Out_ int32_t* ry, _Out_ int32_t* wx, _Out_ int32_t* wy, _Out_ uint32_t* mask)',
+  );
   const XRaiseWindow = x11.func('int XRaiseWindow(void* dpy, uintptr_t w)');
   const XSetInputFocus = x11.func('int XSetInputFocus(void* dpy, uintptr_t w, int revert, uint32_t time)');
   const XSetErrorHandler = x11.func('void* XSetErrorHandler(void* cb)');
@@ -519,6 +522,24 @@ function createApi() {
       postToFocus(kc, down, state);
     },
     GetAsyncKeyState: (vk) => {
+      // Mouse buttons are not in the keyboard map. XQueryKeymap never sees them, so a drag
+      // that waits on the left button (quests, HUD, price, widgets) ended after 250 ms.
+      const button = vk === 0x01 ? 256 : vk === 0x02 ? 512 : vk === 0x04 ? 1024 : 0;
+      if (button) {
+        try {
+          const root = [0];
+          const child = [0];
+          const rx = [0];
+          const ry = [0];
+          const wx = [0];
+          const wy = [0];
+          const mask = [0];
+          if (!XQueryPointer(dpy, num(XDefaultRootWindow(dpy)), root, child, rx, ry, wx, wy, mask)) return 0;
+          return (num(mask[0]) & button) !== 0 ? -32768 : 0;
+        } catch {
+          return 0;
+        }
+      }
       if (synthetic.has(vk)) return -32768;
       try {
         const keys = Buffer.alloc(32);
