@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+// Fake user32 sequence number. On Linux the module would open X11 instead.
+process.env.GDE_FORCE_WIN32 = '1';
 
 const board = { seq: 1, text: '', html: '', rtf: '', image: null, writes: 0, files: false };
 const set = (data) => {

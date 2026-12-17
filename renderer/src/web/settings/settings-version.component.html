@@ -18,13 +18,16 @@
       @switch (up.state) {
         @case ('checking') { <span class="d">{{ 'update.checking' | t }}</span> }
         @case ('none') { <span class="d">{{ 'update.upToDate' | t }}</span> }
-        @case ('available') { <span class="d ok">{{ 'update.available' | t: { v: up.latest ?? '' } }}</span> }
+        @case ('available') {
+          <span class="d ok">{{ 'update.available' | t: { v: up.latest ?? '' } }}</span>
+          @if (up.kind === 'linux') { <span class="d">{{ 'update.linuxHint' | t }}</span> }
+        }
         @case ('error') { <span class="d warn">{{ 'set.upd.error' | t }}</span> }
       }
     </div>
     <div class="set-ctrl">
       @if (up.state === 'available' && up.kind !== 'dev') {
-        <button class="btn small primary" (click)="updates.install()">{{ 'update.install' | t }}</button>
+        <button class="btn small primary" (click)="updates.install()">{{ (up.kind === 'linux' ? 'update.openReleases' : 'update.install') | t }}</button>
       } @else {
         <button class="btn small" (click)="updates.check()"><app-icon name="reset" [size]="16" /> {{ 'update.checkNow' | t }}</button>
       }

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+// The fake user32 below is the Windows keyboard. On Linux the real module would open X11.
+process.env.GDE_FORCE_WIN32 = '1';
 const kb = { down: new Set(), sent: [] };
 const fakeKoffi = {
   load: () => ({

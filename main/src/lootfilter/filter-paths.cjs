@@ -31,16 +31,36 @@ function readHeader(text) {
   return header;
 }
 
+let linuxLootCache = { key: '', at: 0, list: [] };
+
+function linuxLootCandidates(env) {
+  const os = require('node:os');
+  const lp = require('../host-files/linux-paths.cjs');
+  const home = env.HOME || os.homedir();
+  const key = home + '|' + (env.XDG_DATA_HOME || '');
+  if (linuxLootCache.key === key && Date.now() - linuxLootCache.at < 30 * 1000) return linuxLootCache.list;
+  const roots = lp.expandSteamRoots(lp.steamRootCandidates(home, env), (file) => {
+    try {
+      return fs.readFileSync(file, 'utf8');
+    } catch {
+      return '';
+    }
+  });
+  linuxLootCache = { key, at: Date.now(), list: lp.protonLootDirs(roots) };
+  return linuxLootCache.list;
+}
+
 function gameDirCandidates(documentsDir, env = process.env) {
   const roots = [documentsDir];
   for (const base of [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial]) {
     if (base) roots.push(path.join(base, 'Documents'), path.join(base, 'Documentos'));
   }
   if (env.USERPROFILE) roots.push(path.join(env.USERPROFILE, 'Documents'));
+  if (process.platform === 'linux' || env.GDE_LINUX_LOOT === '1') roots.push(...linuxLootCandidates(env));
   const seen = new Set();
   return roots
     .filter(Boolean)
-    .map((r) => path.join(r, GAME_FOLDER))
+    .map((r) => (r.endsWith(GAME_FOLDER) ? r : path.join(r, GAME_FOLDER)))
     .filter((p) => (seen.has(p.toLowerCase()) ? false : seen.add(p.toLowerCase())));
 }
 

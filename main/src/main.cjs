@@ -189,7 +189,12 @@ app.whenReady().then(() => {
   shared.config = shared.configStore.read() || {};
   trayMenu.applyLang();
   storeProblem.ready();
-  dlog('inicio', { version: app.getVersion(), focus: foregroundInfo().available });
+  const ozone = process.argv.find((a) => a.startsWith('--ozone-platform')) || '';
+  dlog('inicio', { version: app.getVersion(), focus: foregroundInfo().available, plataforma: process.platform, sessao: process.env.XDG_SESSION_TYPE || '', ozone });
+  const forcedX11 = process.argv.some((a, i) => a === '--ozone-platform=x11' || (a === '--ozone-platform' && process.argv[i + 1] === 'x11'));
+  if (process.platform === 'linux' && (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === 'wayland') && !forcedX11) {
+    dlog('linux: no Wayland os atalhos globais podem não disparar com o jogo em foco. Rode com --ozone-platform=x11');
+  }
 
   logSession.createWatcher();
 

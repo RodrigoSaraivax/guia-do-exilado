@@ -34,7 +34,12 @@ const followWindow = require('../windowing/follow-window.cjs');
 const liveWindow = require('../windowing/live-window.cjs');
 
 // Windows repeats a held hotkey: each one runs once per press (ESC has its own hold logic).
-const pressGuard = createPressGuard({ isKeyDown, vkOf, repeatDelayMs: keyRepeatDelayMs });
+const pressGuard = createPressGuard({
+  isKeyDown,
+  vkOf,
+  repeatDelayMs: keyRepeatDelayMs,
+  blindRepeatMs: () => (process.platform === 'linux' ? 400 : 0),
+});
 
 // Keys the app sends to the game, and the game's own copy keys: as a hotkey they would trigger on every copy or paste.
 const SENT_KEYS = new Set(['ctrl+alt+c', 'ctrl+c', 'ctrl+v', 'ctrl+f', 'ctrl+a']);
@@ -46,6 +51,9 @@ function isLayoutKey(accel) {
   const key = s === '+' || s.endsWith('++') ? '+' : s.split('+').pop() || '';
   return key.length === 1 && !/^[A-Za-z0-9=-]$/.test(key);
 }
+
+let registeredBatch = null;
+let lastRegLog = '';
 
 function tryRegister(accel, fn) {
   if (SENT_KEYS.has(String(accel).toLowerCase().replace(/\s+/g, ''))) {
@@ -63,7 +71,10 @@ function tryRegister(accel, fn) {
       shared.lastHotkeyAt = Date.now();
       fn();
     };
-    if (globalShortcut.register(accel, onKey)) return true;
+    if (globalShortcut.register(accel, onKey)) {
+      if (registeredBatch) registeredBatch.push(String(accel));
+      return true;
+    }
     dlog('atalho NÃO registrado (outro programa usa a tecla?)', { key: accel });
   } catch (err) {
     dlog('atalho falhou', { key: accel, err: err.message });
@@ -95,6 +106,7 @@ function registerHotkeys() {
   globalShortcut.unregisterAll();
   pressGuard.reset();
   if (!shared.hotkeysActive) return;
+  registeredBatch = [];
   shared.hotkeyConflicts = new Set(); // only rebuilt on a real registration: the warning stays visible when the player opens the Guide
   const hk = shared.config?.hotkeys || {};
   const bindFn = (accel, fn, opts) => (accel ? tryRegister(accel, pressGuard.oncePerPress(accel, fn, opts)) : false);
@@ -172,6 +184,12 @@ function registerHotkeys() {
       gameFocus.pollEnv();
     });
   }
+  const summary = (registeredBatch || []).slice().sort().join('|');
+  if (summary !== lastRegLog) {
+    lastRegLog = summary;
+    dlog('atalhos registrados', { keys: registeredBatch || [], conflitos: [...shared.hotkeyConflicts] });
+  }
+  registeredBatch = null;
 }
 
 Object.assign(exports, { registerHotkeys });

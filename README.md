@@ -65,6 +65,8 @@ Requisitos: Node.js 22+.
     npm run dev     # app com recarga
     npm run dist    # gera instalador e portátil em release/
 
+No Linux o guia de instalação, o AppImage (`npm run dist:linux`) e os limites (Wayland, atalhos, filtro no Proton) estão em [docs/LINUX.md](docs/LINUX.md). O script `scripts/install-linux.sh` gera o AppImage e o atalho `.desktop`.
+
 ## Licença
 
 MIT ([LICENSE](LICENSE)). Licenças de terceiros: [NOTICE.md](NOTICE.md).
@@ -98,6 +100,8 @@ Free companion app for **Path of Exile 2**, in English and Portuguese.
 - **Tools:** chat macros (F3), hideout (F5), alarms, notes and trades.
 
 Follows GGG's rules: one action per key, no screen reading, no memory access.
+
+**Linux:** install steps, the AppImage (`npm run dist:linux`) and the limits (Wayland hotkeys, Proton loot filter) are in [docs/LINUX.md](docs/LINUX.md). `scripts/install-linux.sh` builds the AppImage and a `.desktop` launcher.
 
 **Support the project:** the app is free and always will be. If it helps you, you can chip in on [LivePix](https://livepix.gg/zahduk).
 

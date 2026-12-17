@@ -70,14 +70,34 @@ function folderList(libs, driveList) {
 let foldersCache = { at: 0, list: [] };
 let foldersScan = null;
 
+async function windowsGameFolders() {
+  const driveList = await drives();
+  return folderList(await steamLibraries(driveList), driveList);
+}
+
+// Steam on Linux (deb, Flatpak, Snap) plus libraries named in libraryfolders.vdf.
+async function linuxGameFolders() {
+  const os = require('node:os');
+  const lp = require('./linux-paths.cjs');
+  const home = process.env.HOME || os.homedir();
+  const roots = lp.steamRootCandidates(home, process.env);
+  const present = [];
+  for (const root of roots) {
+    if (await exists(path.join(root, 'steamapps'))) present.push(root);
+    const text = await withTimeout(fs.promises.readFile(path.join(root, 'steamapps', 'libraryfolders.vdf'), 'utf8').catch(() => null), null);
+    if (text) present.push(...lp.libraryFoldersFromVdf(text));
+  }
+  const installs = lp.installFoldersFromRoots(present.length ? present : roots);
+  return installs;
+}
+
 /** Possible install folders; rescans in the background at most every 10 minutes. */
 function gameFolders() {
   const fresh = foldersCache.list.length && Date.now() - foldersCache.at < FOLDERS_TTL_MS;
   if (fresh) return Promise.resolve(foldersCache.list);
   foldersScan ??= (async () => {
     sawTimeout = false;
-    const driveList = await drives();
-    const list = folderList(await steamLibraries(driveList), driveList);
+    const list = process.platform === 'linux' ? await linuxGameFolders() : await windowsGameFolders();
     const ttl = sawTimeout ? RETRY_AFTER_TIMEOUT_MS : FOLDERS_TTL_MS;
     foldersCache = { at: Date.now() - (FOLDERS_TTL_MS - ttl), list };
     return foldersCache.list;

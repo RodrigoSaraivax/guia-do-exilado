@@ -1,6 +1,6 @@
 'use strict';
 // Only this repo's release files; size and GitHub's SHA-256 are checked (no SHA-256 = refused).
-const { app } = require('electron');
+const { app, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -52,7 +52,7 @@ class Updater {
     this.log = log || (() => {});
     this.current = process.env.GDE_FAKE_VERSION || app.getVersion();
     this.portableFile = process.env.PORTABLE_EXECUTABLE_FILE || null;
-    this.kind = !app.isPackaged ? 'dev' : this.portableFile ? 'portable' : 'installed';
+    this.kind = !app.isPackaged ? 'dev' : process.platform === 'linux' ? 'linux' : this.portableFile ? 'portable' : 'installed';
     this.status = { state: 'idle', current: this.current, kind: this.kind };
     this.release = null;
     this.busy = false;
@@ -159,6 +159,20 @@ class Updater {
     if (this.busy || this.installing) return;
     if (this.kind === 'dev') {
       this.set({ state: 'error', error: tr('Atualização automática só funciona no EXE.', 'Automatic update only works in the packaged app.') });
+      return;
+    }
+    // No Linux build is published as an installer; open the release page instead of downloading the Windows EXE.
+    if (this.kind === 'linux') {
+      const url = this.status?.url || this.release?.html_url || `https://github.com/${REPO}/releases/latest`;
+      try {
+        if (!shell?.openExternal) throw new Error(tr('Não foi possível abrir o navegador.', 'Could not open the browser.'));
+        await shell.openExternal(url);
+        this.set({ state: 'available', url, error: undefined });
+        this.log('update linux', { url });
+      } catch (err) {
+        this.set({ state: 'error', error: String(err.message || err) });
+        this.log('update erro', String(err.message || err));
+      }
       return;
     }
     // Locked before the check (which has its own busy flag): two quick clicks never download twice.

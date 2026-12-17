@@ -19,7 +19,7 @@ type Unsub = () => void;
 export interface UpdateStatus {
   state: 'idle' | 'checking' | 'available' | 'none' | 'downloading' | 'installing' | 'error';
   current: string;
-  kind: 'installed' | 'portable' | 'dev';
+  kind: 'installed' | 'portable' | 'dev' | 'linux';
   latest?: string;
   url?: string;
   notes?: string;
