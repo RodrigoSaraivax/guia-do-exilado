@@ -11,6 +11,7 @@ const { placeOnGame } = require('./game-place.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const overlayDrag = require('./overlay-drag.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 const KIND = 'live';
 // Right side of the game, below the minimap.
@@ -30,7 +31,7 @@ function createLiveWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

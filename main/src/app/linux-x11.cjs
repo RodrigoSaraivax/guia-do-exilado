@@ -7,7 +7,7 @@
 // This file is original; it is not a copy of that project.
 // Overlay placement stays on the screen under the mouse: reading the game's client rect is not implemented.
 const fs = require('node:fs');
-const { spawnSync } = require('node:child_process');
+const path = require('node:path');
 const { installDirFromBlob } = require('../host-files/linux-paths.cjs');
 
 const BROWSER = /(chrome|chromium|edge|firefox|brave|opera|vivaldi|discord|youtube|twitch)/i;
@@ -94,6 +94,29 @@ function num(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
+// Windows VK_LBUTTON/RBUTTON/MBUTTON -> XQueryPointer masks. Button2 is the middle button, Button3 the right.
+function mouseButtonMask(vk) {
+  if (vk === 0x01) return 256;
+  if (vk === 0x02) return 1024;
+  if (vk === 0x04) return 512;
+  return 0;
+}
+
+function findOnPath(name, env = process.env) {
+  const pathEnv = env.PATH || env.Path || '';
+  for (const dir of pathEnv.split(path.delimiter)) {
+    if (!dir) continue;
+    const full = path.join(dir, name);
+    try {
+      fs.accessSync(full, fs.constants.X_OK);
+      return full;
+    } catch {
+      /* next PATH entry */
+    }
+  }
+  return '';
+}
+
 function logLine(msg, extra) {
   try {
     require('./debug-log.cjs').dlog(msg, extra);
@@ -134,7 +157,9 @@ function createApi() {
   const XSendEvent = x11.func('int XSendEvent(void* dpy, uintptr_t w, bool propagate, int64_t mask, void* event)');
   const XSync = x11.func('int XSync(void* dpy, bool discard)');
   const XGetInputFocus = x11.func('int XGetInputFocus(void* dpy, _Out_ uintptr_t* win, _Out_ int32_t* revert)');
-  const XSelectInput = x11.func('int XSelectInput(void* dpy, uintptr_t w, int64_t mask)');
+  const XQueryTree = x11.func(
+    'int XQueryTree(void* dpy, uintptr_t w, _Out_ uintptr_t* root, _Out_ uintptr_t* parent, _Out_ void** children, _Out_ uint32_t* n)',
+  );
   const XLockDisplay = x11.func('void XLockDisplay(void* dpy)');
   const XUnlockDisplay = x11.func('void XUnlockDisplay(void* dpy)');
   const XInitThreads = x11.func('int XInitThreads()');
@@ -216,6 +241,23 @@ function createApi() {
     return listed.length ? listed : card32(root, '_NET_CLIENT_LIST_STACKING');
   }
 
+  function treeChildren(win) {
+    const root = [0];
+    const parent = [0];
+    const children = [null];
+    const n = [0];
+    if (!XQueryTree(dpy, win, root, parent, children, n) || !children[0] || !num(n[0])) return [];
+    try {
+      return asIds(koffi.decode(children[0], 'uint64_t', num(n[0]))).filter(Boolean);
+    } finally {
+      try {
+        XFree(children[0]);
+      } catch {
+        /* already freed */
+      }
+    }
+  }
+
   function describe(win) {
     if (!win) return { title: '', cls: '', name: '' };
     const { name, cls } = classOf(win);
@@ -225,13 +267,6 @@ function createApi() {
   let lastMiss = '';
   let lastFound = -1;
   let stickyGame = 0;
-  let xdotool = '';
-  try {
-    const found = spawnSync('sh', ['-c', 'command -v xdotool'], { encoding: 'utf8', timeout: 500 });
-    if (found.status === 0) xdotool = found.stdout.trim();
-  } catch {
-    xdotool = '';
-  }
   function noteFound(id) {
     if (id !== lastFound) {
       lastFound = id;
@@ -254,16 +289,25 @@ function createApi() {
     stickyGame = 0;
     return false;
   }
-  function xdotoolGame() {
-    if (!xdotool) return 0;
-    try {
-      const run = spawnSync(xdotool, ['search', '--name', '^Path of Exile 2$'], { encoding: 'utf8', timeout: 400 });
-      if (run.status !== 0) return 0;
-      const id = Number(String(run.stdout).trim().split(/\s+/)[0]);
-      return id || 0;
-    } catch {
-      return 0;
+  function treeGame() {
+    const root = num(XDefaultRootWindow(dpy));
+    const stack = treeChildren(root);
+    while (stack.length) {
+      const win = stack.pop();
+      let info;
+      try {
+        info = describe(win);
+      } catch {
+        continue;
+      }
+      if (/^path of exile 2$/i.test(String(info.title || '').trim())) return win;
+      try {
+        stack.push(...treeChildren(win));
+      } catch {
+        /* window gone */
+      }
     }
+    return 0;
   }
   function findGame() {
     const wins = topLevel();
@@ -280,7 +324,7 @@ function createApi() {
         break;
       }
     }
-    if (!exact && wins.length < 2 && !stickyGame) exact = xdotoolGame();
+    if (!exact && wins.length < 2 && !stickyGame) exact = treeGame();
     if (exact) {
       stickyGame = exact;
       lastMiss = '';
@@ -354,7 +398,8 @@ function createApi() {
     return false;
   }
 
-  // libuiohook hook_post_event without USE_XTEST: XGetInputFocus, XSelectInput, XSendEvent, XSync.
+  // XSendEvent to the focused window. The game already selects KeyPress/KeyRelease; selecting them here
+  // would make this process receive every key the player types in the game.
   // state is the mask from keys we already posted, snapshotted before this key updates it.
   function postToFocus(keycode, down, state) {
     const focus = [0];
@@ -392,7 +437,6 @@ function createApi() {
     }
     let sent = 0;
     try {
-      XSelectInput(dpy, win, 3);
       sent = XSendEvent(dpy, win, false, maskBit, ev);
       XSync(dpy, true);
     } finally {
@@ -419,7 +463,7 @@ function createApi() {
     return found;
   }
 
-  logLine('linux: X11 pronto', { xdotool: !!xdotool, teclado: 'xsend-foco' });
+  logLine('linux: X11 pronto', { teclado: 'xsend-foco' });
 
   let watchTimer = null;
 
@@ -471,10 +515,15 @@ function createApi() {
       const id = num(hwnd);
       if (!id) return false;
       try {
-        if (xdotool) {
-          const run = spawnSync(xdotool, ['windowactivate', String(id)], { timeout: 800 });
-          if (run.status === 0) return true;
-        }
+        // EWMH: the window manager activates the window. Same request xdotool windowactivate sends, without blocking.
+        const root = num(XDefaultRootWindow(dpy));
+        const ev = Buffer.alloc(192);
+        ev.writeInt32LE(33, 0);
+        ev.writeBigUInt64LE(BigInt(id), 32);
+        ev.writeBigUInt64LE(BigInt(atom('_NET_ACTIVE_WINDOW')), 40);
+        ev.writeInt32LE(32, 48);
+        ev.writeBigInt64LE(2n, 56);
+        XSendEvent(dpy, root, false, 0x180000, ev);
         XRaiseWindow(dpy, id);
         XSetInputFocus(dpy, id, 2, 0);
         XFlush(dpy);
@@ -524,7 +573,7 @@ function createApi() {
     GetAsyncKeyState: (vk) => {
       // Mouse buttons are not in the keyboard map. XQueryKeymap never sees them, so a drag
       // that waits on the left button (quests, HUD, price, widgets) ended after 250 ms.
-      const button = vk === 0x01 ? 256 : vk === 0x02 ? 512 : vk === 0x04 ? 1024 : 0;
+      const button = mouseButtonMask(vk);
       if (button) {
         try {
           const root = [0];
@@ -575,4 +624,4 @@ function createApi() {
   };
 }
 
-module.exports = { createApi, isGameWindow, vkKeysyms, writeWide };
+module.exports = { createApi, isGameWindow, vkKeysyms, writeWide, mouseButtonMask, findOnPath };

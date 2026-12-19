@@ -22,6 +22,11 @@ require.cache[win32Path] = {
       os.fg = h;
       return true;
     },
+    focusGameWindow: () => {
+      os.restored.push('game');
+      os.fg = 'game';
+      return true;
+    },
   },
 };
 const { dropFocusable } = require('../main/src/windowing/overlay-show.cjs');
@@ -50,43 +55,60 @@ function test(name, fn) {
   console.log('ok -', name);
 }
 
-test('visible overlay: the game keeps the foreground', () => {
-  const w = fakeWin();
-  dropFocusable(w);
-  assert.equal(w.focusable, false);
-  assert.equal(os.fg, 'game');
-  assert.deepEqual(os.restored, ['game']);
-  assert.ok(logged.includes('foco: protegido ao soltar janela'));
-});
+if (process.platform === 'linux') {
+  test('linux: overlay stays focusable so clicks still arrive', () => {
+    const w = fakeWin();
+    dropFocusable(w);
+    assert.equal(w.focusable, true);
+    assert.equal(os.fg, 'game');
+  });
 
-test('hidden overlay: nothing moves and nothing is restored', () => {
-  const w = fakeWin({ visible: false });
-  dropFocusable(w);
-  assert.equal(w.focusable, false);
-  assert.equal(os.fg, 'game');
-  assert.deepEqual(os.restored, []);
-});
+  test('linux: focused overlay gives the keyboard back to the game', () => {
+    const w = fakeWin({ focused: true });
+    os.fg = 'overlay';
+    dropFocusable(w);
+    assert.equal(w.focusable, true);
+    assert.deepEqual(os.restored, ['game']);
+  });
+} else {
+  test('visible overlay: the game keeps the foreground', () => {
+    const w = fakeWin();
+    dropFocusable(w);
+    assert.equal(w.focusable, false);
+    assert.equal(os.fg, 'game');
+    assert.deepEqual(os.restored, ['game']);
+    assert.ok(logged.includes('foco: protegido ao soltar janela'));
+  });
 
-test('already unfocusable: untouched', () => {
-  const w = fakeWin({ focusable: false });
-  dropFocusable(w);
-  assert.equal(os.fg, 'game');
-  assert.deepEqual(os.restored, []);
-});
+  test('hidden overlay: nothing moves and nothing is restored', () => {
+    const w = fakeWin({ visible: false });
+    dropFocusable(w);
+    assert.equal(w.focusable, false);
+    assert.equal(os.fg, 'game');
+    assert.deepEqual(os.restored, []);
+  });
 
-test('focused overlay: the caller hands focus back, the overlay is not restored', () => {
-  const w = fakeWin({ focused: true });
-  os.fg = 'overlay';
-  dropFocusable(w);
-  assert.deepEqual(os.restored, []);
-});
+  test('already unfocusable: untouched', () => {
+    const w = fakeWin({ focusable: false });
+    dropFocusable(w);
+    assert.equal(os.fg, 'game');
+    assert.deepEqual(os.restored, []);
+  });
 
-test('another program the player picked keeps the foreground', () => {
-  const w = fakeWin();
-  os.fg = 'browser';
-  dropFocusable(w);
-  assert.equal(os.fg, 'browser');
-});
+  test('focused overlay: the caller hands focus back, the overlay is not restored', () => {
+    const w = fakeWin({ focused: true });
+    os.fg = 'overlay';
+    dropFocusable(w);
+    assert.deepEqual(os.restored, []);
+  });
+
+  test('another program the player picked keeps the foreground', () => {
+    const w = fakeWin();
+    os.fg = 'browser';
+    dropFocusable(w);
+    assert.equal(os.fg, 'browser');
+  });
+}
 
 test('destroyed or missing window: no error', () => {
   dropFocusable(null);

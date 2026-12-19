@@ -12,6 +12,7 @@ const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const overlayDrag = require('./overlay-drag.cjs');
 const { validCardState } = require('../follow/follow-payloads.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 // Left side of the game, below the top bar (clear of the flasks, the minimap and the HUD at the bottom).
 const PLACE_FX = 0.02;
@@ -33,7 +34,7 @@ function createFollowWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

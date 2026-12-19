@@ -10,6 +10,7 @@ const { applyZoom } = require('./zoom.cjs');
 const { gameBounds } = require('./game-place.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 // held: a slow first load must not show the window after the key was let go.
 const stashState = { held: false, visible: false, booting: false, strip: [], follow: [], hit: false, mouseDown: false, timer: null };
@@ -27,7 +28,7 @@ function createStashWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

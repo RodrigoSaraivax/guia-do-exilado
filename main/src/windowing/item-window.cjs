@@ -9,6 +9,7 @@ const { dlog } = require('../app/debug-log.cjs');
 const { itemWidth, applyZoom, itemZoom } = require('./zoom.cjs');
 const { looksLikeItem } = require('../app/item-text.cjs');
 const overlays = require('./overlays.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 const itemState = { visible: false, anchor: { x: 0, y: 0 }, shownAt: 0, height: 300 };
 
@@ -20,7 +21,7 @@ function createItemWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

@@ -10,7 +10,7 @@ const clipRestore = require('../shortcuts/clip-restore.cjs');
 const itemWindow = require('./item-window.cjs');
 const overlays = require('./overlays.cjs');
 const priceTipWindow = require('./price-tip.cjs');
-const { dropFocusable, showOverlay } = require('./overlay-show.cjs');
+const { dropFocusable, showOverlay, overlayFocusable } = require('./overlay-show.cjs');
 const { prepareBackdrop, showBackdrop, hideBackdrop, backdropCatchesClicks } = require('./price-backdrop.cjs');
 
 // The window shows once the item is read (offers still loading); if that is slow (first download of the site data) it
@@ -33,7 +33,7 @@ function createPriceWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

@@ -6,7 +6,7 @@ O app no Linux usa X11 ou XWayland para ver a janela do jogo e enviar Ctrl+C, Ct
 
 ## Instalar e gerar o AppImage
 
-Requisitos: `git`, `curl`, `build-essential` e `libx11-6`, que o desktop já traz. `xdotool` é opcional e ajuda a devolver o foco ao jogo (`sudo apt install xdotool`). Ctrl+C e Ctrl+V são eventos XSendEvent na janela que tem o foco do teclado: um KeyPress do Ctrl, a letra com a máscara do Ctrl, e os soltares. Não usamos XTest, porque no GNOME ele abre o portal de controle remoto e tira o foco do jogo. Não é preciso entrar no grupo `input`.
+Requisitos: `git`, `curl`, `build-essential` e `libx11-6`, que o desktop já traz. Ctrl+C e Ctrl+V são eventos XSendEvent na janela que tem o foco do teclado: um KeyPress do Ctrl, a letra com a máscara do Ctrl, e os soltares. Não usamos XTest, porque no GNOME ele abre o portal de controle remoto e tira o foco do jogo. Não é preciso entrar no grupo `input`.
 
 ```bash
 # Node.js 22
@@ -35,10 +35,10 @@ O script `scripts/install-linux.sh` faz esses passos, copia o AppImage para `~/.
 
 ```bash
 chmod +x "release/Guia do Exilado-"*.AppImage
-"./release/Guia do Exilado-"*.AppImage --ozone-platform=x11
+"./release/Guia do Exilado-"*.AppImage
 ```
 
-O atalho criado pelo script já usa `--ozone-platform=x11`. No Wayland é isso que faz o atalho global chegar com o jogo em foco.
+O AppImage não precisa de FUSE 2. No Wayland o app se reabre sozinho com `--ozone-platform=x11` (XWayland). O atalho do script já passa essa opção. É isso que faz o atalho global chegar com o jogo em foco.
 
 ## Client.txt e filtro de itens
 
@@ -59,9 +59,9 @@ Se o rodapé não achar o log, em **Configurações → Integrações** escolha 
 
 ## Limitações
 
-- Atalhos globais com o jogo em foco, no Wayland, precisam de `--ozone-platform=x11` (XWayland instalado). O atalho `.desktop` já passa essa opção.
+- Atalhos globais com o jogo em foco, no Wayland, precisam de `--ozone-platform=x11` (XWayland instalado). Sem a opção, o app se reabre com ela. O atalho `.desktop` já a passa.
 - Os painéis não se alinham à janela do jogo: caem no monitor que está sob o mouse.
-- Devolver o foco ao jogo funciona melhor com `xdotool`. Sem ele, alguns desktops ignoram o pedido.
+- Em tela cheia o jogo prende o mouse. Com o cursor sobre um painel do Guia, o painel pega o teclado para o clique chegar; ao sair de cima dele, o teclado volta ao jogo.
 - A atualização automática não baixa o AppImage. O botão abre a página de releases.
 - Use o jogo em janela ou tela cheia sem bordas.
 
@@ -85,7 +85,7 @@ Short guide for Ubuntu (Wayland session, Path of Exile 2 through Steam/Proton). 
 
 ### Install and build the AppImage
 
-You need `git`, `curl`, `build-essential`, and `libx11-6`, which a desktop already has. `xdotool` is optional and helps put focus back on the game (`sudo apt install xdotool`). Ctrl+C and Ctrl+V are XSendEvent key events sent to the window that has keyboard focus: a Ctrl KeyPress, the letter with the Ctrl mask, then the releases. XTest is not used, because on GNOME it opens the remote-control portal and pulls focus off the game. The `input` group is not required.
+You need `git`, `curl`, `build-essential`, and `libx11-6`, which a desktop already has. Ctrl+C and Ctrl+V are XSendEvent key events sent to the window that has keyboard focus: a Ctrl KeyPress, the letter with the Ctrl mask, then the releases. XTest is not used, because on GNOME it opens the remote-control portal and pulls focus off the game. The `input` group is not required.
 
 ```bash
 # Node.js 22
@@ -114,10 +114,10 @@ The AppImage is written to `release/` as `Guia do Exilado-<version>-linux.AppIma
 
 ```bash
 chmod +x "release/Guia do Exilado-"*.AppImage
-"./release/Guia do Exilado-"*.AppImage --ozone-platform=x11
+"./release/Guia do Exilado-"*.AppImage
 ```
 
-The launcher from the script already uses `--ozone-platform=x11`. On Wayland that is what delivers global hotkeys while the game is focused.
+The AppImage does not need FUSE 2. On Wayland the app reopens itself with `--ozone-platform=x11` (XWayland). The launcher from the script already passes that flag. That is what delivers global hotkeys while the game is focused.
 
 ### Client.txt and the loot filter
 
@@ -138,9 +138,9 @@ If the footer does not find the log, pick `Client.txt` from the game's `logs` fo
 
 ### Limitations
 
-- Global hotkeys while the game is focused on Wayland need `--ozone-platform=x11` (XWayland installed). The `.desktop` launcher already passes that flag.
+- Global hotkeys while the game is focused on Wayland need `--ozone-platform=x11` (XWayland installed). Without the flag, the app reopens with it. The `.desktop` launcher already passes it.
 - Panels are not aligned to the game window. They open on the monitor under the mouse.
-- Returning focus to the game works better with `xdotool`. Without it, some desktops ignore the request.
+- In fullscreen the game holds the mouse. While the cursor is over a Guide panel, that panel takes the keyboard so the click can land; when the cursor leaves, the keyboard goes back to the game.
 - Automatic update does not download the AppImage. The button opens the releases page.
 - Run the game in a window or borderless fullscreen.
 

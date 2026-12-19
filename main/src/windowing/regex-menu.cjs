@@ -12,6 +12,7 @@ const itemWindow = require('./item-window.cjs');
 const macroMenu = require('./macro-menu.cjs');
 const { watchClickOutside } = require('./click-outside.cjs');
 const overlays = require('./overlays.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 const regexState = { visible: false, shownAt: 0, height: 400 };
 
@@ -46,7 +47,7 @@ function createRegexWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
