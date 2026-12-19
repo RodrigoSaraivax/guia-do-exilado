@@ -2,6 +2,8 @@
 // Anti-cheat: reads only Client.txt and the foreground window; no memory reads, injection or screen capture.
 // Keys and clipboard reads only come from ONE player action with PoE2 focused.
 const { app, protocol, globalShortcut } = require('electron');
+// Ozone is chosen before this file runs: replace the process so the real argv carries --ozone-platform=x11.
+require('./app/linux-ozone.cjs').relaunchWithX11(app);
 // First: every IPC channel registered after this only answers the app's own pages.
 require('./app/ipc-guard.cjs').install();
 const path = require('node:path');
@@ -34,6 +36,7 @@ const itemWindow = require('./windowing/item-window.cjs');
 const macroMenu = require('./windowing/macro-menu.cjs');
 const mainWindow = require('./windowing/main-window.cjs');
 const overlays = require('./windowing/overlays.cjs');
+const { startLinuxOverlayFocus } = require('./windowing/linux-overlay-focus.cjs');
 const priceTipWindow = require('./windowing/price-tip.cjs');
 const priceWindow = require('./windowing/price-window.cjs');
 const regexMenu = require('./windowing/regex-menu.cjs');
@@ -189,9 +192,9 @@ app.whenReady().then(() => {
   shared.config = shared.configStore.read() || {};
   trayMenu.applyLang();
   storeProblem.ready();
-  const ozone = process.argv.find((a) => a.startsWith('--ozone-platform')) || '';
+  const ozone = process.argv.find((a) => a.startsWith('--ozone-platform')) || app.commandLine.getSwitchValue('ozone-platform') || '';
   dlog('inicio', { version: app.getVersion(), focus: foregroundInfo().available, plataforma: process.platform, sessao: process.env.XDG_SESSION_TYPE || '', ozone });
-  const forcedX11 = process.argv.some((a, i) => a === '--ozone-platform=x11' || (a === '--ozone-platform' && process.argv[i + 1] === 'x11'));
+  const forcedX11 = ozone === 'x11' || ozone === '--ozone-platform=x11' || process.argv.some((a, i) => a === '--ozone-platform=x11' || (a === '--ozone-platform' && process.argv[i + 1] === 'x11'));
   if (process.platform === 'linux' && (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === 'wayland') && !forcedX11) {
     dlog('linux: no Wayland os atalhos globais podem não disparar com o jogo em foco. Rode com --ozone-platform=x11');
   }
@@ -199,6 +202,7 @@ app.whenReady().then(() => {
   logSession.createWatcher();
 
   registerIpc();
+  startLinuxOverlayFocus();
   overlays.registerOverlayProtocol();
   mainWindow.createMainWindow();
   trayMenu.createTray();

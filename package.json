@@ -65,6 +65,7 @@
     "test:follow-payloads": "node --no-warnings scripts/test-follow-payloads.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
     "test:linux-paths": "node --no-warnings scripts/test-linux-paths.mjs",
+    "test:linux-x11": "node --no-warnings scripts/test-linux-x11.mjs",
     "test:div-rate": "node --no-warnings scripts/test-div-rate.mjs",
     "runes:data": "node dataParser/import-poe2db-runeshape.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
@@ -197,6 +198,9 @@
       "syncDesktopName": true,
       "artifactName": "${productName}-${version}-linux.${ext}",
       "synopsis": "Guia do Exilado para Path of Exile 2"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     },
     "appImage": {
       "executableArgs": [

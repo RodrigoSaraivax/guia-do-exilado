@@ -7,7 +7,7 @@ const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { kindZoom, applyZoom } = require('./zoom.cjs');
 const overlays = require('./overlays.cjs');
-const { showOverlay, hideOverlay } = require('./overlay-show.cjs');
+const { showOverlay, hideOverlay, overlayFocusable } = require('./overlay-show.cjs');
 
 const WIDGET_KINDS = ['alarm', 'note'];
 
@@ -45,7 +45,7 @@ function createWidgetWindow(kind) {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false, // clicking the widget does not take focus from the game
+    focusable: overlayFocusable(), // Windows: clicking the widget does not take focus from the game
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

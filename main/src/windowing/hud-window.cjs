@@ -7,6 +7,7 @@ const { dlog } = require('../app/debug-log.cjs');
 const { hudSize, savedHudWidth, applyZoom } = require('./zoom.cjs');
 const layoutWindow = require('./layout-window.cjs');
 const overlays = require('./overlays.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 function defaultHudPosition() {
   const { bounds } = screen.getPrimaryDisplay();
@@ -47,7 +48,7 @@ function createHudWindow() {
     transparent: true,
     resizable: false,
     movable: true,
-    focusable: false, // clicking the HUD does not take focus from the game
+    focusable: overlayFocusable(), // Windows: clicking the HUD does not take focus from the game
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

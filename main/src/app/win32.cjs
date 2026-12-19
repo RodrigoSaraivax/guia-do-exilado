@@ -94,6 +94,14 @@ function note(msg, extra) {
 
 /** Presses/releases a key sending the virtual code AND the scancode (like a real keyboard). */
 function kb(a, vk, flags) {
+  // Keys go to the X input focus. An overlay of ours may hold it so the click can land; put the game back first.
+  if (a.platform === 'linux') {
+    try {
+      require('../windowing/linux-overlay-focus.cjs').ownOverlayFocused() && focusGameWindow();
+    } catch {
+      /* overlay helper unavailable in unit tests */
+    }
+  }
   let scan = 0;
   try {
     scan = a.MapVirtualKeyW(vk, 0) & 0xff;
@@ -332,8 +340,19 @@ function foregroundInfo() {
   // Fails closed: without focus detection nothing counts as the game (no keys sent, no clipboard read outside PoE2).
   if (!a) return { available: false, poeFocused: false, title: '', className: '' };
   try {
-    const hwnd = a.GetForegroundWindow();
+    let hwnd = a.GetForegroundWindow();
     if (!hwnd) return { available: true, poeFocused: false, title: '', className: '' };
+    // Linux: a clickable overlay of ours may hold focus so Proton releases the pointer. That is still the game session.
+    if (a.platform === 'linux') {
+      try {
+        if (require('../windowing/linux-overlay-focus.cjs').ownOverlayFocused()) {
+          const game = a.FindWindowW('POEWindowClass', null);
+          if (game) hwnd = game;
+        }
+      } catch {
+        /* helper unavailable in unit tests */
+      }
+    }
     const className = readWide(a.GetClassNameW, hwnd);
     const title = readWide(a.GetWindowTextW, hwnd);
     const via = matchGame(className, title) || matchByExe(a, hwnd, className, title);

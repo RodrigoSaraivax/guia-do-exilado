@@ -11,6 +11,7 @@ const clipRestore = require('../shortcuts/clip-restore.cjs');
 const itemWindow = require('./item-window.cjs');
 const overlays = require('./overlays.cjs');
 const { isPtItem } = require('../app/item-text.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 // The first Portuguese item downloads the trade lists used for the translation.
 const TRANSLATE_WAIT_MS = 20000;
@@ -46,7 +47,7 @@ function createCompareWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

@@ -13,6 +13,7 @@ const { watchClickOutside } = require('./click-outside.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const overlayDrag = require('./overlay-drag.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 const chat = require('../shortcuts/chat.cjs');
 const itemWindow = require('./item-window.cjs');
 const macroMenu = require('./macro-menu.cjs');
@@ -83,7 +84,7 @@ function createGemsWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
