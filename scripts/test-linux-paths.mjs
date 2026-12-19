@@ -51,11 +51,12 @@ test('a library on another disk becomes an install folder and a Proton loot fold
   const roots = lp.expandSteamRoots([path.join(home, '.steam', 'steam')], (file) =>
     file.endsWith('libraryfolders.vdf') ? '"path" "/mnt/games/SteamLibrary"' : '',
   );
+  const library = '/mnt/games/SteamLibrary';
   const installs = lp.installFoldersFromRoots(roots);
-  assert.ok(installs.includes('/mnt/games/SteamLibrary/steamapps/common/Path of Exile 2'));
+  assert.ok(installs.includes(path.join(library, 'steamapps', 'common', 'Path of Exile 2')));
   const loot = lp.protonLootDirs(roots);
   assert.ok(
-    loot.includes('/mnt/games/SteamLibrary/steamapps/compatdata/2694490/pfx/drive_c/users/steamuser/Documents/My Games/Path of Exile 2'),
+    loot.includes(path.join(library, 'steamapps', 'compatdata', '2694490', 'pfx', 'drive_c', 'users', 'steamuser', 'Documents', 'My Games', 'Path of Exile 2')),
   );
 });
 
