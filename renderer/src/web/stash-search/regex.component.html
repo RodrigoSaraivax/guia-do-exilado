@@ -1,48 +1,49 @@
-<div class="side-shell">
-  <app-side-nav title="nav.regex" [items]="categoryList" [active]="category()" (select)="openCategory($any($event))" />
+<div class="rx-shell">
+  <div class="rx-top">
+    <nav class="cats tabs-line" appSlideInd=".on" [attr.aria-label]="'nav.regex' | t">
+      @for (c of categoryList; track c.id) {
+        <button type="button" [class.on]="!showLib() && category() === c.id" [attr.aria-current]="!showLib() && category() === c.id ? 'true' : null" (click)="openCategory(c.id)">
+          <app-icon [name]="c.icon" [size]="16" [stroke]="1.7" /> {{ c.label | t }}
+        </button>
+      }
+    </nav>
+    @if (category() !== 'maps') {
+      <div class="views" role="group">
+        <button [class.on]="state.view() === 'create'" [attr.aria-pressed]="state.view() === 'create'" (click)="setView('create')">
+          <app-icon name="plus" [size]="15" /> {{ 'rxl.view.create' | t }}
+        </button>
+        <button [class.on]="state.view() === 'lib'" [attr.aria-pressed]="state.view() === 'lib'" (click)="setView('lib')">
+          <app-icon name="bookmark" [size]="15" /> {{ 'rxl.view.lib' | t }} <span class="n">{{ savedCount() }}</span>
+        </button>
+      </div>
+    }
+  </div>
 
-  <div class="side-main">
-    @switch (category()) {
-      @case ('maps') {
-        <app-maps />
-      }
-      @case ('tablet') {
-        <app-mod-regex kind="tablet" />
-      }
-      @case ('relic') {
-        <app-mod-regex kind="relic" />
-      }
-      @case ('base') {
-        <app-mod-regex kind="base" />
-      }
-      @default {
-        <div class="page">
-          <app-page-head [tabs]="vendorTabs" [active]="state.tab()" (select)="state.tab.set($any($event))">
-            @if (state.tab() === 'saved') {
-              <button class="btn primary" (click)="state.newString()"><app-icon name="plus" [size]="16" /> {{ 'regex.saved.new' | t }}</button>
-            }
-            @if (state.tab() === 'vendor' && state.hasSelection()) {
-              <button class="link clear-sel" (click)="state.resetVendor()"><app-icon name="reset" [size]="15" /> {{ 'regex.clearSel' | t }}</button>
-            }
-          </app-page-head>
-
-          @if (state.tab() === 'vendor') {
-            <div class="vendor-create split">
-              <app-regex-vendor-equip />
-              <app-regex-vendor-mods />
-            </div>
-            <app-regex-vendor-summary />
-          } @else if (state.tab() === 'library') {
-            <app-regex-library />
-          } @else {
-            <app-regex-saved />
-          }
-
-          @if (state.toast()) {
-            <div class="toast">{{ state.toast() }}</div>
-          }
-        </div>
+  <div class="rx-body">
+    @if (showLib()) {
+      <app-regex-library />
+    } @else {
+      @switch (category()) {
+        @case ('maps') {
+          <app-maps />
+        }
+        @case ('tablet') {
+          <app-mod-regex kind="tablet" />
+        }
+        @case ('relic') {
+          <app-mod-regex kind="relic" />
+        }
+        @case ('base') {
+          <app-mod-regex kind="base" />
+        }
+        @default {
+          <app-regex-vendor-create />
+        }
       }
     }
   </div>
+
+  @if (state.toast()) {
+    <div class="toast" role="status">{{ state.toast() }}</div>
+  }
 </div>

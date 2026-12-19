@@ -16,7 +16,7 @@ button {
   height: 28px;
   padding: 0 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   font-family: var(--font-body);
   cursor: pointer;
@@ -67,6 +67,7 @@ button {
     border-radius: 50%;
     background: #ff4a3a;
     animation: ping 1.6s ease-out infinite;
+    animation-play-state: var(--loop-play, running);
   }
 }
 

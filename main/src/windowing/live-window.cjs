@@ -125,6 +125,8 @@ function closeLive() {
   if (!liveState.visible) return;
   liveState.visible = false;
   drag.cancel();
+  // Lazy: price-tip.cjs loads the price window, which is not needed to close the card.
+  require('./price-tip.cjs').hideLiveTip();
   if (shared.liveWin && !shared.liveWin.isDestroyed()) shared.liveWin.hide();
   overlayDrag.unpin(KIND);
 }
@@ -151,6 +153,7 @@ function setLiveGameFocus(focused) {
     liveState.visible = false;
     liveState.awayHidden = true;
     drag.cancel();
+    require('./price-tip.cjs').hideLiveTip();
     if (shared.liveWin && !shared.liveWin.isDestroyed()) shared.liveWin.hide();
   } else if (focused && liveState.awayHidden && hasContent()) {
     openLive({ auto: true, ding: false }).catch((err) => dlog('busca ao vivo: card falhou', { msg: err.message }));

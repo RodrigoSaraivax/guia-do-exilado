@@ -1,0 +1,139 @@
+<div class="scrim" (click)="close()">
+  <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="svc-new-title" (click)="$event.stopPropagation()">
+    <div class="m-head">
+      <h2 id="svc-new-title">{{ 'svc.new' | t }}</h2>
+      <span class="grow"></span>
+      <button class="ic" (click)="close()" [title]="'svc.new.cancel' | t" [attr.aria-label]="'svc.new.cancel' | t"><span class="x" aria-hidden="true">×</span></button>
+    </div>
+
+    @if (!state.loggedIn()) {
+      <p class="empty">{{ 'svc.new.login' | t }}</p>
+      <div class="m-foot"><button class="btn primary" (click)="closed.emit(true)">{{ 'svc.new.goMine' | t }}</button></div>
+    } @else if (!links().length) {
+      <p class="empty">{{ 'svc.create.needVerified' | t }} <span class="dc-room">{{ 'svc.verify.room' | t }}</span> {{ 'svc.create.needVerifiedEnd' | t }}</p>
+      <div class="m-foot"><button class="btn primary" (click)="closed.emit(true)">{{ 'svc.new.goMine' | t }}</button></div>
+    } @else {
+      <div class="seg kinds" role="tablist">
+        @for (k of kinds; track k) {
+          <button type="button" role="tab" [class.on]="kind() === k" [attr.aria-selected]="kind() === k" (click)="kind.set(k)">
+            {{ 'svc.new.kind.' + k | t }}
+            <span class="cnt" [class.full]="state.fullKinds()[k]">{{ state.activeCount()[k] }}/{{ maxActive[k] }}</span>
+          </button>
+        }
+      </div>
+
+      @if (full()) {
+        <div class="limit" role="status">
+          <app-icon name="info" [size]="18" />
+          <div>
+            <b>{{ 'svc.limit.box.' + kind() | t: { max: maxActive[kind()] } }}</b>
+            <span>{{ 'svc.limit.del.' + kind() + '.a' | t }} <button type="button" class="link" (click)="closed.emit(true)">{{ 'svc.mine' | t }}</button> {{ 'svc.limit.del.' + kind() + '.b' | t }}</span>
+          </div>
+        </div>
+      }
+
+      <div class="grid2" [class.faded]="full()" [attr.inert]="full() ? '' : null">
+        <div class="f">
+          <span class="lbl">{{ 'svc.new.category' | t }}</span>
+          <app-select [options]="typeOptions()" [value]="type()" [sort]="false" (valueChange)="type.set($any($event))" [label]="'svc.new.category' | t" />
+        </div>
+        <div class="f">
+          <span class="lbl">{{ 'svc.new.character' | t }}</span>
+          <app-select [options]="linkOptions()" [value]="linkId()" [sort]="false" icon="check" (valueChange)="linkId.set(+$event)" [label]="'svc.new.character' | t" />
+        </div>
+        <label class="f full">
+          <span class="lbl">{{ (bulk() ? 'svc.new.item' : 'svc.new.name') | t }}</span>
+          <input type="text" [attr.maxlength]="limits.title" [value]="title()" (input)="title.set($any($event.target).value)" [placeholder]="(bulk() ? 'svc.new.item.ph' : 'svc.new.name.ph') | t" />
+        </label>
+
+        @if (bulk()) {
+          <label class="f">
+            <span class="lbl">{{ 'svc.new.qty.sell' | t }}</span>
+            <input type="number" min="1" max="100000" step="1" [value]="qty()" (input)="qty.set(num($any($event.target).value))" />
+          </label>
+          <label class="f">
+            <span class="lbl">{{ 'svc.new.min' | t }}</span>
+            <input type="number" min="1" [max]="qty()" step="1" [value]="minQty()" (input)="minQty.set(num($any($event.target).value))" />
+          </label>
+        }
+
+        <label class="f">
+          <span class="lbl">{{ (bulk() ? 'svc.new.unit' : 'svc.new.price') | t }}</span>
+          <input type="number" min="0.01" step="0.01" [value]="amount()" (input)="amount.set(num($any($event.target).value))" />
+        </label>
+        <div class="f">
+          <span class="lbl">{{ 'svc.new.currency' | t }}</span>
+          <div class="cur" role="radiogroup" [attr.aria-label]="'svc.new.currency' | t">
+            @for (c of currencies; track c) {
+              <button type="button" role="radio" [class.on]="currency() === c" [attr.aria-checked]="currency() === c" (click)="currency.set(c)"><img [src]="currencyImages[c]" alt="" width="22" height="22" /> {{ currencyNames[c] }}</button>
+            }
+          </div>
+        </div>
+
+        @if (!bulk()) {
+          <div class="f">
+            <span class="lbl">{{ 'svc.new.eta' | t }}</span>
+            <app-select [options]="etaOptions()" [value]="eta()" [sort]="false" icon="clock" (valueChange)="eta.set($any($event))" [label]="'svc.new.eta' | t" />
+          </div>
+          <label class="f">
+            <span class="lbl">{{ 'svc.needs' | t }}</span>
+            <input type="text" [attr.maxlength]="limits.needs" [value]="needs()" (input)="needs.set($any($event.target).value)" [placeholder]="'svc.new.needs.ph' | t" />
+          </label>
+        }
+
+        <div class="f full">
+          <span class="lbl">{{ 'svc.new.when' | t }}</span>
+          <div class="days" role="group" [attr.aria-label]="'svc.new.when' | t">
+            @for (d of week; track d) {
+              <button type="button" [class.on]="dayOn(d)" [attr.aria-pressed]="dayOn(d)" (click)="toggleDay(d)">{{ 'svc.dayShort.' + d | t }}</button>
+            }
+          </div>
+          <div class="times">
+            <input type="time" [value]="from()" (input)="from.set($any($event.target).value)" [attr.aria-label]="'svc.new.from' | t" />
+            <span class="muted">{{ 'svc.new.until' | t }}</span>
+            <input type="time" [value]="to()" (input)="to.set($any($event.target).value)" [attr.aria-label]="'svc.new.to' | t" />
+            <span class="muted small">{{ 'svc.new.tzNote' | t }}</span>
+          </div>
+        </div>
+
+        <label class="f full">
+          <span class="lbl">{{ 'svc.create.details' | t }}</span>
+          <textarea rows="3" [attr.maxlength]="limits.details" [value]="details()" (input)="details.set($any($event.target).value)" [placeholder]="'svc.new.details.ph' | t"></textarea>
+        </label>
+
+        <div class="sum">
+          @if (bulk()) {
+            <div>
+              <div class="muted small">{{ 'svc.col.unit' | t }}</div>
+              <app-svc-price [amount]="amount() || 0" [currency]="currency()" size="lg" />
+            </div>
+            <div class="muted small mid">
+              {{ 'svc.new.minDeal' | t }}
+              <app-svc-price [amount]="(amount() || 0) * (minQty() || 0)" [currency]="currency()" size="sm" />
+            </div>
+            <div class="end">
+              <div class="muted small">{{ 'svc.new.lot' | t: { n: qty() || 0 } }}</div>
+              <app-svc-price [amount]="(amount() || 0) * (qty() || 0)" [currency]="currency()" size="lg" />
+            </div>
+          } @else {
+            <span class="muted">{{ 'svc.new.svcPrice' | t }}</span>
+            <app-svc-price [amount]="amount() || 0" [currency]="currency()" size="lg" />
+          }
+        </div>
+      </div>
+
+      <div class="m-foot">
+        @if (state.note()?.key === 'create') {
+          <span class="small" [class.bad]="state.note()!.bad">{{ state.note()!.text }}</span>
+        } @else if (problem(); as p) {
+          <span class="small muted">{{ p | t }}</span>
+        } @else {
+          <span class="small muted">{{ 'svc.create.hint' | t }}</span>
+        }
+        <span class="grow"></span>
+        <button class="btn" (click)="close()">{{ 'svc.new.cancel' | t }}</button>
+        <button class="btn primary" [disabled]="!!state.busy() || full() || !!problem()" (click)="publish()">{{ 'svc.new.publish' | t }}</button>
+      </div>
+    }
+  </div>
+</div>

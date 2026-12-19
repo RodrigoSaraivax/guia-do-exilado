@@ -30,11 +30,15 @@ const slugOf = (name) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+// Gems PoB no longer lists stay: older builds and guides still name them.
+const previous = fs.existsSync(out) ? (JSON.parse(fs.readFileSync(out, 'utf8')).gems ?? {}) : {};
 const gems = {};
 for (const [name, g] of Object.entries(reply.data).sort(([a], [b]) => a.localeCompare(b))) {
   if (!name || name.startsWith('[')) continue;
   gems[name] = { id: g.gameId || '', slug: slugOf(name), color: g.color || 'white', support: Boolean(g.support) };
 }
+for (const [name, g] of Object.entries(previous)) if (!gems[name]) gems[name] = g;
+const sorted = Object.fromEntries(Object.entries(gems).sort(([a], [b]) => a.localeCompare(b)));
 
-fs.writeFileSync(out, JSON.stringify({ _source: 'Path of Building PoE2, Data/Gems.lua', generated: new Date().toISOString().slice(0, 10), gems }) + '\n');
+fs.writeFileSync(out, JSON.stringify({ _source: 'Path of Building PoE2, Data/Gems.lua', generated: new Date().toISOString().slice(0, 10), gems: sorted }) + '\n');
 console.log(`gem-catalog.json: ${Object.keys(gems).length} gems`);

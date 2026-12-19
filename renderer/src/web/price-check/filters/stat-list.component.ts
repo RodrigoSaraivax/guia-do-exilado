@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ConfigService } from '../../background/config.service';
 import { IconsService } from '../../background/icons.service';
 import { TPipe } from '../../i18n/i18n';
@@ -27,6 +27,14 @@ export class StatListComponent {
     return this.state.showHidden() ? all : all.filter((s) => !s.hidden);
   });
   protected readonly hiddenCount = computed(() => (this.state.plan()?.stats ?? []).filter((s) => s.hidden).length);
+
+  // Row whose cut text is shown whole over the row (only when it does not fit).
+  protected readonly fullAt = signal(-1);
+
+  protected showFull(i: number, ev: Event): void {
+    const tx = (ev.currentTarget as HTMLElement).querySelector('.tx');
+    this.fullAt.set(tx && tx.scrollWidth > tx.clientWidth + 1 ? i : -1);
+  }
 
   protected toggleStat(s: StatFilter): void {
     s.enabled = !s.enabled;

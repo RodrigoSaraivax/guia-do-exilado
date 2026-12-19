@@ -4,13 +4,9 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr));
   gap: 6px;
   padding: 8px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  max-height: 24rem;
-  overflow-y: auto;
 }
 
 .mat {
@@ -53,34 +49,6 @@
   filter: grayscale(0.6);
 }
 
-.tiers {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.tiers button {
-  flex: 1;
-  padding: 5px 6px;
-  border-radius: 8px;
-  border: 1px solid var(--line-2);
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-
-.tiers button.on {
-  background: rgba(194, 122, 67, 0.2);
-  border-color: var(--copper);
-  color: var(--copper-2);
-}
-
-.tiers button.dim {
-  opacity: 0.45;
-}
-
 :host-context(.bench.carrying) .mats,
 :host-context(.bench.carrying) .mats * {
   cursor: pointer !important;
@@ -113,141 +81,187 @@
   border-color: var(--copper);
 }
 
-.mats .sec {
-  margin-top: 8px;
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px 0 8px;
 }
 
-.mats .sech {
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-xs);
   cursor: pointer;
-  user-select: none;
+}
+
+.tabs button img {
+  width: 1.1rem;
+  height: 1.1rem;
+  object-fit: contain;
+}
+
+.tabs button:hover {
+  border-color: var(--copper-dim);
+  color: var(--copper-2);
+}
+
+.tabs button.on {
+  border-color: var(--copper);
+  background: rgba(194, 122, 67, 0.18);
+  color: var(--title);
+}
+
+.opts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.opts label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.opts .cnt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+  font-size: var(--fs-xs);
+}
+
+.list {
+  max-height: 22rem;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 2px 2px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sech {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 4px;
+  margin-top: 8px;
   color: var(--copper-2);
   font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.mats .sech:hover {
-  color: var(--ember);
-}
-
-.mats .sech .car {
-  flex: none;
-  color: var(--copper-2);
-  transition: transform 0.15s;
-}
-
-.mats .sech .car.shut {
-  transform: rotate(-90deg);
-}
-
-.mats .sech img {
+.sech img {
   width: 1.1rem;
   height: 1.1rem;
   object-fit: contain;
 }
 
-.mats .sech .grow {
-  flex: 1;
-}
-
-.mats .sech .keep {
-  margin: 0;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-
-.mats .sech .x.sm {
-  font-size: var(--fs-md);
-  line-height: 1;
-}
-
-/* One fixed column grid: tier families span their own cells, so every icon lines up with the rows above. */
-.mats .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 3rem);
-  grid-auto-flow: row dense;
-  gap: 8px;
-  padding: 0;
-  max-height: none;
-  overflow: visible;
-  border: 0;
-}
-
-.mats .mat {
-  padding: 2px;
-  border-radius: 7px;
-}
-
-.mats .grid > .mat,
-.mats .tiers .mat {
-  width: 3rem;
-}
-
-.mats .mat img {
-  width: 100%;
-  height: 100%;
-}
-
-
-
-.mats .tiers {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 3rem;
-  gap: 8px;
-  margin-top: 0;
-}
-
-.mats .tiers .tl {
+.mat .tl {
   position: absolute;
   right: 3px;
   bottom: 1px;
+  color: var(--muted);
   font-size: var(--fs-xs);
   line-height: 1;
-  color: var(--muted);
-  text-shadow: 0 0 3px #000;
-  pointer-events: none;
 }
 
-.mats .tiers .mat.on .tl {
+.mcard {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--bg-2);
+}
+
+.mcard .mt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--title);
+}
+
+.mcard .mt img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.mcard p {
+  margin: 6px 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.mcard .ms {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+
+.mcard .ok,
+.mcard .bad,
+.mcard .price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mcard .ok {
+  color: var(--ok);
+}
+
+.mcard .bad {
+  color: var(--danger);
+}
+
+.mcard .price {
+  color: var(--edge);
+}
+
+.omh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
   color: var(--copper-2);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.mats .tiers .mat.dim {
-  opacity: 0.4;
+.omh .keep {
+  margin: 0;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
-/* A narrow window still fits a four-tier family (L/N/G/P) in one row. */
-.mats {
-  container-type: inline-size;
+.omens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
 }
 
-@container (max-width: 13.75rem) {
-  .mats .grid {
-    grid-template-columns: repeat(auto-fill, 2.6rem);
-  }
-
-  .mats .grid > .mat,
-  .mats .tiers .mat {
-    width: 2.6rem;
-  }
-
-  .mats .tiers {
-    grid-auto-columns: 2.6rem;
-  }
+.mat.sm {
+  width: 2.8rem;
+  height: 2.8rem;
 }
 
-/* Fewer than five columns: a five-tier family takes whole rows and wraps on the same columns. */
-@container (max-width: 17rem) {
-  .mats .tiers.big {
-    grid-column: 1 / -1 !important;
-    display: flex;
-    flex-wrap: wrap;
-  }
+.mat.add {
+  border-style: dashed;
 }

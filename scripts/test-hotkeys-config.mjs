@@ -156,7 +156,7 @@ same(press('openGuide', ev(' ', { alt: true })).value, 'Alt+Space', 'campo: abri
 {
   // Capture swaps with the action that had the key.
   const r = press('runeshape', ev('b', { alt: true }));
-  same([r.all.runeshape, r.all.followBuild], ['Alt+B', 'Alt+R'], 'campo: tecla de outra ação troca as duas');
+  same([r.all.runeshape, r.all.followBuild], ['Alt+B', 'F9'], 'campo: tecla de outra ação troca as duas');
   const caps = press('hideout', ev('CapsLock'));
   same([caps.all.hideout, caps.all.omnikey], ['Capslock', 'F5'], 'campo: Caps Lock para outra ação troca com a omnikey');
 }
@@ -281,7 +281,7 @@ const base = { hotkeys: { ...DEFAULT_HOTKEYS }, price: { enabled: true }, pob: {
 {
   const r = run(base);
   // Shift+Space is off by default (v20): the Guide opens by holding ESC.
-  const want = ['F5', 'Escape', 'Alt+H', 'F3', 'F6', 'Alt+L', 'Alt+T', 'F7', 'Alt+R', 'Alt+B', 'F8', 'Ctrl+Alt+D', 'Ctrl+D', 'Capslock'];
+  const want = ['F5', 'Escape', 'Alt+H', 'F3', 'F6', 'Alt+L', 'Alt+T', 'F7', 'F9', 'Alt+B', 'F8', 'Ctrl+Alt+D', 'Ctrl+D', 'Capslock'];
   same([...r.keys].sort(), [...want].sort(), 'main: atalhos padrão registrados');
   same(r.conflicts, [], 'main: padrão sem conflito');
   ok(!r.keys.some((k) => ['Q', 'E', '=', '-', 'Up', 'Down', 'Left', 'Right'].includes(k)), 'main: teclas de overlay nunca viram atalho global');
@@ -307,10 +307,10 @@ for (const [label, cfg] of [
 }
 {
   // Guide keys changed by the player: ESC and Shift+Space are left to the game.
-  const r = run({ ...base, hotkeys: { ...DEFAULT_HOTKEYS, guideHold: 'F9', openGuide: 'Alt+G' } });
-  ok(r.keys.includes('F9') && r.keys.includes('Alt+G'), 'main: teclas novas do Guia registradas');
+  const r = run({ ...base, hotkeys: { ...DEFAULT_HOTKEYS, guideHold: 'F10', openGuide: 'Alt+G' } });
+  ok(r.keys.includes('F10') && r.keys.includes('Alt+G'), 'main: teclas novas do Guia registradas');
   ok(!r.keys.includes('Escape') && !r.keys.includes('Shift+Space'), 'main: ESC e Shift+Espaço livres para o jogo');
-  same(run({ ...base, hotkeys: { ...DEFAULT_HOTKEYS, guideHold: 'F9' }, window: { escMenu: false } }).keys.includes('F9'), false, 'main: opção do Guia desligada não registra a tecla de segurar');
+  same(run({ ...base, hotkeys: { ...DEFAULT_HOTKEYS, guideHold: 'F10' }, window: { escMenu: false } }).keys.includes('F10'), false, 'main: opção do Guia desligada não registra a tecla de segurar');
   same(run({ ...base, hotkeys: { ...DEFAULT_HOTKEYS, guideHold: 'Shift+Space', openGuide: 'Shift+Space' } }).keys.filter((k) => k === 'Shift+Space').length, 1, 'main: segurar e apertar na mesma tecla registra uma vez');
   // Combinations with Alt on other actions (players asked for Alt+M on the price check).
   const alt = run({ ...base, hotkeys: { ...DEFAULT_HOTKEYS, priceCheck: 'Alt+M', liveSearch: 'Alt+N', toggleHud: 'Ctrl+Shift+H' } });
@@ -394,6 +394,17 @@ for (const sent of ['Ctrl+Alt+C', 'ctrl + c', 'CTRL+V', 'Ctrl+A']) {
   registered.get('ctrl+h').fn();
   same(shared.config.hud, { enabled: false }, 'toggleHud: desliga o HUD sem seção hud');
   same(saved.length, 1, 'toggleHud: grava');
+}
+
+// Keys taken by graphics card overlays: the field warns, the defaults never use one.
+{
+  const { isOverlayKey } = await import(web + 'ui/overlay-keys.ts');
+  same(Object.entries(DEFAULT_HOTKEYS).filter(([, k]) => isOverlayKey(k)), [], 'padrão sem tecla de overlay da placa de vídeo');
+  same(['Alt+R', 'Alt+Z', 'Alt+F9', 'Ctrl+Shift+S', 'F12', 'alt+r', 'F9', 'Alt+T', ''].map(isOverlayKey), [true, true, true, true, true, true, false, false, false], 'lista de teclas de overlay (maiúsculas não importam)');
+  const warn = (hotkeys, single = false) => field('runeshape', hotkeys, single).c.overlayClash();
+  same([warn({ runeshape: 'Alt+R' }), warn({ runeshape: 'F9' }), warn({ runeshape: 'F12' }, true)], [true, false, false], 'campo avisa com tecla de overlay');
+  const keys = Object.values(DEFAULT_HOTKEYS).filter((k) => k && !['Q', 'E', '=', '-', 'Up', 'Down', 'Left', 'Right'].includes(k));
+  same(keys.length, new Set(keys).size, 'padrão sem tecla repetida');
 }
 
 // ESC over the game: main must know while a field waits, so ESC clears the key instead of hiding the Guide.

@@ -29,3 +29,13 @@
     <button class="icon-btn" [title]="'set.reset' | t" (click)="cfg.patch('ui', { appScale: appScaleDefault })"><app-icon name="reset" [size]="17" /></button>
   </div>
 </div>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.motion' | t }}</span>
+    <span class="d">{{ 'set.motion.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <app-select [options]="motionOptions()" [value]="state.c().ui.motion ?? 'full'" (valueChange)="cfg.patch('ui', { motion: $any($event) })" />
+  </div>
+</div>

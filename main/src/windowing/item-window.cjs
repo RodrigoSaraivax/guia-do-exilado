@@ -119,16 +119,37 @@ function hideItem() {
 }
 
 function registerItemIpc() {
-  ipcMain.on('item:size', (_e, height) => {
+  ipcMain.on('item:size', (_e, height, isMap) => {
+    const map = isMap === true;
+    if (map !== !!shared.itemMap) {
+      shared.itemMap = map;
+      applyZoom(shared.itemWin);
+    }
     itemState.height = Math.max(60, Math.min(1600, Math.round((Number(height) || 300) * itemZoom())));
     if (itemState.visible) placeItemWindow();
   });
   ipcMain.on('item:hide', () => hideItem());
   // Only on a player click; the item text goes to the browser.
   ipcMain.on('item:craft', (_e, text) => openCraftOfExile(String(text ?? '')));
+  ipcMain.on('item:simulator', (_e, text) => openInSimulator(String(text ?? '')));
   ipcMain.on('item:interactive', (_e, on) => {
     if (shared.itemWin && itemState.visible) shared.itemWin.setIgnoreMouseEvents(!on, { forward: true });
   });
+}
+
+// Opens the app's craft simulator with the copied item; required here to avoid a load-order cycle.
+function openInSimulator(text) {
+  const mainWindow = require('./main-window.cjs');
+  const { foregroundInfo } = require('../app/win32.cjs');
+  hideItem();
+  if (!shared.mainWin || shared.mainWin.isDestroyed()) mainWindow.createMainWindow();
+  const win = shared.mainWin;
+  if (!win || win.isDestroyed()) return;
+  if (foregroundInfo().poeFocused) mainWindow.showMainOverGame();
+  else mainWindow.showMain();
+  const payload = { raw: text.slice(0, 20000), at: Date.now() };
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => overlays.send(win, 'item:simulator', payload));
+  else overlays.send(win, 'item:simulator', payload);
 }
 
 function isItemVisible() {

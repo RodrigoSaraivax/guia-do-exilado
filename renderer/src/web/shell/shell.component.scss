@@ -1,8 +1,13 @@
+// The bar on top spans the window; below it the side menu and the screen, then the status bar.
 :host {
   display: grid;
-  // minmax(0, 1fr): a wide header never makes the whole app wider than the window (the right side got cut).
-  grid-template-columns: minmax(0, 1fr);
+  // minmax(0, 1fr): a wide screen never makes the whole app wider than the window.
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top'
+    'side content'
+    'status status';
   height: 100vh;
   background:
     radial-gradient(1100px 600px at 75% 20%, rgba(120, 70, 35, 0.14), transparent 60%),
@@ -10,78 +15,426 @@
     var(--bg);
 }
 
-.topbar {
-  display: flex;
-  align-items: flex-start;
-  gap: 28px;
-  padding: 10px 150px 0 34px; /* space on the right for the window buttons */
-  -webkit-app-region: drag;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+// ---------- side menu ----------
+.side {
+  grid-area: side;
   position: relative;
-  z-index: 5;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: 236px;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, #1f1b17, #1a1714 60%, #181512);
+  view-transition-name: sidemenu;
+  transition: width var(--dur) var(--ease-out);
+  // Copper light along the edge, strongest in the middle.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -1px;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, rgba(201, 138, 82, 0.45) 45%, transparent);
+    pointer-events: none;
+  }
 }
 
+.side-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px 12px 8px;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border: 0;
+  }
+  &:hover::-webkit-scrollbar-thumb {
+    background: var(--copper-dim);
+  }
+}
+
+// Group caption: small copper capitals with a fading line.
+.cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 10px 6px;
+  font-family: var(--font-title);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #a77a4c;
+  white-space: nowrap;
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-2), transparent);
+  }
+}
+
+.side-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  height: 38px;
+  margin: 1px 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+  app-icon {
+    flex: none;
+    color: var(--muted);
+    transition: color var(--dur-fast);
+  }
+  .lab {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  &:hover {
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--text);
+    app-icon {
+      color: var(--copper-2);
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: -2px;
+  }
+  &.active {
+    color: #fff3e2;
+    app-icon {
+      color: var(--ember);
+    }
+  }
+}
+
+// The glowing card behind the active screen comes from appSlideInd (added at run time, so ::ng-deep); a lit bar marks its left edge.
+:host ::ng-deep .side-nav .slide-ind--y {
+  border-radius: 9px;
+}
+:host ::ng-deep .side-nav .slide-ind--y::after {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ember);
+  box-shadow: 0 0 12px rgba(255, 155, 74, 0.85);
+}
+
+.side-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ember);
+  box-shadow: 0 0 8px rgba(255, 155, 74, 0.85);
+}
+
+// Featured entries: a tinted tile and coloured title text, no box around them.
+.fi {
+  --c: 255, 255, 255;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 40px;
+  margin: 1px 0;
+  padding: 0 10px 0 8px;
+  border-radius: 9px;
+  font-family: var(--font-title);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast);
+  .tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: rgba(var(--c), 0.12);
+    color: rgb(var(--c));
+  }
+  .lab {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: rgba(var(--c), 0.92);
+    filter: saturate(0.75) brightness(1.15);
+  }
+  .badge {
+    flex: none;
+    padding: 0 7px;
+    border-radius: 99px;
+    background: rgba(var(--c), 0.16);
+    color: rgb(var(--c));
+    font-family: var(--font-body);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+  &:hover {
+    background: rgba(var(--c), 0.07);
+  }
+  &.active {
+    background: rgba(var(--c), 0.1);
+  }
+  &:focus-visible {
+    outline: 2px solid rgb(var(--c));
+    outline-offset: -2px;
+  }
+  &.war {
+    --c: 230, 104, 84;
+  }
+  &.market {
+    --c: 226, 186, 82;
+  }
+  &.help {
+    --c: 110, 196, 132;
+  }
+}
+
+.side-foot {
+  flex: none;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--line);
+  .side-item {
+    color: var(--muted);
+    app-icon {
+      transition: transform var(--dur) var(--ease-out);
+    }
+  }
+}
+
+// Icons only: chosen with Collapse, or while the mouse is away on narrow windows and on screens that bring their own side list (Economy, Filter).
+@mixin side-icons {
+  .lab,
+  .fi .badge,
+  .cap-t,
+  .side-dot {
+    display: none;
+  }
+  .side-nav {
+    padding: 6px 10px 8px;
+  }
+  .cap {
+    margin: 12px 6px 6px;
+    &::after {
+      background: var(--line-2);
+    }
+  }
+  .side-item,
+  .fi {
+    justify-content: center;
+    padding: 0;
+  }
+  .fi .dot {
+    position: absolute;
+    top: 5px;
+    right: 9px;
+  }
+  .side-foot {
+    padding: 8px 10px 10px;
+  }
+}
+.side.mini {
+  width: 68px;
+  @include side-icons;
+  .side-foot app-icon {
+    transform: rotate(180deg);
+  }
+}
+.side.auto {
+  width: 68px;
+  // On hover it opens over the screen instead of pushing it: the negative margin keeps the column 68px wide.
+  transition:
+    width var(--dur) var(--ease-out),
+    margin var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+  &:not(:hover):not(:focus-within) {
+    @include side-icons;
+  }
+  &:hover,
+  &:focus-within {
+    width: 236px;
+    margin-right: -168px;
+    box-shadow: 18px 0 40px rgba(0, 0, 0, 0.55);
+    transition-delay: 120ms;
+  }
+}
+:host ::ng-deep .side.mini .side-nav .slide-ind--y::after,
+:host ::ng-deep .side.auto:not(:hover):not(:focus-within) .side-nav .slide-ind--y::after {
+  left: -10px;
+}
+
+// Short windows (the minimum is 680px): tighter rows before the list has to scroll.
+@media (max-height: 800px) {
+  .side-item {
+    height: 33px;
+  }
+  .fi {
+    height: 35px;
+  }
+  .cap {
+    margin: 9px 10px 4px;
+  }
+}
+
+// ---------- bar on top of the screen ----------
+.topbar {
+  grid-area: top;
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  height: 52px; /* main-window.cjs TOPBAR_PX: the window buttons get the same height */
+  /* The window buttons' width at the current interface scale (shell.component.ts captionWidth). */
+  padding: 0 var(--caption-w, 138px) 0 0;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #211c18, rgba(24, 22, 19, 0.75));
+  view-transition-name: topbar;
+  -webkit-app-region: drag;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(201, 138, 82, 0.55) 50%, transparent);
+    pointer-events: none;
+  }
+}
+
+// Always on view; as wide as the open menu, so the crumb lines up with the screen.
 .brand {
   flex: none;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
+  padding: 0 26px 0 20px;
+  overflow: hidden;
+  &.wide {
+    width: 236px;
+    padding-right: 20px;
+  }
   .emblem {
-    width: 52px;
-    height: 104px;
-    margin-top: -12px;
-    margin-bottom: -26px;
+    width: 26px;
+    height: 52px;
+    margin-top: -4px;
     flex: none;
   }
-  .brand-text {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 12px;
-  }
   .name {
-    font-family: var(--font-body);
-    font-size: var(--fs-xl);
-    line-height: 1.05;
-    font-weight: 500;
-    color: #ece0cf;
-  }
-  .rule {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    i {
-      height: 1px;
-      width: 38px;
-      background: linear-gradient(90deg, transparent, var(--copper));
-    }
-    i:last-child {
-      background: linear-gradient(90deg, var(--copper), transparent);
-    }
-    b {
-      width: 6px;
-      height: 6px;
-      transform: rotate(45deg);
-      border: 1px solid var(--copper);
-    }
+    font-family: var(--font-title);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--title);
+    white-space: nowrap;
   }
 }
 
-.topnav {
+// Where you are: "Items › Craft".
+.crumb {
+  align-self: center;
   display: flex;
-  gap: 2px;
+  align-items: center;
+  gap: 9px;
   min-width: 0;
-  -webkit-app-region: no-drag;
+  height: 26px;
+  margin-left: -14px;
+  padding-left: 22px;
+  border-left: 1px solid var(--line);
+  white-space: nowrap;
+  .crumb-group {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+  .crumb-sep {
+    color: var(--copper-dim);
+  }
+  .crumb-page {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--font-title);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--title);
+  }
 }
 
 .tools {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 40px;
-  margin-top: -10px;
+  gap: 8px;
   -webkit-app-region: no-drag;
+}
+
+// Settings drawn like the window buttons beside it: same height, colour and hover.
+.caption-btn {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  margin-left: 4px;
+  color: #c9a27a;
+  text-decoration: none;
+  transition: background 0.15s;
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  &.active {
+    background: rgba(201, 138, 82, 0.18);
+    color: #f1d2ad;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: -2px;
+  }
 }
 .tool.alert {
   border-color: rgba(224, 68, 52, 0.7);
@@ -120,151 +473,25 @@
   }
 }
 
-// Loud on purpose: people kept missing the Help.
-.tool.help-btn {
-  width: auto;
-  padding: 0 14px;
-  border: 2px solid var(--edge);
-  background: rgba(232, 211, 106, 0.12);
-  color: var(--edge);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  box-shadow: 0 0 10px rgba(232, 211, 106, 0.4);
-  animation: help-glow 2.4s ease-in-out infinite;
-  &:hover,
-  &.active {
-    border-color: var(--edge);
-    background: rgba(232, 211, 106, 0.24);
-    color: #fff3b8;
-  }
-}
-@keyframes help-glow {
-  50% {
-    box-shadow: 0 0 18px rgba(232, 211, 106, 0.75);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .tool.help-btn {
-    animation: none;
+  .side,
+  .fi {
+    transition: none;
   }
-}
-
-// 9 tabs + the warning button: more compact below ~1480px so everything fits
-@media (max-width: 1480px) {
-  .topbar {
-    gap: 14px;
-    padding-left: 22px;
-  }
-  .nav-item {
-    padding-left: 5px;
-    padding-right: 5px;
-    letter-spacing: 0.03em;
-  }
-}
-// Narrow windows, down to the minimum width (1200px).
-@media (max-width: 1340px) {
-  .topbar {
-    gap: 10px;
-    padding-left: 16px;
-    padding-right: 142px; /* the three window buttons take ~138px */
-  }
-  .topnav {
-    gap: 0;
-  }
-  .nav-item {
-    padding-left: 4px;
-    padding-right: 4px;
-    letter-spacing: 0;
-  }
-  .brand {
-    gap: 8px;
-    .name {
-      font-size: var(--fs-lg);
-    }
-  }
-  .tools {
-    gap: 2px;
-  }
-  .tool {
-    width: 32px;
-  }
-}
-// Minimum window with a large interface scale (150% leaves ~800px): the tabs wrap instead of running under the buttons.
-@media (max-width: 1100px) {
-  .brand .brand-text {
-    display: none;
-  }
-  .topnav {
-    flex-wrap: wrap;
-  }
-  .nav-item {
-    padding-top: 8px;
-    padding-bottom: 10px;
-  }
-}
-
-.tools {
-  flex: none;
-}
-
-.nav-item {
-  position: relative;
-  padding: 14px clamp(6px, calc(0.75vw - 1px), 12px) 16px;
-  white-space: nowrap;
-  font-family: var(--font-title);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-2);
-  text-decoration: none;
-  transition: color 0.15s;
-  &:hover {
-    color: var(--text);
-  }
-  &.active {
-    color: #fff3e2;
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: -10px;
-      height: 46px;
-      background: radial-gradient(60% 70% at 50% 0%, rgba(227, 140, 70, 0.55), transparent 75%);
-      pointer-events: none;
-    }
-    &::after {
-      content: '';
-      position: absolute;
-      left: 18%;
-      right: 18%;
-      bottom: 4px;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--copper-2), transparent);
-    }
-  }
-}
-
-.nav-dot {
-  position: absolute;
-  top: 9px;
-  right: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--copper-2);
-  box-shadow: 0 0 8px rgba(227, 140, 70, 0.8);
 }
 
 .content {
+  grid-area: content;
   min-height: 0;
   overflow: auto;
+  // Sticky headers inside a screen must stay under the menu when it opens over the content.
+  isolation: isolate;
 }
 
 .statusbar {
+  grid-area: status;
   position: relative;
+  view-transition-name: statusbar;
   display: flex;
   align-items: center;
   gap: 22px;
@@ -316,8 +543,19 @@
   border-radius: 50%;
   background: var(--muted);
   &.on {
+    position: relative;
     background: var(--ok);
     box-shadow: 0 0 8px var(--ok);
+    // "Following the game": a ring that pulses out of the dot.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--ok);
+      animation: ui-ping 2.2s ease-out infinite;
+      animation-play-state: var(--loop-play, running);
+    }
   }
   &.bad {
     background: var(--danger);
@@ -336,4 +574,3 @@
     color: var(--muted);
   }
 }
-

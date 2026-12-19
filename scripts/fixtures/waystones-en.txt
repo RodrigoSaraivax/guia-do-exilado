@@ -1,0 +1,596 @@
+
+Item Class: Waystones
+Rarity: Normal
+Waystone (Tier 11)
+--------
+Monster Level: 75
+Revives Available: 5
+--------
+Item Level: 79
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Stained Charge
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 2 (augmented)
+Item Rarity: +16% (augmented)
+Pack Size: +8% (augmented)
+Monster Rarity: +19% (augmented)
+Monster Effectiveness: +13% (augmented)
+Waystone Drop Chance: +60% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Penetrating" (Tier: 1) }
+Monster Damage Penetrates 14(12-14)% Elemental Resistances
+{ Prefix Modifier "Shattering" (Tier: 1) }
+Monsters Break Armour equal to 26(25-30)% of Physical Damage dealt
+{ Prefix Modifier "Puncturing" (Tier: 1) }
+Monsters have 18(15-20)% chance to inflict Bleeding on Hit
+{ Suffix Modifier "of Slowing" (Tier: 1) }
+Players are periodically Cursed with Temporal Chains — Unscalable Value
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Horror Determination
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +54% (augmented)
+Pack Size: +8% (augmented)
+Monster Rarity: +19% (augmented)
+Monster Effectiveness: +13% (augmented)
+Waystone Drop Chance: +100% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Penetrating" (Tier: 1) }
+Monster Damage Penetrates 14(12-14)% Elemental Resistances
+{ Prefix Modifier "Shattering" (Tier: 1) }
+Monsters Break Armour equal to 26(25-30)% of Physical Damage dealt
+{ Prefix Modifier "Puncturing" (Tier: 1) }
+Monsters have 18(15-20)% chance to inflict Bleeding on Hit
+{ Suffix Modifier "of Slowing" (Tier: 1) }
+Players are periodically Cursed with Temporal Chains — Unscalable Value
+{ Suffix Modifier "of Buffering" (Tier: 1) }
+Monsters gain 16(12-25)% of maximum Life as Extra maximum Energy Shield
+{ Suffix Modifier "of the Prism" (Tier: 1) }
++34(30-34)% Monster Elemental Resistances
+{ Suffix Modifier "of Overpowering" (Tier: 1) }
+Monster have 108(100-119)% increased Elemental Ailment Application
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Secluded Order
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +30% (augmented)
+Pack Size: +22% (augmented)
+Monster Rarity: +41% (augmented)
+Monster Effectiveness: +13% (augmented)
+Waystone Drop Chance: +115% (augmented)
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Profane" (Tier: 1) }
+Monsters deal 17(15-19)% of Damage as Extra Chaos
+{ Prefix Modifier "Venomous" (Tier: 1) }
+Monsters have 28(27-33)% chance to Poison on Hit
+{ Prefix Modifier "Tough" (Tier: 1) }
+22(20-25)% more Monster Life
+{ Prefix Modifier "Puncturing" (Tier: 1) }
+Monsters have 19(15-20)% chance to inflict Bleeding on Hit
+{ Suffix Modifier "of Obstruction" (Tier: 1) }
+Monsters take 29(26-30)% reduced Extra Damage from Critical Hits
+{ Suffix Modifier "of Slowing" (Tier: 1) }
+Players are periodically Cursed with Temporal Chains — Unscalable Value
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 34(35-30)% reduced Flask Charges
+{ Suffix Modifier "of Smothering" (Tier: 1) }
+Players have 40(40-36)% less Recovery Rate of Life and Energy Shield
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Bleak Vector
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +38% (augmented)
+Pack Size: +7% (augmented)
+Monster Rarity: +18% (augmented)
+Monster Effectiveness: +13% (augmented)
+Waystone Drop Chance: +85% (augmented)
+--------
+Item Level: 82
+--------
+{ Suffix Modifier "of Smothering" (Tier: 1) }
+Players have 37(40-36)% less Recovery Rate of Life and Energy Shield
+{ Suffix Modifier "of Fatigue" (Tier: 1) }
+Players have 27(30-25)% less Cooldown Recovery Rate
+{ Suffix Modifier "of Shocking" (Tier: 1) }
+Area has patches of Shocked Ground — Unscalable Value
+{ Suffix Modifier "of Overpowering" (Tier: 1) }
+Monster have 117(100-119)% increased Elemental Ailment Application
+{ Suffix Modifier "of the Unwavering" (Tier: 1) }
+Monsters have 74(70-79)% increased Ailment Threshold
+Monsters have 66(60-69)% increased Stun Threshold
+{ Suffix Modifier "of Obstruction" (Tier: 1) }
+Monsters take 29(26-30)% reduced Extra Damage from Critical Hits
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Haunted Crosscut
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +35% (augmented)
+Pack Size: +21% (augmented)
+Waystone Drop Chance: +90% (augmented)
+--------
+Item Level: 81
+--------
+{ Suffix Modifier "of Hexwarding" (Tier: 1) }
+47(50-40)% less effect of Curses on Monsters
+{ Suffix Modifier "of Evasion" (Tier: 1) }
+Monsters are Evasive
+{ Suffix Modifier "of Slowing" (Tier: 1) }
+Players are periodically Cursed with Temporal Chains — Unscalable Value
+{ Suffix Modifier "of Sleet" (Tier: 1) }
+Area has patches of Chilled Ground
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 33(35-30)% reduced Flask Charges
+{ Suffix Modifier "of Buffering" (Tier: 1) }
+Monsters gain 17(12-25)% of maximum Life as Extra maximum Energy Shield
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Savage Path
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +28% (augmented)
+Pack Size: +15% (augmented)
+Monster Effectiveness: +28% (augmented)
+Waystone Drop Chance: +90% (augmented)
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Puncturing" (Tier: 1) }
+Monsters have 19(15-20)% chance to inflict Bleeding on Hit
+{ Prefix Modifier "Penetrating" (Tier: 1) }
+Monster Damage Penetrates 14(12-14)% Elemental Resistances
+{ Prefix Modifier "Precise" (Tier: 1) }
+Monsters have 32(30-40)% increased Accuracy Rating
+{ Suffix Modifier "of Fatigue" (Tier: 1) }
+Players have 27(30-25)% less Cooldown Recovery Rate
+{ Suffix Modifier "of Slowing" (Tier: 1) }
+Players are periodically Cursed with Temporal Chains — Unscalable Value
+{ Suffix Modifier "of Flames" (Tier: 1) }
+Area has patches of Ignited Ground
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Mystic Panorama
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +13% (augmented)
+Pack Size: +39% (augmented)
+Monster Rarity: +23% (augmented)
+Monster Effectiveness: +13% (augmented)
+Waystone Drop Chance: +125% (augmented)
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Thunderous" (Tier: 1) }
+Monsters deal 19(15-19)% of Damage as Extra Lightning
+{ Prefix Modifier "Tough" (Tier: 1) }
+23(20-25)% more Monster Life
+{ Prefix Modifier "Destructive" (Tier: 1) }
+Monsters have 222(200-240)% increased Critical Hit Chance
+Monsters have +22(21-25)% Critical Damage Bonus
+{ Prefix Modifier "Fleeting" (Tier: 1) }
+Monsters have 14(10-15)% increased Attack, Cast and Movement Speed
+{ Suffix Modifier "of Buffering" (Tier: 1) }
+Monsters gain 25(12-25)% of maximum Life as Extra maximum Energy Shield
+{ Suffix Modifier "of the Unwavering" (Tier: 1) }
+Monsters have 71(70-79)% increased Ailment Threshold
+Monsters have 63(60-69)% increased Stun Threshold
+{ Suffix Modifier "of Evasion" (Tier: 1) }
+Monsters are Evasive
+{ Suffix Modifier "of Shocking" (Tier: 1) }
+Area has patches of Shocked Ground — Unscalable Value
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Damned Panorama
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +37% (augmented)
+Monster Rarity: +67% (augmented)
+Monster Effectiveness: +28% (augmented)
+Waystone Drop Chance: +115% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Painful" (Tier: 1) }
+15(15-19)% increased Monster Damage
+{ Prefix Modifier "Frostbitten" (Tier: 1) }
+Monsters deal 15(15-19)% of Damage as Extra Cold
+{ Prefix Modifier "Tough" (Tier: 1) }
+21(20-25)% more Monster Life
+{ Prefix Modifier "Shattering" (Tier: 1) }
+Monsters Break Armour equal to 29(25-30)% of Physical Damage dealt
+{ Suffix Modifier "of Fatigue" (Tier: 1) }
+Players have 30(30-25)% less Cooldown Recovery Rate
+{ Suffix Modifier "of Flames" (Tier: 1) }
+Area has patches of Ignited Ground
+{ Suffix Modifier "of the Unwavering" (Tier: 1) }
+Monsters have 78(70-79)% increased Ailment Threshold
+Monsters have 66(60-69)% increased Stun Threshold
+{ Suffix Modifier "of Overpowering" (Tier: 1) }
+Monster have 107(100-119)% increased Elemental Ailment Application
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Horror Stone
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +53% (augmented)
+Pack Size: +19% (augmented)
+Monster Rarity: +25% (augmented)
+Monster Effectiveness: +16% (augmented)
+Waystone Drop Chance: +140% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Infernal" (Tier: 1) }
+Monsters deal 18(15-19)% of Damage as Extra Fire
+{ Prefix Modifier "Profane" (Tier: 1) }
+Monsters deal 16(15-19)% of Damage as Extra Chaos
+{ Prefix Modifier "Fleeting" (Tier: 1) }
+Monsters have 15(10-15)% increased Attack, Cast and Movement Speed
+{ Prefix Modifier "Painful" (Tier: 1) }
+19(15-19)% increased Monster Damage
+{ Suffix Modifier "of Sleet" (Tier: 1) }
+Area has patches of Chilled Ground
+{ Suffix Modifier "of Fatigue" (Tier: 1) }
+Players have 27(30-25)% less Cooldown Recovery Rate
+{ Suffix Modifier "of the Prism" (Tier: 1) }
++32(30-34)% Monster Elemental Resistances
+{ Suffix Modifier "of Exposure" (Tier: 1) }
+-8(-8--6)% maximum Player Resistances
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Profane Gambit
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +12% (augmented)
+Pack Size: +23% (augmented)
+Monster Rarity: +18% (augmented)
+Monster Effectiveness: +13% (augmented)
+Waystone Drop Chance: +80% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Precise" (Tier: 1) }
+Monsters have 40(30-40)% increased Accuracy Rating
+{ Prefix Modifier "Destructive" (Tier: 1) }
+Monsters have 231(200-240)% increased Critical Hit Chance
+Monsters have +21(21-25)% Critical Damage Bonus
+{ Prefix Modifier "Impacting" (Tier: 1) }
+Monsters have 97(90-100)% increased Stun Buildup
+{ Suffix Modifier "of Obstruction" (Tier: 1) }
+Monsters take 30(26-30)% reduced Extra Damage from Critical Hits
+{ Suffix Modifier "of Sleet" (Tier: 1) }
+Area has patches of Chilled Ground
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 31(35-30)% reduced Flask Charges
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Ghastly Crosscut
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +10% (augmented)
+Pack Size: +25% (augmented)
+Monster Rarity: +23% (augmented)
+Monster Effectiveness: +16% (augmented)
+Waystone Drop Chance: +100% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Tough" (Tier: 1) }
+20(20-25)% more Monster Life
+{ Prefix Modifier "Destructive" (Tier: 1) }
+Monsters have 231(200-240)% increased Critical Hit Chance
+Monsters have +23(21-25)% Critical Damage Bonus
+{ Prefix Modifier "Fleeting" (Tier: 1) }
+Monsters have 15(10-15)% increased Attack, Cast and Movement Speed
+{ Suffix Modifier "of Hexwarding" (Tier: 1) }
+47(50-40)% less effect of Curses on Monsters
+{ Suffix Modifier "of Enfeebling" (Tier: 1) }
+Players are periodically Cursed with Enfeeble — Unscalable Value
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 33(35-30)% reduced Flask Charges
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Haunted Crosscut
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +35% (augmented)
+Pack Size: +21% (augmented)
+Waystone Drop Chance: +90% (augmented)
+--------
+Item Level: 81
+--------
+{ Suffix Modifier "of Hexwarding" (Tier: 1) }
+47(50-40)% less effect of Curses on Monsters
+{ Suffix Modifier "of Evasion" (Tier: 1) }
+Monsters are Evasive
+{ Suffix Modifier "of Slowing" (Tier: 1) }
+Players are periodically Cursed with Temporal Chains — Unscalable Value
+{ Suffix Modifier "of Sleet" (Tier: 1) }
+Area has patches of Chilled Ground
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 33(35-30)% reduced Flask Charges
+{ Suffix Modifier "of Buffering" (Tier: 1) }
+Monsters gain 17(12-25)% of maximum Life as Extra maximum Energy Shield
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Horror Stone
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +53% (augmented)
+Pack Size: +19% (augmented)
+Monster Rarity: +25% (augmented)
+Monster Effectiveness: +16% (augmented)
+Waystone Drop Chance: +140% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Infernal" (Tier: 1) }
+Monsters deal 18(15-19)% of Damage as Extra Fire
+{ Prefix Modifier "Profane" (Tier: 1) }
+Monsters deal 16(15-19)% of Damage as Extra Chaos
+{ Prefix Modifier "Fleeting" (Tier: 1) }
+Monsters have 15(10-15)% increased Attack, Cast and Movement Speed
+{ Prefix Modifier "Painful" (Tier: 1) }
+19(15-19)% increased Monster Damage
+{ Suffix Modifier "of Sleet" (Tier: 1) }
+Area has patches of Chilled Ground
+{ Suffix Modifier "of Fatigue" (Tier: 1) }
+Players have 27(30-25)% less Cooldown Recovery Rate
+{ Suffix Modifier "of the Prism" (Tier: 1) }
++32(30-34)% Monster Elemental Resistances
+{ Suffix Modifier "of Exposure" (Tier: 1) }
+-8(-8--6)% maximum Player Resistances
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Profane Gambit
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +12% (augmented)
+Pack Size: +23% (augmented)
+Monster Rarity: +18% (augmented)
+Monster Effectiveness: +13% (augmented)
+Waystone Drop Chance: +80% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Precise" (Tier: 1) }
+Monsters have 40(30-40)% increased Accuracy Rating
+{ Prefix Modifier "Destructive" (Tier: 1) }
+Monsters have 231(200-240)% increased Critical Hit Chance
+Monsters have +21(21-25)% Critical Damage Bonus
+{ Prefix Modifier "Impacting" (Tier: 1) }
+Monsters have 97(90-100)% increased Stun Buildup
+{ Suffix Modifier "of Obstruction" (Tier: 1) }
+Monsters take 30(26-30)% reduced Extra Damage from Critical Hits
+{ Suffix Modifier "of Sleet" (Tier: 1) }
+Area has patches of Chilled Ground
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 31(35-30)% reduced Flask Charges
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Ghastly Crosscut
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +10% (augmented)
+Pack Size: +25% (augmented)
+Monster Rarity: +23% (augmented)
+Monster Effectiveness: +16% (augmented)
+Waystone Drop Chance: +100% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Tough" (Tier: 1) }
+20(20-25)% more Monster Life
+{ Prefix Modifier "Destructive" (Tier: 1) }
+Monsters have 231(200-240)% increased Critical Hit Chance
+Monsters have +23(21-25)% Critical Damage Bonus
+{ Prefix Modifier "Fleeting" (Tier: 1) }
+Monsters have 15(10-15)% increased Attack, Cast and Movement Speed
+{ Suffix Modifier "of Hexwarding" (Tier: 1) }
+47(50-40)% less effect of Curses on Monsters
+{ Suffix Modifier "of Enfeebling" (Tier: 1) }
+Players are periodically Cursed with Enfeeble — Unscalable Value
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 33(35-30)% reduced Flask Charges
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+
+
+=====
+
+Item Class: Waystones
+Rarity: Rare
+Tranquil Progression
+Waystone (Tier 15)
+--------
+Monster Level: 79
+Revives Available: 0 (augmented)
+Item Rarity: +12% (augmented)
+Pack Size: +29% (augmented)
+Monster Rarity: +19% (augmented)
+Monster Effectiveness: +26% (augmented)
+Waystone Drop Chance: +100% (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Puncturing" (Tier: 1) }
+Monsters have 18(15-20)% chance to inflict Bleeding on Hit
+{ Prefix Modifier "Venomous" (Tier: 1) }
+Monsters have 30(27-33)% chance to Poison on Hit
+{ Prefix Modifier "Destructive" (Tier: 1) }
+Monsters have 232(200-240)% increased Critical Hit Chance
+Monsters have +24(21-25)% Critical Damage Bonus
+{ Prefix Modifier "Shattering" (Tier: 1) }
+Monsters Break Armour equal to 29(25-30)% of Physical Damage dealt
+{ Suffix Modifier "of Shocking" (Tier: 1) }
+Area has patches of Shocked Ground — Unscalable Value
+{ Suffix Modifier "of Fatigue" (Tier: 1) }
+Players have 27(30-25)% less Cooldown Recovery Rate
+{ Suffix Modifier "of Evasion" (Tier: 1) }
+Monsters are Evasive
+{ Suffix Modifier "of the Unwavering" (Tier: 1) }
+Monsters have 76(70-79)% increased Ailment Threshold
+Monsters have 69(60-69)% increased Stun Threshold
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted
+

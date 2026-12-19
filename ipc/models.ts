@@ -27,14 +27,21 @@ export interface SavedModSel {
   attr: string;
   rarity: string[];
   mods: Record<string, number>;
-  mode: 'any' | 'all' | 'affix';
+  mode: 'any' | 'all' | 'affix' | 'atleast';
   minUses: number;
   minItemLevel: number;
   // Bases: list the modifiers of every equipment, not only the chosen class's.
   allMods?: boolean;
+  // Mod line keys the item must not have; missing in searches saved before 0.11.
+  avoid?: string[];
+  // Mode "atleast": how many of the wanted mods.
+  needN?: number;
 }
 
+export type MotionLevel = 'full' | 'lite' | 'off';
 export type UiLang = 'pt-BR' | 'en';
+// Which campaign optionals show: all, the gem/permanent-bonus ones, or only permanent bonuses.
+export type GuideStyle = 'complete' | 'basic' | 'rush';
 export type GameNamesMode = 'en' | 'pt';
 
 export interface ChatMacro {
@@ -81,6 +88,8 @@ export interface FollowGem {
   level: number | null;
   // Game id ("Metadata/Items/Gems/SkillGemIceShot") when the source has it.
   gameId: string;
+  // Gem art the source gives (poe.ninja, web.poecdn.com); the app's own art otherwise.
+  icon?: string;
 }
 
 export interface FollowGroup {
@@ -99,6 +108,8 @@ export interface FollowItem {
   // The first implicitCount lines are implicits.
   mods: string[];
   implicitCount: number;
+  // Item art the source gives (poe.ninja, web.poecdn.com); the app's own art otherwise.
+  icon?: string;
 }
 
 export interface FollowTree {
@@ -109,6 +120,10 @@ export interface FollowTree {
   // Points that only count with weapon set 1 or 2 (also listed in nodes).
   set1?: number[];
   set2?: number[];
+  // Attribute picked on attribute points (Path of Building only).
+  str?: number[];
+  dex?: number[];
+  int?: number[];
 }
 
 export interface FollowStage {
@@ -158,10 +173,20 @@ export interface PobConfig {
   overlayPosition: 'cursor' | 'side';
 }
 
+// The player's own character (PoB2 code or paste link); written only by the renderer.
+export interface CharacterConfig {
+  profileId: string;
+  pastedAt: number;
+  level: number | null;
+  className: string;
+  ascendancy: string;
+  sourceUrl: string;
+}
+
 export interface AppConfig {
   version?: number;
   log: { file: string | null; character: string };
-  guide: { showOptionals: boolean; autoAdvance: boolean };
+  guide: { style: GuideStyle; autoAdvance: boolean };
   timer: {
     enabled: boolean;
     autoStart: boolean;
@@ -242,11 +267,20 @@ export interface AppConfig {
   // card = show new listings over the game (off: only the Windows notification); pos/pinned are changed by the main process.
   live: { card: boolean; sound: boolean; volume: number; pos?: { x: number; y: number } | null; pinned?: boolean };
 
+  // --- slot: castles ---
+  // account = Name#1234 to find the player's castles; league = API league name ('' = follow price.league); card = HUD card;
+  // notifyAttack/notifyLost = Windows notification when one of the player's castles is attacked or lost. pos/pinned are changed by the main process.
+  // follow = friends' accounts (Name#1234): dashed ring on the map and a notification when one loses a castle (uses notifyLost);
+  // faction = faction picked in the tab's side panel ('' = the faction of the player's castles, else the leading one).
+  castles: { account: string; league: string; card: boolean; notifyAttack: boolean; notifyLost: boolean; follow: string[]; faction: '' | 'Ezomyte' | 'Maraketh' | 'Karui'; pos?: { x: number; y: number } | null; pinned?: boolean };
+
   price: { enabled: boolean; league: string; statRange: number; exact: boolean; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean; accountName: string; defaultAll: boolean; restoreClipboard: boolean };
   pob: PobConfig;
+  // Set: Upgrader and the comparator use this character instead of the followed build.
+  character?: CharacterConfig;
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
-  ui: { lang: UiLang; gameNames: GameNamesMode; /** Set by hand: automatic detection no longer changes it. */ gameNamesManual?: boolean; /** 1 = original; default 1.1. */ appScale?: number; /** The first-run welcome on the Help page was closed. */ welcomed?: boolean; };
+  ui: { lang: UiLang; gameNames: GameNamesMode; /** Set by hand: automatic detection no longer changes it. */ gameNamesManual?: boolean; /** 1 = original; default 1.1. */ appScale?: number; /** The first-run welcome on the Help page was closed. */ welcomed?: boolean; /** Main-window animations; default full. */ motion?: MotionLevel; /** Side menu shows icons only. */ sideMini?: boolean; /** Side menu kept open where it would shrink by itself (narrow window, Economy, Filter). */ sidePinned?: boolean; };
   window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string; /** Saves every item read to debug-itens.log. */ debugItems?: boolean };
   obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
@@ -396,7 +430,7 @@ export interface PersistedState {
   history: TimerRun[];
 }
 
-export type OverlaySizeKind = 'hud' | 'alarm' | 'note' | 'price' | 'compare' | 'layouts' | 'gems' | 'tree' | 'stash' | 'runes' | 'follow' | 'notice' | 'live';
+export type OverlaySizeKind = 'hud' | 'alarm' | 'note' | 'price' | 'compare' | 'layouts' | 'gems' | 'tree' | 'stash' | 'runes' | 'follow' | 'notice' | 'live' | 'castles';
 
 export interface LayoutArea {
   areaId: string;

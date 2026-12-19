@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ConfigService } from '../background/config.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 import { MapInfoService } from './map-info.service';
 import { MAP_MOD_TYPES } from './map-mods-pt';
 import { MapsState } from './maps.state';
@@ -9,7 +10,7 @@ import { MapsState } from './maps.state';
 @Component({
   selector: 'app-maps-catalog',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maps-catalog.component.html',
   styleUrls: ['./shared.scss', './maps-catalog.component.scss'],

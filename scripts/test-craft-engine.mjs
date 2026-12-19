@@ -300,7 +300,7 @@ console.log('ok (runas presas)');
   // Bones, sockets and categories per class.
   const cls = Object.fromEntries(index.classes.map((c) => [c.slug, c]));
   const bone = (slug) => E.boneMaterials(load(slug)).find((m) => m.tier === 'normal').name;
-  assert.equal(E.boneMaterials(load('Sceptres')).length, 0, 'sem profanados, sem osso');
+  assert.equal(bone('Sceptres'), 'Preserved Jawbone', 'cetro profana mods normais da base');
   assert.equal(bone('Quivers'), 'Preserved Jawbone');
   assert.equal(bone('Helmets_str'), 'Preserved Rib');
   assert.equal(bone('Wands'), 'Preserved Jawbone');
@@ -312,4 +312,106 @@ console.log('ok (runas presas)');
   assert.equal(E.categoryOf(cls.Spears), 'weapon1');
   assert.equal(E.categoryOf(cls.Bucklers), 'offhand');
   console.log(`ok (${index.classes.length} classes: joias, ossos, soquetes e categorias)`);
+}
+
+// A family with several lines (staff gem levels) shows every line and ranks tiers per line.
+{
+  const staff = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Staves.json'), 'utf8'));
+  const item = { slug: staff.slug, base: staff.bases[staff.bases.length - 1], ilvl: 82, rarity: 'normal', mods: [], sockets: 2, socketed: [] };
+  const grp = E.poolGroups(item, staff).groups.find((x) => x.lines.some((l) => /Level of all Spell Skills/.test(l.row.en)));
+  assert.ok(grp, 'grupo de nível de magia no cajado');
+  assert.ok(grp.lines.length >= 2 && grp.lines.some((l) => /Fire Spell/.test(l.row.en)), 'todas as linhas da família aparecem');
+  const tm = E.tierMap(staff);
+  const top = grp.lines.find((l) => /all Spell Skills/.test(l.row.en)).row;
+  assert.equal(E.tierOf(tm, top), 1, 'T1 é o maior nível da própria linha');
+  const chance = grp.lines.reduce((s, l) => s + l.chance, 0);
+  assert.ok(Math.abs(chance - grp.chance) < 1e-9, 'chance da família = soma das linhas');
+  console.log(`ok (cajado: ${grp.lines.length} linhas no grupo de nível de magia)`);
+}
+
+// 1.0 omens: Alchemy and Coronation sides, Greater Annulment, Crystallisation, Sanctification.
+{
+  const omen = (id) => E.OMENS.find((o) => o.id === id);
+  const alch = E.apply(fresh(), data, cur('alchemy'), [omen('om-sin-alch')], rnd);
+  assert.ok(alch.ok && alch.item.mods.filter((m) => m.row.gen === 1).length === 3, 'Sinistral Alchemy: 3 prefixos');
+  const magic = E.apply(fresh(), data, cur('transmute'), [], rnd).item;
+  for (let i = 0; i < 20; i++) {
+    const rg = E.apply(magic, data, cur('regal'), [omen('om-dex-coro')], rnd);
+    if (rg.ok) assert.equal(rg.added[0].row.gen, 2, 'Dextral Coronation: só sufixo');
+  }
+  let full = alch.item;
+  for (let i = 0; i < 2; i++) full = E.apply(full, data, cur('exalt'), [], rnd).item;
+  const ga = E.apply(full, data, cur('annul'), [omen('om-gr-ann')], rnd);
+  assert.ok(ga.ok && ga.removed.length === 2, 'Greater Annulment tira dois');
+  const perfect = E.essenceMaterials(data).find((m) => m.tier === 'perfect' && m.row.gen === 1);
+  if (perfect) {
+    const ok = full.mods.some((m) => m.row.fam === perfect.row.fam) ? null : E.apply(full, data, perfect, [omen('om-dex-crys')], rnd);
+    if (ok) assert.ok(!ok.ok || ok.removed[0].row.gen === 2, 'Dextral Crystallisation tira sufixo');
+  }
+  const normalEss = E.essenceMaterials(data).find((m) => m.tier === 'normal');
+  assert.equal(E.apply(magic, data, normalEss, [omen('om-sin-crys')], rnd).key, 'craft.err.omen', 'Crystallisation não serve em essência comum');
+  const sa = E.apply(full, data, cur('divine'), [omen('om-sanct')], rnd);
+  assert.ok(sa.ok && sa.item.sanctified, 'Sanctification');
+  assert.equal(E.apply(sa.item, data, cur('exalt'), [], rnd).key, 'craft.err.sanctified');
+  console.log('ok (presságios da 1.0)');
+}
+
+// 1.0 weights PoE2DB still lacks come from Craft of Exile (staff: all spell levels 200/150/100/50).
+{
+  const staff = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Staves.json'), 'utf8'));
+  const lv = staff.mods.filter((r) => /^\+\d to Level of all Spell Skills$/.test(r.en)).sort((a, b) => a.lvl - b.lvl).map((r) => r.w);
+  assert.deepEqual(lv, [200, 150, 100, 50], 'pesos do nível de magia no cajado');
+  assert.ok(!staff.mods.some((r) => r.unk), 'cajado sem peso desconhecido');
+  console.log('ok (pesos da 1.0 no cajado)');
+}
+
+// Starting item: a modifier put on already fractured or desecrated.
+{
+  const row = data.mods.find((x) => x.gen === 1 && x.w > 0 && x.lvl <= 82);
+  const f = E.addManual(fresh(), row, rnd, 'fractured');
+  assert.ok(f.ok && f.item.mods[0].fractured && f.item.mods[0].src === 'explicit');
+  const row2 = data.mods.find((x) => x.gen === 2 && x.w > 0 && x.lvl <= 82);
+  assert.equal(E.addManual(f.item, row2, rnd, 'fractured').ok, false, 'only one fractured');
+  const d = E.addManual(f.item, row2, rnd, 'desecrated');
+  assert.ok(d.ok && d.item.mods[1].src === 'desecrated' && !d.item.mods[1].fractured);
+  console.log('ok (fraturado e profanado na mão)');
+}
+
+// 1.0: Abyss-only modifiers come desecrated and can't be fractured.
+{
+  const abyss = data.desecrated.find((x) => x.lord && x.lvl <= 82);
+  assert.equal(E.addManual(fresh(), abyss, rnd, 'fractured').ok, false);
+  const d = E.addManual(fresh(), abyss, rnd, 'desecrated');
+  assert.ok(d.ok && d.item.mods[0].src === 'desecrated');
+  const groups = E.desecratedGroups(fresh(), data);
+  assert.ok(groups.length && groups.every((g) => g.chance > 0 && g.chance < 1));
+  console.log('ok (profanados do abismo)');
+}
+
+// Classes without Abyss-only mods still desecrate (the reveal draws the base's normal mods), and a desecrated mod never counts for Fracturing.
+{
+  const sc = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Sceptres.json'), 'utf8'));
+  const bones = E.boneMaterials(sc);
+  assert.ok(bones.length, 'sceptre has bones');
+  let it = E.apply({ slug: sc.slug, base: sc.bases.at(-1), ilvl: 82, rarity: 'normal', mods: [], sockets: 1, socketed: [] }, sc, cur('alchemy'), [], rnd).item;
+  while (it.mods.length > 3) it = E.apply(it, sc, cur('annul'), [], rnd).item;
+  const d = E.apply(it, sc, bones.find((b) => b.tier === 'greater'), [], rnd);
+  assert.ok(d.ok);
+  const opts = E.revealOptions(d.item, sc, rnd);
+  assert.ok(opts.length === 3 && opts.every((r) => sc.mods.includes(r)));
+  assert.equal(E.apply(d.item, sc, cur('fracture'), [], rnd).ok, false, '3 normal + 1 desecrated cannot fracture');
+  console.log('ok (osso no cetro e fratura sem contar profanado)');
+}
+
+// Only one desecrated modifier, also when added by hand.
+{
+  const gl = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Gloves_int.json'), 'utf8'));
+  const base = { slug: gl.slug, base: gl.bases.at(-1), ilvl: 82, rarity: 'rare', mods: [], sockets: 1, socketed: [], cap: E.rareCap(gl) };
+  const pre = gl.mods.filter((r) => r.gen === 1 && r.lvl <= 82);
+  const a = E.addManual(base, pre[0], rnd, 'desecrated');
+  assert.ok(a.ok);
+  const other = pre.find((r) => r.fam !== pre[0].fam);
+  assert.equal(E.addManual(a.item, other, rnd, 'desecrated').key, 'craft.err.hasDesecrated');
+  assert.ok(E.addManual(a.item, other, rnd, 'normal').ok);
+  console.log('ok (um profanado só, também na mão)');
 }

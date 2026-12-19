@@ -111,13 +111,13 @@
 }
               @case ('goto') {
                 <div class="links">
-                  <button (click)="goTo(b.route)">{{ state.loc(b.label) }} →</button>
+                  <button class="btn" (click)="goTo(b.route)">{{ state.loc(b.label) }} →</button>
                 </div>
               }
               @case ('links') {
                 <div class="links">
                   @for (l of b.items; track l.url) {
-                    <button (click)="openLink(l.url)">{{ l.label }} ↗</button>
+                    <button class="btn" (click)="openLink(l.url)">{{ l.label }} ↗</button>
                   }
                 </div>
               }
@@ -127,9 +127,10 @@
             }
           }
 
+          <div class="orn-rule" aria-hidden="true"></div>
           <footer class="pager">
-            <button (click)="prev()" [disabled]="state.isAbout()">← {{ 'guides.prev' | t }}</button>
-            <button (click)="next()" [disabled]="state.chapter() === g.chapters.length - 1">{{ 'guides.next' | t }} →</button>
+            <button class="btn" (click)="prev()" [disabled]="state.isAbout()">← {{ 'guides.prev' | t }}</button>
+            <button class="btn" (click)="next()" [disabled]="state.chapter() === g.chapters.length - 1">{{ 'guides.next' | t }} →</button>
           </footer>
         }
       </article>

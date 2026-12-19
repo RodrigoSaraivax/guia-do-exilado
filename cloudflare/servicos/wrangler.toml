@@ -1,0 +1,41 @@
+# Reference config for the services Worker. Today it is published by pasting worker.js in the dashboard;
+# this file documents the same bindings so `wrangler deploy` gives an identical Worker. No secrets here:
+# DISCORD_BOT_TOKEN and DISCORD_CLIENT_SECRET go in with `wrangler secret put` (or the dashboard).
+
+name = "guia-servicos"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+BASE_URL = "https://guia-servicos.zahduk.workers.dev"
+# Optional: comma-separated list of leagues the public list accepts (empty = any league with live ads).
+# LEAGUES = "Standard,Rise of the Abyssal"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "guia-servicos"
+database_id = "25792254-ebe0-419c-b284-1a89ed4a0592"
+
+# Workers Rate Limiting. All optional in the code: without a binding the check is skipped.
+# Public reads (list, /v1/rep), keyed by IP (IPv6 by /64).
+[[ratelimits]]
+name = "RL_PUBLIC"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+# Signed-in API: first by IP (before the session lookup), then by Discord id.
+[[ratelimits]]
+name = "RL_AUTH"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }
+
+# /oauth/*, keyed by IP.
+[[ratelimits]]
+name = "RL_OAUTH"
+namespace_id = "1003"
+simple = { limit = 10, period = 60 }
+
+# Daily cleanup and command registration (keep the schedule already set in the dashboard).
+# [triggers]
+# crons = ["0 4 * * *"]

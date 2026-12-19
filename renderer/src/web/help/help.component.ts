@@ -9,6 +9,7 @@ import { LogWatcherService } from '../background/log-watcher.service';
 import { UpdateService } from '../background/update.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 import { hotkeyState, type HotkeyId } from '../ui/hotkey-state';
 import { HELP_EN } from './help-content.en';
 import { HELP_PT } from './help-content.pt';
@@ -38,7 +39,7 @@ const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 
 @Component({
   selector: 'app-help',
-  imports: [NgTemplateOutlet, TPipe, IconComponent, HelpDemoComponent, HelpStartComponent, HelpStatusComponent, HelpFixComponent, HelpWelcomeComponent],
+  imports: [NgTemplateOutlet, TPipe, IconComponent, HelpDemoComponent, HelpStartComponent, HelpStatusComponent, HelpFixComponent, HelpWelcomeComponent, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './help.component.html',
   styleUrl: './help.component.scss',

@@ -1,36 +1,28 @@
-<div class="side-shell">
-  <app-side-nav title="nav.tools" [items]="tabs" [active]="tab()" (select)="open($event)" />
-
-  <div class="side-main">
-    <div class="tool-page">
-      @switch (tab()) {
-        @case ('macros') {
-          <app-macros [embedded]="true" />
-        }
-        @case ('craft') {
-          <app-craft />
-        }
-        <!-- slot: anoints (@case ('anoints') with the Anoints component) -->
-        @case ('anoints') {
-          <app-anoints />
-        }
-        <!-- slot: live -->
-        @case ('live') {
-          <app-live-search />
-        }
-        @case ('profit') {
-          <app-coming-soon feature="profit" [embedded]="true" />
-        }
-        @case ('alarm') {
-          <app-alarms />
-        }
-        @case ('notes') {
-          <app-notes />
-        }
-        @case ('trades') {
-          <app-trades />
-        }
-      }
-    </div>
-  </div>
+<!-- Each tool opens from the side menu; ?tab= picks it. -->
+<div class="tool-page">
+  @if (showTabs()) {
+    <app-page-head class="tool-tabs" [tabs]="pageTabs" [active]="tab()" (select)="selectTab($event)" />
+  }
+  @switch (tab()) {
+    @case ('macros') {
+      <app-macros [embedded]="true" />
+    }
+    @case ('craft') {
+      <app-craft />
+    }
+    <!-- slot: anoints (@case ('anoints') with the Anoints component) -->
+    @case ('anoints') {
+      <app-anoints />
+    }
+    <!-- slot: live -->
+    @case ('live') {
+      <app-live-search />
+    }
+    @case ('alarm') {
+      <app-alarms />
+    }
+    @case ('notes') {
+      <app-notes />
+    }
+  }
 </div>

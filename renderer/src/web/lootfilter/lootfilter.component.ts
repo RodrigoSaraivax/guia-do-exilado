@@ -9,7 +9,8 @@ import { LootfilterSearchComponent } from './lootfilter-search.component';
 import { LootfilterTiersComponent } from './lootfilter-tiers.component';
 import { FilterGroup } from './lootfilter-groups';
 import { LootfilterHelpComponent } from './lootfilter-help.component';
-import { CHANGES, HELP, LootfilterState } from './lootfilter.state';
+import { LootfilterAuthorComponent } from './lootfilter-author.component';
+import { AUTHOR, CHANGES, HELP, LootfilterState } from './lootfilter.state';
 
 const titleCase = (code: string): string =>
   code
@@ -27,7 +28,7 @@ const strictnessName = (code: string): string => {
 
 @Component({
   selector: 'app-lootfilter',
-  imports: [TPipe, IconComponent, PageHeadComponent, SelectComponent, SideNavComponent, LootfilterTiersComponent, LootfilterSearchComponent, LootfilterChangesComponent, LootfilterHelpComponent],
+  imports: [TPipe, IconComponent, PageHeadComponent, SelectComponent, SideNavComponent, LootfilterTiersComponent, LootfilterSearchComponent, LootfilterChangesComponent, LootfilterHelpComponent, LootfilterAuthorComponent],
   providers: [LootfilterState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './lootfilter.component.html',
@@ -38,8 +39,10 @@ export class LootfilterComponent implements OnInit {
   protected readonly state = inject(LootfilterState);
   protected readonly CHANGES = CHANGES;
   protected readonly HELP = HELP;
+  protected readonly AUTHOR = AUTHOR;
 
   protected readonly navItems = computed<SideNavItem[]>(() => [
+    { id: AUTHOR, icon: 'shield', label: 'lf.zh.title', accent: true },
     { id: HELP, icon: 'help', label: 'lf.howTo' },
     { id: CHANGES, icon: 'list', label: 'lf.changes', count: this.state.view()?.intents.length ?? 0 },
     ...this.state.groups().map((g) => ({

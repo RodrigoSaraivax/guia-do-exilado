@@ -31,6 +31,9 @@ export const routes: Routes = [
   // --- slot: live ---
   { path: 'live-card', loadComponent: () => import('./live-search/live-card.component').then((m) => m.LiveCardComponent) },
 
+  // --- slot: castles ---
+  { path: 'castles-card', loadComponent: () => import('./castles/castles-card.component').then((m) => m.CastlesCardComponent) },
+
   {
     path: '',
     loadComponent: () => import('./shell/shell.component').then((m) => m.ShellComponent),
@@ -47,13 +50,17 @@ export const routes: Routes = [
         loadComponent: () => import('./builds/builds.component').then((m) => m.BuildsComponent),
       },
       { path: 'minha-build', loadComponent: () => import('./my-build/my-build.component').then((m) => m.MyBuildComponent) },
+      { path: 'meu-personagem', loadComponent: () => import('./my-character/my-character.component').then((m) => m.MyCharacterComponent) },
       { path: 'economia', loadComponent: () => import('./economy/economy.component').then((m) => m.EconomyComponent) },
+      { path: 'patrimonio', loadComponent: () => import('./patrimony/patrimony.component').then((m) => m.PatrimonyComponent) },
       { path: 'filtro', loadComponent: () => import('./lootfilter/lootfilter.component').then((m) => m.LootfilterComponent) },
       { path: 'upgrader', loadComponent: () => import('./upgrader/pob-builds.component').then((m) => m.PobBuildsComponent) },
-      { path: 'profit', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=profit') },
       { path: 'craft', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=craft') },
       { path: 'macros-chat', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=macros') },
       // --- slot: anoints --- (Anoints is a tab inside Tools: /ferramentas?tab=anoints, see tools.component.ts)
+      { path: 'castelos', loadComponent: () => import('./castles/castles.component').then((m) => m.CastlesComponent) },
+      // --- slot: services ---
+      { path: 'servicos', loadComponent: () => import('./services/services.component').then((m) => m.ServicesComponent) },
       { path: 'ferramentas', loadComponent: () => import('./tools/tools.component').then((m) => m.ToolsComponent) },
       { path: 'ajuda', loadComponent: () => import('./help/help.component').then((m) => m.HelpComponent) },
       { path: 'regex', loadComponent: () => import('./stash-search/regex.component').then((m) => m.RegexComponent) },

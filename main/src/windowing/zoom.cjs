@@ -44,12 +44,13 @@ function hudSize() {
 
 const ITEM_SCALE = 0.7;
 
+// A Waystone card uses the price check's scale and width, so both overlays read the same.
 function itemZoom() {
-  return overlayZoom() * ITEM_SCALE;
+  return shared.itemMap ? priceZoom() : overlayZoom() * ITEM_SCALE;
 }
 
 function itemWidth() {
-  return Math.round(600 * itemZoom());
+  return shared.itemMap ? priceWidth() : Math.round(600 * itemZoom());
 }
 
 function regexZoom() {
@@ -65,14 +66,16 @@ function macroWidth() {
 }
 
 function priceZoom() {
-  // Font ~7% larger (text is small in game); the width in design px shrinks by the same ratio.
   return kindZoom('price') * PRICE_FONT_BOOST;
 }
 
-const PRICE_FONT_BOOST = 1.07;
+// 1.3: at 1080p the page is drawn at ~0.9 (was 0.75), close to other trade overlays; mods were too small to read (17/12/2026).
+const PRICE_FONT_BOOST = 1.3;
+// Page width in design px; wider than before so mod lines fit.
+const PRICE_PAGE_WIDTH = 460;
 
 function priceWidth() {
-  return Math.round((463 / PRICE_FONT_BOOST) * priceZoom());
+  return Math.round(PRICE_PAGE_WIDTH * priceZoom());
 }
 
 // Zone layouts, gems and runes use plain kindZoom: their text follows the price window through overlay-type.scss.
@@ -111,6 +114,8 @@ function zoomOf(win) {
   if (win === shared.noticeWin) return kindZoom('notice');
   // --- slot: live ---
   if (win === shared.liveWin) return kindZoom('live');
+  // --- slot: castles ---
+  if (win === shared.castlesWin) return kindZoom('castles');
   if (win === shared.widgetWins?.alarm) return kindZoom('alarm');
   if (win === shared.widgetWins?.note) return kindZoom('note');
   return overlayZoom();

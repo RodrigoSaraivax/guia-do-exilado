@@ -1,0 +1,224 @@
+<section class="mapbox" #box>
+  <div class="tools">
+    <div class="seg" role="group" [attr.aria-label]="'castles.map.layers' | t">
+      @for (l of layersList; track l) {
+        <button type="button" [class.on]="layer() === l" [attr.aria-pressed]="layer() === l" (click)="layer.set(l)">{{ 'castles.map.layer.' + l | t }}</button>
+      }
+    </div>
+    <div class="seg">
+      <button type="button" class="aim" [class.on]="showTarget()" [attr.aria-pressed]="showTarget()" (click)="showTarget.set(!showTarget())">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 0v4M8 12v4M0 8h4M12 8h4" /></svg>
+        {{ 'castles.map.target' | t }}
+      </button>
+    </div>
+    <form class="find" role="search" (submit)="$event.preventDefault(); showMatches()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+      <input
+        type="search"
+        [value]="svc.query()"
+        (input)="setQuery($any($event.target).value)"
+        [placeholder]="'castles.map.find' | t"
+        [attr.aria-label]="'castles.map.find' | t"
+        spellcheck="false"
+        autocomplete="off"
+      />
+      @if (matchCount() >= 0) {
+        <span class="found" role="status">{{ matchCount() ? ('castles.map.found' | t: { n: matchCount() }) : ('castles.map.notFound' | t) }}</span>
+        <button type="button" class="x" (click)="setQuery('')" [title]="'castles.map.clear' | t" [attr.aria-label]="'castles.map.clear' | t">✕</button>
+      }
+    </form>
+  </div>
+
+  <svg
+    class="war"
+    #svg
+    [class.grabbing]="dragging()"
+    [attr.viewBox]="viewBox()"
+    role="group"
+    [attr.aria-label]="'castles.map' | t"
+    (wheel)="wheel($event, svg)"
+    (mousedown)="dragStart($event)"
+  >
+    <defs>
+      <filter id="cw-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".65" /></filter>
+      <radialGradient id="cw-vignette" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity=".7" /></radialGradient>
+      @for (sym of symbols; track sym.id) {
+        <symbol [attr.id]="sym.id" viewBox="0 0 100 110">
+          @for (p of sym.parts; track $index) {
+            <path [attr.d]="p.d" [attr.fill]="p.fill" />
+          }
+        </symbol>
+      }
+    </defs>
+
+    @let g = geo();
+    <rect x="-4000" y="-4000" width="10000" height="10000" fill="#1c160f" />
+    <rect [attr.width]="g.w" [attr.height]="g.h" fill="#221b14" />
+    @if (baked(); as b) {
+      <image [attr.href]="b.paper" [attr.width]="g.w" [attr.height]="g.h" preserveAspectRatio="none" />
+      @for (f of factions; track f.id; let i = $index) {
+        <image class="paint" [class.faded]="paintFaded(f.id)" [attr.href]="b.layers[i]" [attr.width]="g.w" [attr.height]="g.h" preserveAspectRatio="none" />
+      }
+    }
+
+    <g class="labels" aria-hidden="true">
+      @for (l of labels(); track $index) {
+        <text
+          [attr.x]="l.x"
+          [attr.y]="l.y"
+          [attr.transform]="'rotate(' + l.angle + ' ' + l.x + ' ' + l.y + ')'"
+          [attr.font-size]="l.em + 'em'"
+          [attr.stroke-width]="l.size * 0.12"
+          [class.faded]="paintFaded(l.faction)"
+        >
+          {{ l.name }}
+        </text>
+      }
+    </g>
+
+    @let rd = roads();
+    <g class="roads" aria-hidden="true">
+      @for (r of rd.same; track r.key) {
+        <path class="under" [class.dim]="r.dim" [attr.d]="r.d" />
+        <path class="same" [class.dim]="r.dim" [attr.d]="r.d" [attr.stroke]="r.color" />
+      }
+      @for (r of rd.front; track r.key) {
+        <path class="under front-under" [class.dim]="r.dim" [attr.d]="r.d" />
+        <path class="front" [class.dim]="r.dim" [attr.d]="r.d" />
+      }
+      @if (rd.hot) {
+        <path class="hot" [attr.d]="rd.hot" />
+      }
+      @if (rd.route) {
+        <path class="under route-under" [attr.d]="rd.route" />
+        <path class="route" [attr.d]="rd.route" />
+      }
+    </g>
+
+    @let sh = shield;
+    @for (n of nodes(); track n.c.index) {
+      <g
+        #node
+        class="k"
+        [class.dim]="!n.lit"
+        [attr.transform]="'translate(' + n.x + ',' + n.y + ')'"
+        tabindex="0"
+        role="button"
+        [attr.aria-label]="name(n.c)"
+        (mouseenter)="showTip(n, $event, box)"
+        (mousemove)="showTip(n, $event, box)"
+        (mouseleave)="hover.set(null)"
+        (focus)="showTipAt(n, node, box)"
+        (blur)="hover.set(null)"
+        (click)="pick(n)"
+        (keydown.enter)="pickKey(n, $event)"
+        (keydown.space)="pickKey(n, $event)"
+      >
+        @if (best()?.castle?.index === n.c.index) {
+          <circle [attr.r]="sh.r + 11" fill="rgba(255, 120, 60, 0.14)" />
+          <circle class="reticle" [attr.r]="sh.r + 9" fill="none" stroke="#ffb25a" stroke-width="2" stroke-dasharray="6 5" />
+          <path
+            [attr.d]="'M0 ' + (-sh.r - 15) + 'v6M0 ' + (sh.r + 9) + 'v6M' + (-sh.r - 15) + ' 0h6M' + (sh.r + 9) + ' 0h6'"
+            stroke="#ffb25a"
+            stroke-width="2"
+          />
+        }
+        @if (n.friend && !n.mine) {
+          <circle [attr.r]="sh.r + 4.5" fill="none" stroke="#e9dcc2" stroke-width="1.6" stroke-dasharray="3 3" />
+        }
+        @if (n.mine) {
+          <circle [attr.r]="sh.r + 4.5" fill="none" stroke="#ffd27a" stroke-width="2.6" />
+        }
+        @if (n.c.underAttack) {
+          <circle class="siege-ring" [attr.r]="sh.r + (n.mine ? 8 : 4.5)" fill="none" stroke="#ff5a40" stroke-width="2.6" />
+        }
+        @if (svc.selected() === n.c.index) {
+          <circle [attr.r]="sh.r + 6.5" fill="none" stroke="#fff" stroke-width="2.2" />
+        }
+        @if (n.match) {
+          <circle [attr.r]="sh.r + 10" fill="none" stroke="#fff1d6" stroke-width="1.6" stroke-dasharray="2 3" />
+        }
+        <use [attr.href]="n.symbol" [attr.x]="-sh.w / 2" [attr.y]="-sh.h / 2" [attr.width]="sh.w" [attr.height]="sh.h" filter="url(#cw-shadow)" />
+        @for (px of n.pips; track $index) {
+          <circle [attr.cx]="px" [attr.cy]="sh.pipY" r="1.7" [attr.fill]="pipFill" [attr.stroke]="pipStroke" stroke-width=".6" />
+        }
+        @if (n.mine) {
+          <g [attr.transform]="'translate(' + sh.w * 0.45 + ',' + -sh.h * 0.42 + ')'">
+            <circle r="6.5" fill="#3a2c10" stroke="#ffd27a" stroke-width="1.2" />
+            <path d="M-3.6 2l.8-4 1.6 2 1.2-2.8 1.2 2.8 1.6-2 .8 4z" fill="#ffd27a" />
+          </g>
+        }
+        @if (layer() === 'weak' && n.lit) {
+          <g [attr.transform]="'translate(0,' + (sh.h / 2 + 8) + ')'">
+            <rect x="-12" width="24" height="4" rx="2" fill="#000" opacity=".6" />
+            <rect x="-12" [attr.width]="24 * n.c.strength" height="4" rx="2" fill="#ff8a6a" />
+          </g>
+        }
+      </g>
+    }
+
+    <g class="compass" [attr.transform]="'translate(' + (g.w - 74) + ',' + (g.h - 120) + ')'" fill="none" stroke="#d9c39a" stroke-opacity=".5" aria-hidden="true">
+      <circle r="30" />
+      <circle r="24" stroke-dasharray="1 3" />
+      <path d="M0-38 5-4 0 38-5 4z" fill="#d9c39a" fill-opacity=".35" />
+      <path d="M-38 0-4-5 38 0 4 5z" fill="#d9c39a" fill-opacity=".15" />
+      <text y="-44" text-anchor="middle" fill="#d9c39a" stroke="none">N</text>
+    </g>
+    <rect [attr.width]="g.w" [attr.height]="g.h" fill="url(#cw-vignette)" pointer-events="none" />
+
+    <g class="tags" aria-hidden="true">
+      @for (n of tagged(); track n.c.index) {
+        @let left = tagLeft(n);
+        <g [class.dim]="!n.lit" [attr.transform]="'translate(' + (left ? n.x - sh.w / 2 - 2 : n.x + sh.w / 2 + 2) + ',' + (n.y - sh.h * 0.28) + ') scale(' + tagScale() + ')'">
+          <foreignObject [attr.x]="left ? -200 : 0" [attr.y]="-tagH / 2" width="200" [attr.height]="tagH">
+            <div class="tagbox" [class.left]="left">
+              <span class="tag" [class.moon]="n.tag === 'moon'">
+                @if (n.tag === 'attack') {
+                  <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.4 15.3 14.3H.7z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" /><path d="M8 5.8v4.2" stroke="#8f1d16" stroke-width="1.9" stroke-linecap="round" /><circle cx="8" cy="12.1" r="1.05" fill="#8f1d16" /></svg>
+                } @else {
+                  <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.2 1.6a6.6 6.6 0 1 0 4.4 11.1A5.4 5.4 0 0 1 10.2 1.6z" fill="currentColor" /></svg>
+                }
+                {{ tagText(n.tag!) }}
+              </span>
+            </div>
+          </foreignObject>
+        </g>
+      }
+    </g>
+  </svg>
+
+  <div class="legend">
+    @for (tr of tiers; track tr) {
+      <span><svg class="lg-shield" [cwShield]="'Ezomyte'" [tier]="tr"></svg>{{ 'castles.tier.' + tr | t }}</span>
+    }
+    <span><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="#ffd27a" stroke-width="2" /></svg>{{ 'castles.map.legendMine' | t }}</span>
+    <span><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="#e9dcc2" stroke-width="1.6" stroke-dasharray="3 2" /></svg>{{ 'castles.map.legendFriend' | t }}</span>
+    <span class="tag"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.4 15.3 14.3H.7z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" /><path d="M8 5.8v4.2" stroke="#8f1d16" stroke-width="1.9" stroke-linecap="round" /><circle cx="8" cy="12.1" r="1.05" fill="#8f1d16" /></svg>{{ 'castles.map.tag.attack' | t }}</span>
+    <span class="tag moon"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.2 1.6a6.6 6.6 0 1 0 4.4 11.1A5.4 5.4 0 0 1 10.2 1.6z" fill="currentColor" /></svg>{{ 'castles.map.tag.moon' | t }}</span>
+    <span><svg width="22" height="8" aria-hidden="true"><path d="M1 4h20" stroke="#ff7a4a" stroke-width="2" stroke-dasharray="4 3" /></svg>{{ 'castles.map.legendFront' | t }}</span>
+    <span><svg width="22" height="8" aria-hidden="true"><path d="M1 4h20" stroke="#ffb25a" stroke-width="2.4" stroke-dasharray="7 3" /></svg>{{ 'castles.map.legendRoute' | t }}</span>
+  </div>
+
+  <div class="zoom">
+    <button type="button" (click)="zoomIn()" [title]="'castles.map.zoomIn' | t" [attr.aria-label]="'castles.map.zoomIn' | t">+</button>
+    <button type="button" (click)="zoomOut()" [title]="'castles.map.zoomOut' | t" [attr.aria-label]="'castles.map.zoomOut' | t">−</button>
+    <button type="button" class="fit" (click)="fit()" [title]="'castles.map.fit' | t" [attr.aria-label]="'castles.map.fit' | t">⤢</button>
+  </div>
+
+  @if (hover(); as h) {
+    <div class="tip" [style.left.px]="h.left" [style.top.px]="h.top">
+      <div class="tt">
+        {{ name(h.n.c) }}
+        @if (h.n.tag) {
+          <span class="pill red">{{ tagText(h.n.tag) }}</span>
+        }
+      </div>
+      <div class="row"><span>{{ 'castles.tip.owner' | t }}</span><b>{{ h.n.c.account || '—' }}</b></div>
+      <div class="row"><span>{{ 'castles.tip.faction' | t }}</span><b [style.color]="color(h.n.c.faction)">{{ h.n.c.faction }}</b></div>
+      <div class="row"><span>{{ 'castles.tip.taken' | t }}</span><b>{{ taken(h.n.c) }}</b></div>
+      <div class="row"><span>{{ 'castles.tip.commanders' | t }}</span><b>{{ num(h.n.c.commanders) }}</b></div>
+      <div class="sbar"><span [style.width.%]="pct(h.n.c.strength)" [style.background]="color(h.n.c.faction)"></span></div>
+      <div class="row"><span>{{ 'castles.tip.strength' | t }}</span><b>{{ pct(h.n.c.strength) }}%</b></div>
+    </div>
+  }
+</section>

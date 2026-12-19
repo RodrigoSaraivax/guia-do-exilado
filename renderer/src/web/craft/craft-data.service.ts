@@ -3,10 +3,8 @@ import { bridge } from '../background/bridge';
 import { IconsService } from '../background/icons.service';
 import { ConfigService } from '../background/config.service';
 import type { CraftClassData, CraftIndex, CraftItem, Omen } from './craft-types';
+import { ninjaImage } from '../ui/ninja-image';
 
-const CDN = 'https://web.poecdn.com';
-// poe.ninja now sends full image links; older answers sent a path on the GGG CDN.
-const imageUrl = (image: string): string => (!image ? '' : /^https?:\/\//.test(image) ? image : CDN + image);
 const CACHE_KEY = 'gde.craft.prices.v1';
 const CACHE_MS = 6 * 60 * 60 * 1000;
 const MAX_RETRY_S = 15;
@@ -38,6 +36,8 @@ export class CraftDataService {
   readonly info = signal<Record<string, MaterialInfo>>({});
   readonly pricesReady = signal(false);
   session: CraftSession | null = null;
+  // Item text sent by the CapsLock menu, taken by the simulator once it is open.
+  readonly pendingImport = signal<string | null>(null);
   // Bumped when the local icon map arrives so the screen rereads the icons.
   readonly localReady = signal(0);
   private readonly classes = new Map<string, Promise<CraftClassData>>();
@@ -126,18 +126,18 @@ export class CraftDataService {
           if (!r.ok || !r.data) return r.ok ? null : Math.min(MAX_RETRY_S, Math.max(1, r.retry ?? 0));
           const exRate = r.data.rates['exalted'] ?? 0;
           if (kind === 'Currency' && exRate) this.exPerDivine.set(exRate);
-          for (const line of Object.values(r.data.lines)) out[line.name.toLowerCase()] = { icon: imageUrl(line.image), ex: exRate ? line.value * exRate : null };
+          for (const line of Object.values(r.data.lines)) out[line.name.toLowerCase()] = { icon: ninjaImage(line.image), ex: exRate ? line.value * exRate : null };
           // Listed with no trades in this league: icon only, no quote.
-          for (const it of Object.values(r.data.unpriced ?? {})) out[it.name.toLowerCase()] ??= { icon: imageUrl(it.image), ex: null };
+          for (const it of Object.values(r.data.unpriced ?? {})) out[it.name.toLowerCase()] ??= { icon: ninjaImage(it.image), ex: null };
           this.info.set({ ...out });
           return null;
         } catch {
           return 1;
         }
       };
-      const kinds = ['Currency', 'Essences', 'Ritual', 'Abyss', 'Expedition', 'Runes', 'SoulCores', 'Idols'];
+      const kinds = ['Currency', 'Essences', 'Ritual', 'Abyss', 'Expedition', 'Runes', 'SoulCores', 'Idols', 'Verisium'];
       const waits = await Promise.all(kinds.map(load));
-      // Eight requests at once can hit the site's limit: a failed category used to stay without prices until the next visit.
+      // Nine requests at once can hit the site's limit: a failed category used to stay without prices until the next visit.
       const failed = kinds.filter((_, i) => waits[i] !== null);
       let missing = false;
       if (failed.length) {

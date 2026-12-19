@@ -25,24 +25,23 @@
   border-bottom: 1px solid var(--line);
   background: var(--bg);
   box-shadow: 0 10px 16px -12px rgba(0, 0, 0, 0.8);
-  h1 {
-    font-size: var(--fs-xl);
-  }
 }
+// The top bar already names the page; the heading stays for screen readers only.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .head-right {
   display: flex;
   align-items: center;
   gap: var(--space-md);
   margin-left: auto;
   padding-bottom: var(--space-xs);
-}
-
-h1 {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  color: var(--title);
 }
 
 .intro {
@@ -141,9 +140,9 @@ kbd {
   align-items: flex-start;
   margin: 0;
   padding: var(--space-md) var(--space-lg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-line);
   border-left: 3px solid var(--blue-2);
-  border-radius: var(--radius);
+  border-radius: 14px;
   background: #1a1c20;
   color: var(--blue);
   &.warn {
@@ -160,8 +159,9 @@ kbd {
 .keys {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
   overflow: hidden;
 }
 
@@ -172,9 +172,9 @@ kbd {
   gap: var(--space-lg);
   align-items: center;
   padding: var(--space-sm) var(--space-lg);
-  background: var(--bg-2);
+  background: var(--glass);
   & + .krow {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--glass-line);
   }
   kbd {
     justify-self: start;
@@ -186,11 +186,13 @@ kbd {
   flex-direction: column;
   gap: var(--space-sm);
   details {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--bg-2);
+    border: 1px solid var(--glass-line);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(36, 32, 28, 0.6), rgba(22, 19, 16, 0.6));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 10px 28px rgba(0, 0, 0, 0.25);
+    transition: border-color var(--dur);
     &[open] {
-      border-color: var(--copper-dim);
+      border-color: rgba(201, 138, 82, 0.4);
     }
   }
   summary {
@@ -213,7 +215,7 @@ kbd {
   margin: var(--space-sm) 0;
   padding: var(--space-xl) var(--space-lg) var(--space-md);
   border: 1px dashed var(--line-2);
-  border-radius: var(--radius);
+  border-radius: 14px;
   background:
     radial-gradient(ellipse at 30% 20%, rgba(201, 138, 82, 0.08), transparent 60%),
     repeating-linear-gradient(135deg, #15120f 0 12px, #17130f 12px 24px);
@@ -250,12 +252,17 @@ kbd {
   font: inherit;
   font-size: var(--fs-sm);
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    color var(--dur-fast),
+    box-shadow var(--dur) var(--ease-out);
   i {
     font-style: normal;
   }
   &:hover {
     border-color: var(--copper);
     color: var(--ember);
+    box-shadow: 0 0 0 3px rgba(201, 138, 82, 0.12);
   }
 }
 
@@ -272,13 +279,17 @@ kbd {
   gap: 14px;
   width: 100%;
   padding: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #1c1611;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(36, 32, 28, 0.6), rgba(22, 19, 16, 0.6));
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 10px 28px rgba(0, 0, 0, 0.25);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--dur),
+    transform var(--dur-fast) var(--ease-out);
   span {
     flex: 1;
     min-width: 0;
@@ -294,7 +305,10 @@ kbd {
     color: var(--muted);
   }
   &:hover {
-    border-color: var(--copper);
+    border-color: rgba(201, 138, 82, 0.55);
+  }
+  &:active {
+    transform: scale(0.99);
   }
 }
 
@@ -327,9 +341,11 @@ kbd {
     flex-direction: column;
     gap: 2px;
     padding: var(--space-sm) var(--space-lg);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--bg-2);
+    border: 1px solid var(--glass-line);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(36, 32, 28, 0.6), rgba(22, 19, 16, 0.6));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 10px 28px rgba(0, 0, 0, 0.25);
+    transition: border-color var(--dur);
     color: var(--text);
     font: inherit;
     text-align: left;
@@ -343,7 +359,7 @@ kbd {
       font-size: var(--fs-xs);
     }
     &:hover {
-      border-color: var(--copper);
+      border-color: rgba(201, 138, 82, 0.55);
     }
   }
 }
@@ -361,11 +377,12 @@ kbd {
     color: var(--muted);
     font-size: var(--fs-md);
     cursor: pointer;
+    transition: color var(--dur-fast);
     &:hover {
       color: var(--title);
     }
+    // Underline comes from appSlideInd.
     &.on {
-      border-bottom-color: var(--copper);
       color: var(--title);
     }
   }
@@ -381,13 +398,17 @@ kbd {
   justify-items: start;
   gap: 6px;
   padding: var(--space-lg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(36, 32, 28, 0.6), rgba(22, 19, 16, 0.6));
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 10px 28px rgba(0, 0, 0, 0.25);
   color: var(--copper-2);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, transform 0.15s;
+  transition:
+    border-color var(--dur),
+    transform var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
   b {
     font-size: var(--fs-md);
     color: var(--title);
@@ -397,8 +418,9 @@ kbd {
     color: var(--muted);
   }
   &:hover {
-    border-color: var(--copper-dim);
+    border-color: rgba(201, 138, 82, 0.55);
     transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.06), 0 14px 32px rgba(0, 0, 0, 0.35);
   }
 }
 

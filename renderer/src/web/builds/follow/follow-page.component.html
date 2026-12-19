@@ -1,63 +1,27 @@
 @if (!follow.loaded()) {
   <p class="loading">{{ 'follow.loading' | t }}</p>
 } @else if (build(); as b) {
-  @if (store.busy()) {
-    <p class="banner" role="status"><app-icon name="hourglass" [size]="16" /> {{ (store.refreshing() ? 'follow.refresh.wait' : 'follow.import.wait') | t }}</p>
-  } @else if (store.refreshed(); as res) {
-    <p class="banner" role="status">
-      <app-icon [name]="res === 'done' ? 'circleCheck' : 'info'" [size]="16" /> {{ 'follow.refresh.' + res | t }}
-      <button type="button" class="x" [attr.aria-label]="'follow.close' | t" (click)="store.clearError()">×</button>
-    </p>
-  } @else if (store.error(); as code) {
-    <p class="banner err" role="alert">
-      <app-icon name="info" [size]="16" /> {{ 'follow.err.' + code | t }}
-      <button type="button" class="x" [attr.aria-label]="'follow.close' | t" (click)="store.clearError()">×</button>
-    </p>
-  }
-
-  <header class="bh">
-    <div class="art" aria-hidden="true">
-      @if (art()) {
-        <img [src]="art()" alt="" />
-      } @else {
-        <app-icon name="route" [size]="40" [stroke]="1.2" />
-      }
-    </div>
-    <div class="info">
-      @if (classLine()) {
-        <span class="cls">{{ classLine() }}</span>
-      }
-      <h2>{{ b.name || ('follow.head.noName' | t) }}</h2>
-      <div class="meta">
-        @if (follow.level() != null) {
-          <span>{{ 'follow.head.level' | t }} <b>{{ follow.level() }}</b></span>
+  <div class="page">
+    <aside class="acts">
+      <div class="who">
+        @if (classLine()) {
+          <small>{{ classLine() }}</small>
         }
-        @if (currentTitle()) {
-          <span>{{ 'follow.head.current' | t }} <b>{{ currentTitle() }}</b></span>
-        }
+        <h2 [title]="b.name">{{ b.name || ('follow.head.noName' | t) }}</h2>
+        <div class="lvl">
+          @if (follow.level() != null) {
+            {{ 'follow.head.level' | t }} <b>{{ follow.level() }}</b> ·
+          }
+          {{ imported() }}
+        </div>
         @if (follow.nextLevel() != null) {
-          <span>{{ 'follow.head.next' | t }} <b>{{ follow.nextLevel() }}</b></span>
+          <div class="lvl">{{ 'follow.head.next' | t }} <b>{{ follow.nextLevel() }}</b></div>
         }
-        <span class="muted">{{ imported() }}</span>
       </div>
-    </div>
-    <div class="acts">
-      @if (canRefresh()) {
-        <button type="button" class="btn small" [disabled]="store.busy() || store.cooling()" [title]="'follow.head.refreshHint' | t" (click)="store.refresh()">
-          <app-icon name="reset" [size]="16" /> {{ 'follow.head.refresh' | t }}
-        </button>
-      }
-      <button type="button" class="btn primary small" (click)="change()"><app-icon name="swap" [size]="16" /> {{ 'follow.head.change' | t }}</button>
-      <button type="button" class="btn ghost small danger" [class.confirm]="confirmStop()" (click)="stop()" (blur)="confirmStop.set(false)">
-        {{ (confirmStop() ? 'follow.head.stopSure' : 'follow.head.stop') | t }}
-      </button>
-    </div>
-  </header>
 
-  <div class="layout">
-    <div class="main">
       @if (b.stages.length > 1) {
         <app-follow-stages
+          class="stages"
           [stages]="b.stages"
           [starts]="follow.starts()"
           [current]="follow.current()"
@@ -67,52 +31,75 @@
           (setLevel)="setLevel($event)"
           (setSkip)="setSkip($event)"
         />
+      } @else {
+        <span class="grow"></span>
+      }
+
+      <div class="btns">
+        <button type="button" class="btn small" aria-haspopup="dialog" (click)="open('how', $event)">
+          <app-icon name="info" [size]="15" /> {{ 'follow.side.how' | t }}
+        </button>
+        <button #changeBtn type="button" class="btn small" aria-haspopup="dialog" (click)="open('change', $event)">
+          <app-icon name="swap" [size]="15" /> {{ 'follow.head.change' | t }}
+        </button>
+        @if (canRefresh()) {
+          <button type="button" class="btn small" [disabled]="store.busy() || store.cooling()" [title]="'follow.head.refreshHint' | t" (click)="store.refresh()">
+            <app-icon name="reset" [size]="15" /> {{ 'follow.head.refresh' | t }}
+          </button>
+        }
+        <button type="button" class="btn ghost small danger" [class.confirm]="confirmStop()" (click)="stop()" (blur)="confirmStop.set(false)">
+          {{ (confirmStop() ? 'follow.head.stopSure' : 'follow.head.stop') | t }}
+        </button>
+      </div>
+    </aside>
+
+    <div class="flow">
+      @if (store.busy()) {
+        <p class="banner" role="status"><app-icon name="hourglass" [size]="16" /> {{ (store.refreshing() ? 'follow.refresh.wait' : 'follow.import.wait') | t }}</p>
+      } @else if (store.refreshed(); as res) {
+        <p class="banner" role="status">
+          <app-icon [name]="res === 'done' ? 'circleCheck' : 'info'" [size]="16" /> {{ 'follow.refresh.' + res | t }}
+          <button type="button" class="x" [attr.aria-label]="'follow.close' | t" (click)="store.clearError()">×</button>
+        </p>
+      } @else if (store.error(); as code) {
+        <p class="banner err" role="alert">
+          <app-icon name="info" [size]="16" /> {{ 'follow.err.' + code | t }}
+          <button type="button" class="x" [attr.aria-label]="'follow.close' | t" (click)="store.clearError()">×</button>
+        </p>
       }
 
       @if (stage(); as s) {
         @if (isEmptyStage()) {
           <p class="muted empty-stage">{{ 'follow.stage.empty' | t }}</p>
         } @else {
-          <div class="cols">
-            @if (hasGems() || s.notes.trim()) {
-              <div class="col">
-                @if (hasGems()) {
-                  <app-follow-gems [stage]="s" [prev]="prev()" [title]="stageTitle()" />
-                }
-                @if (s.notes.trim()) {
-                  <app-follow-notes [text]="s.notes" [heading]="'follow.notes.stage' | t" />
-                }
-              </div>
-            }
-            @if (s.items.length || s.tree?.nodes?.length) {
-              <div class="col">
-                @if (s.items.length) {
-                  <app-follow-doll [stage]="s" [prev]="prev()" [title]="stageTitle()" />
-                }
-                @if (s.tree; as tr) {
-                  @if (tr.nodes.length) {
-                    <app-follow-tree [tree]="tr" [prevTree]="prev()?.tree ?? null" [title]="stageTitle()" />
-                  }
-                }
-              </div>
-            }
-          </div>
+          @if (s.items.length) {
+            <app-follow-doll [stage]="s" [prev]="prev()" [title]="stageTitle()" />
+          }
+          @if (hasGems()) {
+            <app-follow-gems [stage]="s" [prev]="prev()" />
+          }
+          @if (hasTree()) {
+            <app-follow-tree [tree]="s.tree!" [prevTree]="prev()?.tree ?? null" />
+          }
+          @if (s.notes.trim()) {
+            <app-follow-notes [text]="s.notes" [heading]="'follow.notes.stage' | t" />
+          }
         }
       } @else {
         <p class="muted empty-stage">{{ 'follow.noStages' | t }}</p>
       }
 
       @if (b.notes.trim()) {
-        <app-follow-notes class="build-notes" [text]="b.notes" [heading]="'follow.notes.build' | t" />
+        <app-follow-notes [text]="b.notes" [heading]="'follow.notes.build' | t" />
       }
     </div>
-
-    <aside class="side">
-      <app-follow-howto>
-        <app-follow-import #side [showStatus]="false" />
-      </app-follow-howto>
-    </aside>
   </div>
+
+  @if (popup() === 'how') {
+    <app-follow-how-dialog (closed)="popup.set(null)" (swap)="toChange(changeBtn)" />
+  } @else if (popup() === 'change') {
+    <app-follow-swap-dialog [buildName]="b.name" [returnFocus]="opener" (closed)="popup.set(null)" (library)="library()" />
+  }
 } @else {
   <div class="layout empty">
     <section class="hero">

@@ -19,7 +19,7 @@
   }
 </div>
 
-<button class="add" (click)="state.openPicker('danger')">+ {{ 'mp.add' | t }}</button>
+<button class="btn small add" (click)="state.openPicker('danger')">+ {{ 'mp.add' | t }}</button>
 @if (state.adding() === 'danger') {
   <div class="picker">
     <input type="search" [placeholder]="'mp.pick.search' | t" [value]="state.pickQuery()" (input)="state.pickQuery.set($any($event.target).value)" />

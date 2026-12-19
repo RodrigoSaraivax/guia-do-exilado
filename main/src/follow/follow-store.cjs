@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { FOLLOW_FORMAT, treeSets } = require('./follow-model.cjs');
+const { FOLLOW_FORMAT, treeSets, gameIcon } = require('./follow-model.cjs');
 const { MAX_STAGES } = require('./follow-payloads.cjs');
 
 const BUILDS_KEPT = 5;
@@ -38,7 +38,9 @@ const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
 function cleanGem(g) {
   if (!isObj(g) || !str(g.name)) return null;
-  return { name: str(g.name), support: g.support === true, level: int(g.level), gameId: str(g.gameId) };
+  const out = { name: str(g.name), support: g.support === true, level: int(g.level), gameId: str(g.gameId) };
+  const icon = gameIcon(g.icon);
+  return icon ? { ...out, icon } : out;
 }
 
 function cleanGroup(g) {
@@ -66,7 +68,7 @@ function cleanItem(i) {
   if (!isObj(i) || !RE_SLOT.test(str(i.slot))) return null;
   const mods = list(i.mods, MAX.mods).filter((m) => typeof m === 'string').map((m) => str(m));
   if (!str(i.name) && !mods.length) return null;
-  return {
+  const out = {
     slot: i.slot,
     name: str(i.name),
     base: str(i.base),
@@ -74,6 +76,8 @@ function cleanItem(i) {
     mods,
     implicitCount: Math.max(0, int(i.implicitCount) ?? 0),
   };
+  const icon = gameIcon(i.icon);
+  return icon ? { ...out, icon } : out;
 }
 
 function cleanStage(s) {

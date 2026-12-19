@@ -14,6 +14,7 @@ const gameFocus = require('../shortcuts/game-focus.cjs');
 const hotkeys = require('../shortcuts/hotkeys.cjs');
 const hudWindow = require('../windowing/hud-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
+const mainWindow = require('../windowing/main-window.cjs');
 const trayMenu = require('../windowing/tray.cjs');
 const widgets = require('../windowing/widgets.cjs');
 const layoutWindow = require('../windowing/layout-window.cjs');
@@ -34,6 +35,10 @@ const followWindow = require('../windowing/follow-window.cjs');
 
 // --- slot: live ---
 const liveWindow = require('../windowing/live-window.cjs');
+
+// --- slot: castles ---
+const castlesWindow = require('../windowing/castles-window.cjs');
+const castlesIpc = require('../castles/castles-ipc.cjs');
 
 // --- slot: anoints ---
 const anointsIpc = require('../anoints/anoints-ipc.cjs');
@@ -71,6 +76,9 @@ function registerAppIpc() {
     // --- slot: live ---
     if (next.live && typeof next.live === 'object') next.live = { ...next.live, pos: prev?.live?.pos ?? null, pinned: prev?.live?.pinned === true };
 
+    // --- slot: castles ---
+    if (next.castles && typeof next.castles === 'object') next.castles = { ...next.castles, pos: prev?.castles?.pos ?? null, pinned: prev?.castles?.pinned === true };
+
     // --- slot: anoints ---
     // A save built just before the omnikey count arrived keeps the new count.
     if (next.anoints && typeof next.anoints === 'object' && anointsIpc.staleStock(next.anoints.stock)) {
@@ -107,6 +115,9 @@ function registerAppIpc() {
       // --- slot: live ---
       liveWindow.resizeLiveWindow();
 
+      // --- slot: castles ---
+      castlesWindow.resizeCastlesWindow();
+
       if (shared.hudWin) {
         const b = shared.hudWin.getBounds();
         const size = hudSize();
@@ -117,7 +128,12 @@ function registerAppIpc() {
       }
     }
     obsMirror.syncObsServer(prev);
-    if (prev?.ui?.appScale !== shared.config?.ui?.appScale && shared.mainWin && !shared.mainWin.isDestroyed()) shared.mainWin.webContents.setZoomFactor(appZoom());
+    // --- slot: castles ---
+    castlesIpc.castlesConfigChanged(prev);
+    if (prev?.ui?.appScale !== shared.config?.ui?.appScale && shared.mainWin && !shared.mainWin.isDestroyed()) {
+      shared.mainWin.webContents.setZoomFactor(appZoom());
+      mainWindow.syncTitleBar();
+    }
     hudWindow.applyHudLock();
     shared.lastEnvKey = '';
     gameFocus.pollEnv();
@@ -126,6 +142,8 @@ function registerAppIpc() {
   });
   ipcMain.handle('state:get', () => shared.stateStore.read());
   ipcMain.handle('state:set', (_e, data) => {
+    // Same cap as config:set, so a page bug cannot grow state.json without limit.
+    if (!data || typeof data !== 'object' || JSON.stringify(data).length > 2 * 1024 * 1024) return false;
     return shared.stateStore.write(data);
   });
   ipcMain.on('env:key-capture', (e, on) => {

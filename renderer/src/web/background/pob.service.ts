@@ -12,11 +12,14 @@ import {
   type PobReply,
   type PobValidationData,
   type PobWorkerStatus,
+  type CharacterImportResult,
 } from './bridge';
 import { ConfigService } from './config.service';
 import { I18n } from '../i18n/i18n';
 import { ItemLangService } from '../item-check/item-lang.service';
-import type { PobBuildProfile, PobContext } from './models';
+import { CHARACTER_PROFILE_ID, type PobBuildProfile, type PobContext } from './models';
+
+export { CHARACTER_PROFILE_ID };
 
 @Injectable({ providedIn: 'root' })
 export class PobService implements OnDestroy {
@@ -43,12 +46,20 @@ export class PobService implements OnDestroy {
   readonly errorDetail = signal('');
 
   readonly pobConfig = computed(() => this.cfg.config().pob);
-  readonly profiles = computed(() => this.pobConfig().profiles ?? []);
+  private readonly allProfiles = computed(() => this.pobConfig().profiles ?? []);
+  // Builds the player picks from (Minhas builds, build bar): My character is never one of them.
+  readonly profiles = computed(() => this.allProfiles().filter((p) => p.id !== CHARACTER_PROFILE_ID));
   // The build of the followed build (Minha build); none when the followed build has no PoB. No other build stands in for it.
-  readonly activeProfile = computed<PobBuildProfile | null>(() => {
+  readonly followedProfile = computed<PobBuildProfile | null>(() => {
     const id = this.pobConfig().activeProfileId;
     return id ? (this.profiles().find((p) => p.id === id && p.xmlPath) ?? null) : null;
   });
+  readonly characterProfile = computed<PobBuildProfile | null>(() => {
+    const id = this.cfg.config().character?.profileId;
+    return id ? (this.allProfiles().find((p) => p.id === id && p.xmlPath) ?? null) : null;
+  });
+  // Upgrader and Comparador: My character when pasted, else the followed build.
+  readonly activeProfile = computed<PobBuildProfile | null>(() => this.characterProfile() ?? this.followedProfile());
   readonly ready = computed(
     () => !!this.pobConfig().pobPath && !!this.activeProfile()?.xmlPath && this.validation()?.valid !== false,
   );
@@ -83,7 +94,9 @@ export class PobService implements OnDestroy {
 
   private setErr(res: { error?: string; code?: string }, kind: 'import' | 'item' | 'build' = 'build'): void {
     const code = String(res.code || '');
-    const key = ERROR_KEYS[code] ?? (kind === 'import' ? 'pob.err.import' : kind === 'item' ? 'pob.err.item' : 'pob.err.generic');
+    // My character's file is gone: pasting again brings it back.
+    const lost = code === 'BUILD_NOT_FOUND' && !!this.characterProfile();
+    const key = lost ? 'character.err.missing' : (ERROR_KEYS[code] ?? (kind === 'import' ? 'pob.err.import' : kind === 'item' ? 'pob.err.item' : 'pob.err.generic'));
     // Messages the main process already writes for the player (e.g. an invalid search link) are kept as they are.
     this.error.set(code === 'INVALID_URL' && res.error ? res.error : this.i18n.t(key));
     this.errorCode.set(code);
@@ -183,7 +196,7 @@ export class PobService implements OnDestroy {
       pob: {
         ...c.pob,
         // The first build turns the comparison on; the player can still turn it off in Settings.
-        enabled: c.pob.profiles?.length ? c.pob.enabled : true,
+        enabled: hasOwnBuilds(c.pob.profiles) ? c.pob.enabled : true,
         profiles: [...(c.pob.profiles ?? []), profile],
       },
     }));
@@ -223,7 +236,7 @@ export class PobService implements OnDestroy {
         ...c,
         pob: {
           ...c.pob,
-          enabled: c.pob.profiles?.length ? c.pob.enabled : true,
+          enabled: hasOwnBuilds(c.pob.profiles) ? c.pob.enabled : true,
           profiles: [...(c.pob.profiles ?? []), profile],
         },
       }));
@@ -233,11 +246,64 @@ export class PobService implements OnDestroy {
     }
   }
 
+  // Any import error comes back as its code; the page shows the message.
+  async setCharacter(input: string): Promise<CharacterImportResult> {
+    const clean = input.trim();
+    if (!clean) return { ok: false, code: 'empty' };
+    if (!bridge.isElectron) return bridge.character.import(clean);
+    this.busy.set(true);
+    let res: CharacterImportResult;
+    try {
+      res = await bridge.character.import(clean);
+      if (!res.ok) return res;
+      const { level, className, ascendancy } = res.meta;
+      const profile: PobBuildProfile = {
+        id: CHARACTER_PROFILE_ID,
+        name: this.defaultName({ className, ascendClassName: ascendancy, level: level ? String(level) : '' }) || 'PoB2',
+        sourceKind: 'code',
+        xmlPath: res.xmlPath,
+        context: this.characterProfile()?.context ?? 'MAP',
+        meta: { className, ascendClassName: ascendancy, level: level ? String(level) : '' },
+        updatedAt: Date.now(),
+      };
+      const sourceUrl = /^https?:\/\//i.test(clean) ? clean : '';
+      this.cfg.update((c) => ({
+        ...c,
+        // The first paste turns the comparison on (Ctrl+Shift+C, upgrade tile); a later turn-off in Settings is kept.
+        pob: { ...c.pob, enabled: c.character?.profileId ? c.pob.enabled : true, profiles: [...(c.pob.profiles ?? []).filter((p) => p.id !== CHARACTER_PROFILE_ID), profile] },
+        character: { profileId: CHARACTER_PROFILE_ID, pastedAt: Date.now(), level, className, ascendancy, sourceUrl },
+      }));
+    } finally {
+      this.busy.set(false);
+    }
+    await this.loadActiveProfile();
+    return res;
+  }
+
+  // The Upgrader goes back to the followed build.
+  async clearCharacter(): Promise<void> {
+    const prof = this.allProfiles().find((p) => p.id === CHARACTER_PROFILE_ID);
+    if (prof?.xmlPath && bridge.isElectron) await bridge.pob.deleteXml(prof.xmlPath);
+    this.cfg.update((c) => ({
+      ...c,
+      pob: { ...c.pob, profiles: (c.pob.profiles ?? []).filter((p) => p.id !== CHARACTER_PROFILE_ID) },
+      character: { profileId: '', pastedAt: 0, level: null, className: '', ascendancy: '', sourceUrl: '' },
+    }));
+    await this.loadActiveProfile();
+  }
+
+  // My character shows under its own name, whatever the profile holds.
+  profileLabel(p: PobBuildProfile | null | undefined): string {
+    if (!p) return '';
+    return p.id === CHARACTER_PROFILE_ID ? this.i18n.t('nav.myCharacter') : p.name;
+  }
+
   // Only FollowService calls this: the Upgrader build is always the followed one ('' = none).
   async setActive(id: string): Promise<void> {
     if (this.pobConfig().activeProfileId === id) return;
     this.cfg.patch('pob', { activeProfileId: id });
-    await this.loadActiveProfile();
+    // My character stays in the Upgrader: a new followed build does not reload it.
+    if (!this.characterProfile() || !this.loadedBuild()) await this.loadActiveProfile();
   }
 
   // A followed build imported with a PoB file shows in Minhas builds (same id as the link).
@@ -255,7 +321,7 @@ export class PobService implements OnDestroy {
     };
     this.cfg.update((c) => ({
       ...c,
-      pob: { ...c.pob, enabled: c.pob.profiles?.length ? c.pob.enabled : true, profiles: [...(c.pob.profiles ?? []), profile] },
+      pob: { ...c.pob, enabled: hasOwnBuilds(c.pob.profiles) ? c.pob.enabled : true, profiles: [...(c.pob.profiles ?? []), profile] },
     }));
   }
 
@@ -278,11 +344,11 @@ export class PobService implements OnDestroy {
     if (target.sourceKind !== 'xml' && target.xmlPath && bridge.isElectron) {
       await bridge.pob.deleteXml(target.xmlPath);
     }
-    const remaining = current.filter((p) => p.id !== id);
+    const remaining = this.allProfiles().filter((p) => p.id !== id);
     // Deleting the followed build's PoB leaves no Upgrader build (FollowService then stops following it).
     const nextActive = this.pobConfig().activeProfileId === id ? '' : this.pobConfig().activeProfileId;
     this.cfg.patch('pob', { activeProfileId: nextActive, profiles: remaining });
-    if (nextActive) {
+    if (nextActive || this.characterProfile()) {
       await this.loadActiveProfile();
     } else {
       // A load still running for the deleted build must not bring it back.
@@ -429,6 +495,11 @@ export class PobService implements OnDestroy {
     const key = { POB2_MISSING: 'pob2.missing', NO_BUILD: 'pob2.noBuild', APP_ONLY: 'pob2.appOnly' }[String(res.code || '')] ?? 'pob2.readFailed';
     return this.i18n.t(key);
   }
+}
+
+// The character alone does not count: the first real build still turns the comparison on.
+function hasOwnBuilds(profiles: PobBuildProfile[] | undefined): boolean {
+  return (profiles ?? []).some((p) => p.id !== CHARACTER_PROFILE_ID);
 }
 
 const ERROR_KEYS: Record<string, string> = {

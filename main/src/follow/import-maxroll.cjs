@@ -200,7 +200,7 @@ function plannerIdFromGuide(html) {
   return RE_GUIDE_PROFILE.exec(text)?.[1] || null;
 }
 
-// Only on the player's request (Maxroll's terms forbid automated collection): one guide page and one planner per import.
+// One guide page and one planner per import: when the player follows a build, and once at app start for the followed one.
 async function importMaxroll(target, opts, deps) {
   let id = target.id;
   let sourceUrl = target.url;

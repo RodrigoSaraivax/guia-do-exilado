@@ -5,11 +5,12 @@ import { createRequire, registerHooks } from 'node:module';
 
 // The app imports TypeScript files without extension.
 registerHooks({
-  resolve: (spec, ctx, next) => (spec.startsWith('./') && !path.extname(spec) && ctx.parentURL?.endsWith('.ts') ? next(spec + '.ts', ctx) : next(spec, ctx)),
+  resolve: (spec, ctx, next) => (spec.startsWith('.') && !path.extname(spec) && ctx.parentURL?.endsWith('.ts') ? next(spec + '.ts', ctx) : next(spec, ctx)),
 });
 const geo = await import('../renderer/src/web/passive-tree/tree-geometry.ts');
 const diffMod = await import('../renderer/src/web/passive-tree/tree-diff.ts');
 const sceneMod = await import('../renderer/src/web/passive-tree/tree-scene.ts');
+const followPaint = await import('../renderer/src/web/builds/follow/follow-tree-paint.ts');
 
 const root = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -114,6 +115,17 @@ same(sceneMod.buildScene(toy, diffMod.diffSpecs([2, 6], []), null, null).nodes.m
 const sets = sceneMod.buildScene(toy, diffMod.diffSpecs([2, 3, 4], [2, 5, 6]), null, 1, { set1: [3], set2: [4, 5] });
 same(sets.nodes.map((n) => `${n.id}:${n.set}`).sort(), ['1:0', '2:0', '3:1', '4:2', '5:0'], 'conjuntos de arma: 3 no 1, 4 no 2, removido sem conjunto');
 same(sets.edges.map((e) => `${e.state}:${e.set}`).sort(), ['added:1', 'added:1', 'kept:0', 'removed:0'], 'linhas de um ponto do conjunto levam a cor dele');
+const attrs = sceneMod.buildScene(toy, diffMod.diffSpecs([2, 3, 4], [2, 5, 6]), null, 1, { str: [2], dex: [5], int: [4] });
+same(attrs.nodes.filter((n) => n.attr).map((n) => `${n.id}:${n.attr}`).sort(), ['2:str', '4:int'], 'atributo escolhido no ponto, removido sem marca');
+
+// Hover on the Build do guia tree: nearest drawn node within its radius plus a few screen px.
+{
+  const f = { unit: 0.1, base: 0.05, scale: 2, cx: 0, cy: 0, fitScale: 2, minScale: 1, maxScale: 16, hits: [{ id: 1, x: 0, y: 0, r: 40 }, { id: 2, x: 100, y: 0, r: 40 }, { id: 3, x: 1000, y: 1000, r: 60 }] };
+  same(followPaint.nodeAt(f, 400, 300, 200, 150), 1, 'mouse no centro: nó 1');
+  same(followPaint.nodeAt(f, 400, 300, 209, 150), 2, 'mais perto do nó 2');
+  same(followPaint.nodeAt(f, 400, 300, 300, 250), 3, 'nó 3 pela posição na árvore');
+  same(followPaint.nodeAt(f, 400, 300, 200, 170), null, 'longe de todos: nada');
+}
 
 const real = pob2.treeJson('', '0_5');
 if (!real.ok) {
@@ -190,6 +202,8 @@ if (!real.ok) {
     same(sceneMod.ascendancyInNodes(t, [lichNode.id, 50459], 'Abyssal Lich'), 'Lich', 'ascensão pelos nós da árvore');
     same(sceneMod.ascendancyInNodes(t, [50459], 'Deadeye'), 'Deadeye', 'sem nó de ascensão: a da classe');
     same(diffMod.ascendancyOf(t.classes, 2, 2), 'Pathfinder', 'Ranger 2 = Pathfinder na árvore real');
+    const notable = Object.values(t.nodes).find((n) => n.notable && !n.ascendancy);
+    ok(notable?.name && notable.stats?.length && notable.stats.every((s) => typeof s === 'string'), 'notável com nome e descrição');
     console.log(`árvore real 0_5: ${count} nós iguais ao PoB2, ${arcs} arcos, ${lines} linhas`);
   }
 }
@@ -222,6 +236,7 @@ if (!newest.ok || newest.data.version === '0_5' || !fs.existsSync(newestLua)) {
   }
   ok(count > 4000, `${t.version}: árvore com ${count} nós`);
   ok(worst < 1e-6, `${t.version}: posição igual à do PoB2 em todos os nós (maior diferença ${worst})`);
+  ok(Object.values(t.nodes).some((n) => n.keystone && n.stats?.length), `${t.version}: descrição dos pontos lida do tree.lua`);
   const shadow = t.classes.find((c) => c.name === 'Shadow');
   ok(shadow && shadow.startNode && shadow.ascendancies.some((a) => a.name === 'Assassin'), `${t.version}: Shadow com início e Assassin`);
   console.log(`árvore real ${t.version}: ${count} nós iguais ao PoB2`);

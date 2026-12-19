@@ -153,7 +153,7 @@ export class PobBuildsComponent implements OnInit {
 
   // A build picked here is the followed build too (Minha build tab).
   protected async useProfile(id: string, confirmed = false): Promise<void> {
-    if (this.pob.activeProfile()?.id === id) return;
+    if (this.pob.followedProfile()?.id === id) return;
     const b = this.follow.build();
     if (!confirmed && b && b.source.kind !== 'pob' && b.pob?.profileId !== id && b.stages.length > 1) {
       this.swapAsk.set({ id, name: this.pob.profiles().find((p) => p.id === id)?.name ?? '', back: !!b.pob });

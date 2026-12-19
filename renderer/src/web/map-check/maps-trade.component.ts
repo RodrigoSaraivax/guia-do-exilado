@@ -112,7 +112,7 @@ export class MapsTradeComponent {
     this.busy.set(true);
     try {
       // The map builder already keeps the search within the game's limit.
-      this.copyNote.set(await copyTradeRegex({ text: this.state.search().text, over: false }));
+      this.copyNote.set(await copyTradeRegex({ text: this.state.search().text, over: false, cut: this.state.search().cut }));
       clearTimeout(this.noteTimer);
       this.noteTimer = setTimeout(() => this.copyNote.set(null), COPY_NOTE_MS);
       // The button can sit at the very bottom of the window: the note right under it must not stay hidden.

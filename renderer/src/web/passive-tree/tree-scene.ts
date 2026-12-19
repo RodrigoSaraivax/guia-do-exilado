@@ -1,6 +1,7 @@
 // Only the nodes taken now or before are drawn; the game shows the rest under the overlay. Pure (scripts/test-tree-geometry.mjs).
 import { connector, nodeKind, nodePosition, visibleIn, type GeoNode, type GeoTree, type NodeKind, type Point, type Segment } from './tree-geometry';
 import { edgeState, stateMap, type NodeState, type TreeDiff } from './tree-diff';
+import { attrMap, type Attr, type AttrLists } from './tree-attr';
 
 // 1 or 2 = the point only counts with that weapon set; 0 = always.
 type WeaponSet = 0 | 1 | 2;
@@ -12,6 +13,8 @@ interface SceneNode {
   kind: NodeKind;
   state: NodeState;
   set: WeaponSet;
+  // Attribute picked on an attribute point (Path of Building only).
+  attr?: Attr;
 }
 
 interface SceneEdge {
@@ -20,7 +23,7 @@ interface SceneEdge {
   set: WeaponSet;
 }
 
-export interface WeaponSets {
+export interface WeaponSets extends AttrLists {
   set1?: readonly number[];
   set2?: readonly number[];
 }
@@ -41,12 +44,14 @@ export function buildScene(tree: GeoTree, diff: TreeDiff, ascendancy: string | n
   const set2 = new Set(sets.set2 ?? []);
   // A removed point is drawn as removed, whatever set it had.
   const setOf = (id: number): WeaponSet => (states.get(id) === 'removed' ? 0 : set1.has(id) ? 1 : set2.has(id) ? 2 : 0);
+  const attrs = attrMap(sets);
   const nodes: SceneNode[] = [];
   for (const [id, state] of states) {
     const n = tree.nodes[String(id)];
     if (!n || !visibleIn(n, ascendancy)) continue;
     const p = nodePosition(tree, n);
-    if (p) nodes.push({ id, x: p.x, y: p.y, kind: nodeKind(n), state, set: setOf(id) });
+    const attr = state === 'removed' ? undefined : attrs.get(id);
+    if (p) nodes.push({ id, x: p.x, y: p.y, kind: nodeKind(n), state, set: setOf(id), ...(attr ? { attr } : {}) });
   }
   const startNode = originNode != null ? tree.nodes[String(originNode)] : undefined;
   const startPos = nodePosition(tree, startNode);

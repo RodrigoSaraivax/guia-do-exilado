@@ -1,152 +1,228 @@
 <section class="panel pool">
   <h3>{{ 'craft.pool' | t }}</h3>
-  <div class="origin">
-    <button [class.on]="state.origin() === 'base'" (click)="state.origin.set('base')">{{ 'craft.origin.base' | t }}</button>
-    <button [class.on]="state.origin() === 'desecrated'" (click)="state.origin.set('desecrated')">
-      @if (state.icon(state.bones()[1]?.name ?? '')) {
-        <img [src]="state.icon(state.bones()[1]?.name ?? '')" alt="" />
+  <nav class="jump">
+    @for (sec of sections(); track sec.id) {
+      <button [class.on]="active() === sec.id" [attr.aria-current]="active() === sec.id ? 'true' : null" (click)="jump(sec.id)">
+        @if (sec.icon) {
+          <img [src]="sec.icon" alt="" />
+        }
+        {{ sec.label }}
+      </button>
+    }
+  </nav>
+  <div class="ptool">
+    <input class="search" type="text" [placeholder]="'craft.search' | t" [value]="state.query()" (input)="state.query.set($any($event.target).value)" />
+    <div class="tagbar" role="group" [attr.aria-label]="'craft.tagFilter' | t">
+      @for (tg of tagList(); track tg.id) {
+        <button class="tg" [class]="'tg t-' + tg.id" [class.on]="tag() === tg.id" (click)="pickTag(tg.id)" [title]="'craft.tag.' + tg.id | t" [attr.aria-label]="'craft.tag.' + tg.id | t" [attr.aria-pressed]="tag() === tg.id">
+          <app-icon [name]="tg.icon" [size]="15" />
+        </button>
       }
-      {{ state.gt('craft.desecratedPl') }}
-    </button>
-    <button [class.on]="state.origin() === 'essence'" (click)="state.origin.set('essence')">
-      @if (state.iconAny(essenceList()[0]?.icons ?? [])) {
-        <img [src]="state.iconAny(essenceList()[0]?.icons ?? [])" alt="" />
+    </div>
+  </div>
+      @if (limits(); as lm) {
+        <div class="pinfo">
+          @if (state.matIcon(lm.mat)) {
+            <img [src]="state.matIcon(lm.mat)" alt="" />
+          }
+          @for (om of lm.omens; track om.id) {
+            @if (state.icon(om.name)) {
+              <img [src]="state.icon(om.name)" alt="" [title]="state.shown(om.name)" />
+            }
+          }
+          @if (lm.min) {
+            <span class="pc"><app-icon name="trendUp" [size]="13" /> {{ 'craft.pinfo.min' | t: { n: lm.min } }}</span>
+          }
+          @if (lm.side) {
+            <span class="pc">{{ lm.side === 1 ? ('craft.pinfo.pre' | t) : ('craft.pinfo.suf' | t) }}</span>
+          }
+        </div>
       }
-      {{ state.gt('craft.essences') }}
-    </button>
+
+  <div class="pbody" #body (scroll)="onScroll()">
+    <div class="secx" data-sec="base">{{ 'craft.origin.base' | t }}</div>
+    <div class="two">
+      @for (sd of sides(); track sd.gen) {
+        <div class="col2"><ng-container *ngTemplateOutlet="side; context: { $implicit: sd, des: false }" /></div>
+      }
+    </div>
+    <p class="tw">{{ 'craft.totalWeight' | t: { n: pool().totalWeight } }}</p>
+
+    @if (desSides()[0]?.rows?.length || desSides()[1]?.rows?.length) {
+      <div class="secx" data-sec="desecrated">
+        @if (boneIcon()) {
+          <img [src]="boneIcon()" alt="" />
+        }
+        {{ state.gt('craft.desecratedPl') }}
+      </div>
+      <p class="d sm oh">{{ 'craft.origin.desecratedHint' | t }}</p>
+      <div class="two">
+        @for (sd of desSides(); track sd.gen) {
+          <div class="col2"><ng-container *ngTemplateOutlet="side; context: { $implicit: sd, des: true }" /></div>
+        }
+      </div>
+    }
+
+    @if (essenceList().length) {
+      <div class="secx" data-sec="essence">
+        @if (state.iconAny(essenceList()[0].icons)) {
+          <img [src]="state.iconAny(essenceList()[0].icons)" alt="" />
+        }
+        {{ state.gt('craft.essences') }}
+      </div>
+      <p class="d sm oh">{{ 'craft.origin.essenceHint' | t }}</p>
+      <div class="egrid">
+        <span class="eh"></span><span class="eh">{{ 'craft.prefixHead' | t }}</span><span class="eh">{{ 'craft.suffixHead' | t }}</span>
+        @for (g of essenceList(); track g.type) {
+          <span class="en">
+            @if (state.iconAny(g.icons)) {
+              <img [src]="state.iconAny(g.icons)" alt="" />
+            }
+            {{ g.name }}
+          </span>
+          <span class="ev">
+            @for (r of g.pre; track r.id) {
+              <span><em class="org e">{{ r.label }}</em> {{ state.rowText(r.row) }}</span>
+            }
+          </span>
+          <span class="ev">
+            @for (r of g.suf; track r.id) {
+              <span><em class="org e">{{ r.label }}</em> {{ state.rowText(r.row) }}</span>
+            }
+          </span>
+        }
+      </div>
+    }
+
     @if (alloyList().length) {
-      <button [class.on]="state.origin() === 'alloy'" (click)="state.origin.set('alloy')">
+      <div class="secx" data-sec="alloy">
         @if (state.iconAny(alloyList()[0].icons)) {
           <img [src]="state.iconAny(alloyList()[0].icons)" alt="" />
         }
         {{ state.gt('craft.alloys') }}
-      </button>
-    }
-    @if (otherList().length) {
-      <button [class.on]="state.origin() === 'other'" (click)="state.origin.set('other')">{{ 'craft.origin.other' | t }}</button>
-    }
-  </div>
-  <input class="search" type="text" [placeholder]="'craft.search' | t" [value]="state.query()" (input)="state.query.set($any($event.target).value)" />
-  <div class="pf">
-    <span class="seg">
-      <button [class.on]="state.side() === 'all'" (click)="state.side.set('all')">{{ 'craft.all' | t }}</button>
-      <button [class.on]="state.side() === 1" (click)="state.side.set(1)">{{ 'craft.prefixes' | t }}</button>
-      <button [class.on]="state.side() === 2" (click)="state.side.set(2)">{{ 'craft.suffixes' | t }}</button>
-    </span>
-    @if (state.origin() === 'base') {
-      <span class="cnt">{{ 'craft.groups' | t: { n: poolShown().length } }}</span>
-    }
-  </div>
-
-  @switch (state.origin()) {
-    @case ('desecrated') {
-      <p class="d sm oh">{{ 'craft.origin.desecratedHint' | t }}</p>
-      <div class="plist">
-        @for (g of desecratedList(); track g.key; let i = $index) {
-          @if (state.side() === 'all' && (i === 0 || desecratedList()[i - 1].gen !== g.gen)) {
-            <div class="gh">{{ g.gen === 1 ? ('craft.prefixHead' | t) : ('craft.suffixHead' | t) }}</div>
-          }
-          <div class="orow">
-            <span class="gt">{{ g.text }}</span>
-            <span class="lords">
-              @for (l of g.lords; track l) {
-                <em class="org d">{{ state.lordName(l) }}</em>
-              }
-            </span>
-          </div>
-        }
       </div>
-    }
-    @case ('essence') {
-      <p class="d sm oh">{{ 'craft.origin.essenceHint' | t }}</p>
-      <div class="plist">
-        @for (g of essenceList(); track g.type) {
-          <div class="orow col">
-            <span class="gt">
-              @if (state.iconAny(g.icons)) {
-                <img class="oi" [src]="state.iconAny(g.icons)" alt="" />
-              }
-              <b>{{ g.name }}</b>
-            </span>
-            @for (r of g.rows; track r.id) {
-              <span class="er"><em class="org e">{{ r.label }}</em> {{ r.row.gen === 1 ? ('craft.prefixes' | t) : ('craft.suffixes' | t) }}: {{ state.rowText(r.row) }}</span>
-            }
-          </div>
-        }
-      </div>
-    }
-    @case ('alloy') {
       <p class="d sm oh">{{ 'craft.origin.alloyHint' | t }}</p>
-      <div class="plist">
+      <div class="egrid">
+        <span class="eh"></span><span class="eh">{{ 'craft.prefixHead' | t }}</span><span class="eh">{{ 'craft.suffixHead' | t }}</span>
         @for (g of alloyList(); track g.type) {
-          <div class="orow col">
-            <span class="gt">
-              @if (state.iconAny(g.icons)) {
-                <img class="oi" [src]="state.iconAny(g.icons)" alt="" />
-              }
-              <b>{{ g.name }}</b>
-            </span>
-            @for (r of g.rows; track r.id) {
-              <span class="er">{{ r.row.gen === 1 ? ('craft.prefixes' | t) : ('craft.suffixes' | t) }} · iLvl {{ r.row.lvl }}: {{ state.rowText(r.row) }}</span>
+          <span class="en">
+            @if (state.iconAny(g.icons)) {
+              <img [src]="state.iconAny(g.icons)" alt="" />
             }
-          </div>
+            {{ g.name }}
+          </span>
+          <span class="ev">
+            @for (r of g.pre; track r.id) {
+              <span><em class="org">{{ 'craft.ilvl' | t }} {{ r.row.lvl }}</em> {{ state.rowText(r.row) }}</span>
+            }
+          </span>
+          <span class="ev">
+            @for (r of g.suf; track r.id) {
+              <span><em class="org">{{ 'craft.ilvl' | t }} {{ r.row.lvl }}</em> {{ state.rowText(r.row) }}</span>
+            }
+          </span>
         }
       </div>
     }
-    @case ('other') {
+
+    @if (otherList().length) {
+      <div class="secx" data-sec="other">{{ 'craft.origin.other' | t }}</div>
       <div class="plist">
         @for (s of otherList(); track s.id) {
           <div class="gh">{{ s.title }}</div>
           <p class="d sm oh">{{ 'craft.src.' + s.id | t }}</p>
-          @for (r of s.rows; track r.key) {
-            <div class="orow">
-              <span class="gt">{{ r.text }}</span>
-              <span class="lords"><em class="org">{{ r.gen === 1 ? ('craft.prefixes' | t) : r.gen === 2 ? ('craft.suffixes' | t) : ('craft.implicit' | t) }}</em></span>
-            </div>
-          }
-        }
-      </div>
-    }
-    @default {
-      <div class="phead"><span>{{ 'craft.colMod' | t }}</span><span>{{ 'craft.colChance' | t }}</span></div>
-      <div class="plist">
-        @for (g of poolShown(); track groupKey(g); let i = $index) {
-          @if (state.side() === 'all' && (i === 0 || poolShown()[i - 1].gen !== g.gen)) {
-            <div class="gh">{{ g.gen === 1 ? ('craft.prefixHead' | t) : ('craft.suffixHead' | t) }}</div>
-          }
-          <div class="grp" [class.has]="g.onItem" [class.none]="!g.chance && !g.onItem">
-            <button class="gr" (click)="toggleGroup(groupKey(g))" [attr.aria-expanded]="state.open().has(groupKey(g))">
-              <span class="car">{{ state.open().has(groupKey(g)) ? '⌄' : '›' }}</span>
-              <span class="gt">{{ groupText(g) }}</span>
-              @if (!g.onItem && unknown(g)) {
-                <span class="gc unk" [title]="'craft.unknownWeightTip' | t">{{ 'craft.unknownWeight' | t }}</span>
-              } @else {
-                <span class="gc">{{ g.onItem ? ('craft.onItem' | t) : g.chance ? pct(g.chance) : '—' }}</span>
-              }
-            </button>
-            @if (state.open().has(groupKey(g))) {
-              <table class="tt">
-                <thead><tr><th>{{ 'craft.tier' | t }}</th><th>{{ 'craft.minLvlCol' | t }}</th><th>{{ 'craft.weight' | t }}</th><th>{{ 'craft.chance' | t }}</th><th [attr.aria-label]="'craft.addToItem' | t"></th></tr></thead>
-                <tbody>
-                  @for (r of g.rows; track r.row.id) {
-                    <tr [class.off]="!r.chance">
-                      <td>T{{ tierNo(r.row) }}</td>
-                      <td>{{ r.row.lvl }}</td>
-                      <td [title]="r.row.unk ? ('craft.unknownWeightTip' | t) : ''">{{ r.row.unk ? '?' : r.row.w }}</td>
-                      <td>{{ r.row.unk ? '?' : r.chance ? pct(r.chance) : '—' }}</td>
-                      <td class="add">
-                        <button type="button" [disabled]="g.onItem || !!state.item()?.corrupted || r.row.lvl > (state.item()?.ilvl ?? 0)" [title]="'craft.addToItem' | t" [attr.aria-label]="('craft.addToItem' | t) + ': ' + state.rowText(r.row)" (click)="addToItem(r.row)">+</button>
-                      </td>
-                    </tr>
-                    <tr class="rt"><td colspan="5">{{ state.rowText(r.row) }}</td></tr>
+          <div class="orows">
+            @for (r of s.rows; track r.key) {
+              <div class="orow">
+                <span class="gt">{{ r.text }}</span>
+                <span class="lords">
+                  <em class="org">{{ r.gen === 1 ? ('craft.prefixes' | t) : r.gen === 2 ? ('craft.suffixes' | t) : ('craft.implicit' | t) }}</em>
+                  @if (r.gen !== 3) {
+                    <button class="addas" [disabled]="!canAdd(r.row, false)" (click)="addToItem(r.row)" [title]="'craft.addToItem' | t" [attr.aria-label]="'craft.addToItem' | t"><app-icon name="plus" [size]="12" /></button>
                   }
-                </tbody>
-              </table>
+                </span>
+              </div>
             }
           </div>
         }
       </div>
-      <p class="tw">{{ 'craft.totalWeight' | t: { n: pool().totalWeight } }}</p>
     }
-  }
+  </div>
 </section>
+
+<ng-template #side let-sd let-des="des">
+  <div class="side2">
+    <span>{{ sd.gen === 1 ? ('craft.prefixHead' | t) : ('craft.suffixHead' | t) }}</span>
+    @if (!des) {
+      <em>{{ sd.used }}/{{ sd.max }}</em>
+    }
+  </div>
+  @for (r of sd.rows; track r.key) {
+    <div class="prow" [class.item]="r.g.onItem" [class.none]="!r.g.chance && !r.g.onItem" [class.open]="state.open().has(r.key)">
+      <button class="pr" (click)="toggleGroup(r.key)" [attr.aria-expanded]="state.open().has(r.key)">
+        <span class="pi" [class]="'pi t-' + r.tone"><app-icon [name]="r.icon" [size]="15" /></span>
+        <span class="pn">
+          {{ r.name }}
+          @if (r.more.length) {
+            <em class="plus" [title]="r.more.join(' · ')">+{{ r.more.length }}</em>
+          }
+          @for (l of r.lords; track l) {
+            <em class="org d">{{ state.lordName(l) }}</em>
+          }
+          @for (tg of r.tags; track tg) {
+            <em class="tagb">{{ tg.replaceAll('_', ' ') }}</em>
+          }
+          @if (r.g.onItem) {
+            <em class="oni"><app-icon name="check" [size]="12" /> T{{ r.itemTier }}</em>
+          }
+        </span>
+        <span class="pills" [title]="'craft.pillsTip' | t">
+          <i class="pt" [class.dim]="!r.canRoll">{{ r.tiers.length }}</i><i class="pl">{{ r.top }}</i><i class="pw">{{ des || r.unknown ? '—' : r.g.total }}</i>
+        </span>
+        <span class="ch" [title]="r.unknown ? ('craft.unknownWeightTip' | t) : ''">
+          @if (r.g.onItem || des) {
+            —
+          } @else if (r.unknown && !r.g.chance) {
+            ?
+          } @else {
+            {{ r.g.chance ? pct(r.g.chance) : '—' }}
+            <b [style.width.%]="r.bar * 100"></b>
+          }
+        </span>
+      </button>
+      @if (state.open().has(r.key)) {
+        <div class="det">
+          @for (ln of r.lines; track $index) {
+            @if (ln.title) {
+              <div class="dl">{{ ln.title }}</div>
+            }
+            @for (x of ln.rows; track x.row.id) {
+              <div class="dr" [class.off]="!x.chance" [class.des]="des">
+                <button class="dm" [disabled]="!canAdd(x.row, r.g.onItem)" (click)="addToItem(x.row, des ? 'desecrated' : 'normal')" [title]="(des ? 'craft.addDesecrated' : 'craft.addToItem') | t">
+                  <b>T{{ tierNo(x.row) }}</b>
+                  <span class="dt">{{ state.rowText(x.row) }}</span>
+                  <span class="dn">{{ x.row.lvl }}</span>
+                  <span class="dn">{{ x.row.unk || des ? '—' : x.row.w }}</span>
+                  <span class="dn c">{{ des ? '—' : x.row.unk ? '?' : x.chance ? pct(x.chance) : '—' }}</span>
+                  <app-icon class="add" name="plus" [size]="14" />
+                </button>
+                @if (!des) {
+                  <button class="addas" [disabled]="!canAdd(x.row, r.g.onItem)" (click)="addToItem(x.row, 'fractured')" [title]="'craft.addFractured' | t" [attr.aria-label]="'craft.addFractured' | t">
+                    @if (fracIcon()) {
+                      <img [src]="fracIcon()" alt="" />
+                    }
+                  </button>
+                  <button class="addas" [disabled]="!canAdd(x.row, r.g.onItem)" (click)="addToItem(x.row, 'desecrated')" [title]="'craft.addDesecrated' | t" [attr.aria-label]="'craft.addDesecrated' | t">
+                    @if (boneIcon()) {
+                      <img [src]="boneIcon()" alt="" />
+                    }
+                  </button>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+</ng-template>

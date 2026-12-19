@@ -153,7 +153,9 @@ for (const d of mapDefs.filter((m) => m.ptPatterns?.length)) {
   if (!tok) fail(`waystone pt: mod ${d.id} sem busca`);
   else if (!d.ptPatterns.every((v) => v.some((l) => new RegExp(tok).test(l.toLowerCase())))) fail(`waystone pt: "${tok}" não acha o mod ${d.id}`);
   else {
-    const other = mapDefs.find((o) => o.id !== d.id && (o.ptPatterns ?? []).flat().some((l) => new RegExp(tok).test(l.toLowerCase().replace(/#/g, ' '))));
+    // A mod whose lines all show up inside a bigger mod may light that one too.
+    const inside = (o) => d.ptPatterns.flat().every((l) => (o.ptPatterns ?? []).flat().includes(l));
+    const other = mapDefs.find((o) => o.id !== d.id && !inside(o) && (o.ptPatterns ?? []).flat().some((l) => new RegExp(tok).test(l.toLowerCase().replace(/#/g, ' '))));
     if (other) fail(`waystone pt: "${tok}" (mod ${d.id}) também acha o mod ${other.id}`);
   }
 }

@@ -1,0 +1,125 @@
+<aside class="panel">
+  <header class="ph">
+    <div class="ph-top">
+      <h3>{{ 'rxb.title' | t }}</h3>
+      @if (canClear()) {
+        <button class="link-btn clear" (click)="clear.emit()"><app-icon name="reset" [size]="14" /> {{ 'regex.clearSel' | t }}</button>
+      }
+    </div>
+    <label class="name">
+      <app-icon name="edit" [size]="14" />
+      <input [placeholder]="namePlaceholder() || ('regex.saved.name' | t)" [value]="name()" (input)="nameChange.emit($any($event.target).value)" (keydown.enter)="canUse() && save.emit(false)" maxlength="80" [attr.aria-label]="'regex.s.name' | t" />
+    </label>
+  </header>
+
+  <div class="pb">
+    @if (baseChips().length) {
+      <div class="picks">
+        @for (c of baseChips(); track c.id) {
+          <span class="pick b"><span class="pn">{{ c.name }}</span><button (click)="removeChip.emit(c.id)" [attr.aria-label]="('regex.mod.remove' | t) + ': ' + c.name">×</button></span>
+        }
+      </div>
+    }
+    <div class="picks">
+      @for (c of modChips(); track c.id) {
+        <span class="pick" [class.w]="c.state === 'want'" [class.x]="c.state === 'avoid'" [title]="c.name">
+          <span class="mk">{{ c.state === 'want' ? '✓' : '✕' }}</span>
+          <span class="pn">{{ c.name }}@if (c.min) { ≥ {{ c.min }}}</span>
+          <button (click)="removeChip.emit(c.id)" [attr.aria-label]="('regex.mod.remove' | t) + ': ' + c.name">×</button>
+        </span>
+      } @empty {
+        @if (!baseChips().length) {
+          <span class="empty">{{ 'rxb.empty' | t }}</span>
+        }
+      }
+    </div>
+
+    @if (showNeed()) {
+      <div class="need">
+        <span>{{ 'rxb.need' | t }}</span>
+        <div class="seg2">
+          <button [class.on]="need() === 'all'" (click)="setNeed('all')">{{ 'rxb.need.all' | t }}</button>
+          @if (allowAtLeast()) {
+            <button [class.on]="need() === 'atleast'" (click)="setNeed('atleast')">{{ 'rxb.need.atleast' | t }}</button>
+          }
+          <button [class.on]="need() === 'any'" (click)="setNeed('any')">{{ 'rxb.need.any' | t }}</button>
+          @if (allowAffix() || need() === 'affix') {
+            <button [class.on]="need() === 'affix'" (click)="setNeed('affix')" [title]="'regex.mod.affixHint' | t">{{ 'regex.mod.affix' | t }}</button>
+          }
+        </div>
+        @if (need() === 'atleast') {
+          <span class="need-n">
+            <input type="number" min="1" [max]="wantCount()" [value]="n()" (change)="setN($any($event.target).value)" [attr.aria-label]="'rxb.need.atleast' | t" />
+            {{ 'rxb.need.of' | t: { m: wantCount() } }}
+          </span>
+        }
+      </div>
+    }
+
+    <div class="rx" [class.over]="over()">
+      <div class="lab">
+        <span>{{ 'rxb.rx' | t }}</span>
+        <span class="cnt">{{ 'rxb.count' | t: { n: text().length, max: limit } }}</span>
+      </div>
+      <div class="code">{{ text() || ('regex.rxPlaceholder' | t) }}</div>
+      <div class="meter"><i [style.width.%]="fill()"></i></div>
+    </div>
+
+    @if (over()) {
+      <p class="warn-line"><app-icon name="info" [size]="14" /><span>{{ 'regex.tooLong' | t }}</span></p>
+    }
+    @for (w of warnings(); track w) {
+      <p class="warn-line"><app-icon name="info" [size]="14" /><span>{{ w }}</span></p>
+    }
+    @if (need() === 'atleast' && showNeed()) {
+      <p class="warn-line"><app-icon name="info" [size]="14" /><span>{{ 'rxb.warn.atleast' | t: { n: n() } }}</span></p>
+    }
+    @if (hasAvoid()) {
+      <p class="warn-line"><app-icon name="info" [size]="14" /><span>{{ 'rxb.warn.avoid' | t }}</span></p>
+    }
+    @if (cut().length) {
+      <p class="cut">{{ 'rxb.cut' | t: { names: cut().join(', ') } }}</p>
+    }
+    @if (trade() && skipped().length) {
+      <p class="cut">{{ 'rxb.noTradeList' | t: { names: skipped().join(', ') } }}</p>
+    }
+
+    @if (trade()) {
+      <div class="trade-row">
+        <label class="f lg">
+          <span>{{ 'mp.t.league' | t }}</span>
+          <app-select [options]="leagueOptions()" [value]="tradeSvc.league()" [sort]="false" [compact]="true" (valueChange)="tradeSvc.setLeague($any($event))" />
+        </label>
+        <label class="f">
+          <span>{{ 'rxb.priceMax' | t }}</span>
+          <span class="price">
+            <input type="number" min="0" [value]="tradeSvc.price().max || ''" placeholder="—" (change)="setMax($event)" [attr.aria-label]="'rxb.priceMax' | t" />
+            <app-select [options]="currencyOptions()" [value]="tradeSvc.price().currency" [compact]="true" (valueChange)="tradeSvc.setPrice({ currency: $any($event) })" />
+          </span>
+        </label>
+      </div>
+      @if (tradeNote()) {
+        <p class="note">{{ tradeNote() }}</p>
+      }
+    }
+  </div>
+
+  <footer class="pf" [class.no-trade]="!trade()">
+    <button class="btn primary" [class.ok]="done() === 'copy'" (click)="copy.emit()" [disabled]="!canUse()">
+      <app-icon [name]="done() === 'copy' ? 'check' : 'copy'" [size]="16" /> {{ (done() === 'copy' ? 'regex.copiedBtn' : 'rxb.copy') | t }}
+    </button>
+    @if (trade()) {
+      <button class="btn tr" (click)="openTrade.emit()" [disabled]="!canTrade() || busy()">
+        <app-icon name="external" [size]="16" /> {{ 'rxb.trade' | t }}
+      </button>
+    }
+    <div class="save-row">
+      <button class="btn wide" [class.ok]="done() === 'save'" (click)="save.emit(false)" [disabled]="!canUse()">
+        <app-icon [name]="done() === 'save' ? 'check' : 'bookmark'" [size]="16" /> {{ (done() === 'save' ? 'rxb.saved' : 'rxb.save') | t }}
+      </button>
+      <button class="btn star" [class.ok]="done() === 'star'" (click)="save.emit(true)" [disabled]="!canUse()" [title]="'rxb.saveF6' | t" [attr.aria-label]="'rxb.saveF6' | t">
+        <app-icon [name]="done() === 'star' ? 'check' : 'star'" [size]="16" />
+      </button>
+    </div>
+  </footer>
+</aside>

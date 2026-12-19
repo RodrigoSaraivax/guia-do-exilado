@@ -24,6 +24,7 @@ import { tierId, tierName } from './lootfilter-text';
 
 export const CHANGES = 'changes';
 export const HELP = 'help';
+export const AUTHOR = 'author';
 const TOAST_MS = 5000;
 const MIN_QUERY = 2;
 const MAX_HITS = 80;

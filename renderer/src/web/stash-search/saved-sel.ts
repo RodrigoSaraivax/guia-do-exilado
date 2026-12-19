@@ -3,6 +3,7 @@ import type { SavedModSel, SavedVendorSel } from '../background/models';
 
 const MAX_ITEMS = 200;
 const MAX_TEXT = 120;
+const MAX_NEED = 20;
 
 const strList = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, MAX_TEXT)).slice(0, MAX_ITEMS) : [];
@@ -39,10 +40,13 @@ function cleanModSel(v: unknown): SavedModSel | undefined {
     attr: str(o['attr']),
     rarity: strList(o['rarity']),
     mods,
-    mode: mode === 'all' || mode === 'affix' ? mode : 'any',
+    mode: mode === 'all' || mode === 'affix' || mode === 'atleast' ? mode : 'any',
     minUses: num(o['minUses'], 100),
     minItemLevel: num(o['minItemLevel'], 100),
     allMods: o['allMods'] === true,
+    // A key cannot be wanted and avoided at once.
+    avoid: [...new Set(strList(o['avoid']))].filter((k) => !Object.hasOwn(mods, k)),
+    needN: typeof o['needN'] === 'number' && o['needN'] >= 1 ? num(o['needN'], MAX_NEED) : 2,
   };
 }
 

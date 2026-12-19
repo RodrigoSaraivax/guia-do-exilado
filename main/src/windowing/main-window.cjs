@@ -2,6 +2,7 @@
 const { BrowserWindow, app, shell } = require('electron');
 const { foregroundInfo } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
+const { dlog } = require('../app/debug-log.cjs');
 const { PRELOAD } = require('../app/constants.cjs');
 const { appZoom } = require('./zoom.cjs');
 const gameFocus = require('../shortcuts/game-focus.cjs');
@@ -40,6 +41,20 @@ function hideMain() {
 
 let overGameAt = 0;
 
+// Height of the app's top bar in CSS px (shell.component.scss .toprow); the window buttons match it at any interface scale.
+const TOPBAR_PX = 52;
+const titleBarHeight = () => Math.round(TOPBAR_PX * appZoom());
+
+function syncTitleBar() {
+  const win = shared.mainWin;
+  if (!win || win.isDestroyed()) return;
+  try {
+    win.setTitleBarOverlay({ height: titleBarHeight() });
+  } catch (err) {
+    dlog('janela: botões da barra não ajustaram', { msg: String(err?.message || err).slice(0, 120) });
+  }
+}
+
 function createMainWindow() {
   shared.mainWin = new BrowserWindow({
     width: 1320,
@@ -50,7 +65,7 @@ function createMainWindow() {
     backgroundColor: '#181613',
     title: 'Guia do Exilado',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#00000000', symbolColor: '#c9a27a', height: 40 },
+    titleBarOverlay: { color: '#00000000', symbolColor: '#c9a27a', height: titleBarHeight() },
     webPreferences: {
       preload: PRELOAD,
       contextIsolation: true,
@@ -63,6 +78,7 @@ function createMainWindow() {
   // Old zoom stored in the profile: the main window stays at 100%.
   shared.mainWin.webContents.on('did-finish-load', () => {
     shared.mainWin?.webContents.setZoomFactor(appZoom());
+    syncTitleBar();
     splashWindow.finishSplash();
   });
   shared.mainWin.once('ready-to-show', () => {
@@ -116,4 +132,4 @@ function createMainWindow() {
   });
 }
 
-Object.assign(exports, { showMainOverGame, showMain, hideMain, createMainWindow });
+Object.assign(exports, { showMainOverGame, showMain, hideMain, createMainWindow, syncTitleBar });

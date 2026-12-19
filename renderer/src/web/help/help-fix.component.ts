@@ -60,7 +60,7 @@ interface KeyAnswer {
             <div class="ans">
               <span>✓ {{ n.a | t }}</span>
               @if (n.go) {
-                <button type="button" class="btn go" (click)="follow(n.go)">{{ n.go.label | t }}</button>
+                <button type="button" class="btn primary go" (click)="follow(n.go)">{{ n.go.label | t }}</button>
               }
             </div>
           }
@@ -68,7 +68,7 @@ interface KeyAnswer {
         @if (keyAnswer(); as k) {
           <div class="ans">
             <span>✓ {{ k.text | t: k.params }}</span>
-            <button type="button" class="btn go" (click)="follow(k.go, k.key)">{{ k.go.label | t }}</button>
+            <button type="button" class="btn primary go" (click)="follow(k.go, k.key)">{{ k.go.label | t }}</button>
           </div>
         }
         <button type="button" class="again" (click)="start(flow())">↺ {{ 'help.fix.again' | t }}</button>
@@ -91,23 +91,25 @@ interface KeyAnswer {
       align-items: center;
       gap: 12px;
       padding: 16px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
+      border: 1px solid var(--glass-line);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(36, 32, 28, 0.6), rgba(22, 19, 16, 0.6));
+      box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 10px 28px rgba(0, 0, 0, 0.25);
       color: var(--copper-2);
       text-align: left;
       cursor: pointer;
+      transition: border-color var(--dur);
       b {
         font-size: var(--fs-md);
         font-weight: 600;
         color: var(--title);
       }
       &:hover {
-        border-color: var(--copper-dim);
+        border-color: rgba(201, 138, 82, 0.55);
       }
       &.on {
         border-color: var(--copper);
-        background: var(--panel-2);
+        box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.06), 0 0 0 3px rgba(201, 138, 82, 0.12);
       }
     }
     .steps {
@@ -117,12 +119,12 @@ interface KeyAnswer {
     .q,
     .ans {
       padding: 14px 16px;
-      border-radius: 12px;
+      border-radius: 14px;
       font-size: var(--fs-md);
     }
     .q {
-      border: 1px solid var(--line);
-      background: var(--panel);
+      border: 1px solid var(--glass-line);
+      background: var(--glass);
       color: var(--title);
       &.done > b {
         opacity: 0.6;
@@ -143,22 +145,13 @@ interface KeyAnswer {
       gap: var(--space-sm);
       margin-top: var(--space-sm);
     }
+    // Global .btn look, smaller; the picked key stays marked.
     .btn {
       padding: 6px 14px;
-      border: 1px solid var(--line-2);
-      border-radius: 8px;
-      background: var(--panel-2);
-      color: var(--text-2);
       font-size: var(--fs-sm);
-      cursor: pointer;
-      &:hover,
       &.on {
-        border-color: var(--copper-dim);
-        color: var(--title);
-      }
-      &.go {
         border-color: var(--copper);
-        color: var(--copper-2);
+        color: var(--title);
       }
     }
     .again {

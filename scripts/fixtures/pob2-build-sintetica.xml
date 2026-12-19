@@ -12,6 +12,7 @@
 		</Spec>
 		<Spec nodes="100,200,300,400,500" ascendClassId="2" masteryEffects="" classId="2" treeVersion="0_5">
 			<WeaponSet1 nodes="400"/>
+			<AttributeOverride dexNodes="" intNodes="300" strNodes="200,500"/>
 			<Sockets>
 				<Socket nodeId="500" itemId="1"/>
 			</Sockets>

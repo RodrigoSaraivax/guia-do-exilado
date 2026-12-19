@@ -3,6 +3,7 @@ import { I18n, TPipe } from '../i18n/i18n';
 import { SelectComponent, SelectOption } from '../ui/select.component';
 import { AtlasMap, MapTrackerService, bossLabel } from './map-tracker.service';
 import { IconComponent } from '../ui/icon.component';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 
 function fmt(secs: number): string {
   const m = Math.floor(secs / 60);
@@ -13,7 +14,7 @@ function fmt(secs: number): string {
 // Layout images are optional: renderer/public/atlas/<id>.webp.
 @Component({
   selector: 'app-atlas',
-  imports: [TPipe, IconComponent, SelectComponent],
+  imports: [TPipe, IconComponent, SelectComponent, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './atlas.component.html',
   styleUrl: './atlas.component.scss',

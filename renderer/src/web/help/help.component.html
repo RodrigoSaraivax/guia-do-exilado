@@ -96,8 +96,8 @@
 
 <div class="help-page">
   <header class="head">
-    <h1>{{ 'nav.help' | t }}</h1>
-    <nav class="tabs" [attr.aria-label]="'nav.help' | t">
+    <h1 class="sr-only">{{ 'nav.help' | t }}</h1>
+    <nav class="tabs" [attr.aria-label]="'nav.help' | t" appSlideInd=".on">
       @for (t of tabs; track t) {
         <button type="button" [class.on]="!searching() && tab() === t" [attr.aria-current]="!searching() && tab() === t ? 'page' : null" (click)="setTab(t)">{{ 'help.tab.' + t | t }}</button>
       }

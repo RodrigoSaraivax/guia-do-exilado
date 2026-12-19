@@ -163,6 +163,32 @@ await test('ligas: sem poe.ninja a lista do trade fica guardada e falha do site 
   assert.equal(c.calls.filter((u) => u.includes('/data/leagues')).length, 2);
 });
 
+await test('ligas: endereço antigo bloqueado usa os nomes do poe.ninja', async () => {
+  const c = Object.create(TradeClient.prototype);
+  Object.assign(c, { log: () => {}, leagueList: null, leagueGuess: null, failures: new Map(), calls: [] });
+  c.http = async (url) => {
+    if (url.includes('poe.ninja')) return { economyLeagues: [{ name: 'Dawn', indexed: true, hardcore: false }, { name: 'Standard', indexed: true }] };
+    throw new TradeError('blocked', { status: 403, blocked: true });
+  };
+  const r = await c.leagues();
+  assert.deepEqual(r.list.map((l) => l.id), ['Dawn', 'Standard']);
+  assert.equal(r.suggested, 'Dawn');
+});
+
+await test('ligas: só no endereço antigo e sem login (o site novo responde 401 até logado)', async () => {
+  const c = Object.create(TradeClient.prototype);
+  Object.assign(c, { log: () => {}, leagueList: null, leagueGuess: null, failures: new Map(), calls: [] });
+  c.http = async (url, init = {}) => {
+    c.calls.push({ url, anon: !!init.forceAnonymous });
+    if (url.includes('poe.ninja')) return { economyLeagues: [] };
+    return { result: [{ id: 'Standard' }, { id: 'Dawn' }] };
+  };
+  const r = await c.leagues();
+  assert.equal(r.suggested, 'Dawn');
+  const leagues = c.calls.filter((x) => x.url.includes('/data/leagues'));
+  assert.deepEqual(leagues, [{ url: 'https://www.pathofexile.com/api/trade2/data/leagues', anon: true }]);
+});
+
 if (errors) {
   console.log(`\n${errors} de ${checked} testes falharam.`);
   process.exit(1);

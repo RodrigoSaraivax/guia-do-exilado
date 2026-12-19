@@ -36,4 +36,14 @@ function dlog(...args) {
   }
 }
 
-Object.assign(exports, { dlog });
+// Host and the first two path parts only: profile pages carry the account name further down the path.
+function logUrl(url) {
+  try {
+    const u = new URL(String(url));
+    return `${u.protocol}//${u.host}${u.pathname.split('/').slice(0, 3).join('/')}`;
+  } catch {
+    return '?';
+  }
+}
+
+Object.assign(exports, { dlog, logUrl });

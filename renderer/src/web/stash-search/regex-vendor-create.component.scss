@@ -1,0 +1,29 @@
+@use 'rx-scroll' as rx;
+
+.mid-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 0 18px;
+  @include rx.column;
+}
+.mid:hover .mid-scroll,
+.mid:focus-within .mid-scroll {
+  @include rx.thumb-visible;
+}
+
+// The vendor lists keep their own look; inside the card they lose the column divider.
+:host ::ng-deep {
+  .mid .col.mods {
+    border-left: 0;
+    padding: 0 16px 14px;
+  }
+  .left .col.equip {
+    padding: 0 6px 0 0;
+  }
+}
+
+@container rx-create (max-width: 950px) {
+  .left {
+    display: block;
+  }
+}

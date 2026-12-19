@@ -19,7 +19,7 @@ const TREE_1 = [10, 11, 12, 100, 101, 102, 109];
 const TREE_2 = [...TREE_1, 13, 14, 15, 16, 110, 111, 112, 300, 301, 302];
 const TREE_3 = [...TREE_2, 17, 18, 19, 20, 120, 121, 122, 129, 103, 104, 105, 200, 303, 304];
 const TREE_4 = [...TREE_3, 21, 22, 23, 24, 113, 114, 115, 119, 123, 124, 305, 306, 307];
-const tree = (nodes: number[]) => ({ version: 'demo', classId: 2, ascendClassId: 1, nodes });
+const tree = (nodes: number[]) => ({ version: 'demo', classId: 2, ascendClassId: 1, nodes, dex: [100], int: [101] });
 
 function stage(id: string, title: string, start: Partial<Pick<FollowStage, 'level' | 'levelFrom' | 'act'>>, rest: Pick<FollowStage, 'groups' | 'tree' | 'items' | 'notes'>): FollowStage {
   return { id, title, level: null, levelFrom: null, act: null, userLevel: null, ...start, ...rest };

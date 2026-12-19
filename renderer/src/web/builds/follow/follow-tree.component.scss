@@ -1,8 +1,8 @@
 .canvas {
   position: relative;
-  height: clamp(12rem, 22vw, 20rem);
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  height: clamp(16rem, 52vh, 24.5rem);
+  border-radius: 10px;
+  border: 1px solid var(--glass-line);
   background: radial-gradient(circle at 50% 50%, #1b1916, #0f0e0c);
   overflow: hidden;
   touch-action: none;
@@ -15,6 +15,35 @@
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+}
+
+// Same look as the zoom buttons; lit while the ascendancy is shown.
+.asc {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  height: 1.7rem;
+  max-width: calc(100% - 10rem);
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(15, 14, 12, 0.85);
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  &:hover {
+    border-color: var(--copper);
+    color: var(--copper-2);
+  }
+  &.on {
+    border-color: var(--copper);
+    background: rgba(134, 96, 58, 0.55);
+    color: var(--title);
   }
 }
 
@@ -94,6 +123,79 @@
   &.set2 {
     background: #45d483;
     margin-left: 6px;
+  }
+  &.removed {
+    background: #3a342c;
+  }
+}
+
+// Point under the mouse, in the top layer so the tree box never cuts it.
+.node-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 16px));
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--copper-dim);
+  background: rgba(18, 16, 14, 0.96);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  pointer-events: none;
+  strong {
+    font-family: var(--font-title);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--title);
+  }
+  .stat {
+    color: #9fb4e8;
+  }
+  .attr {
+    @each $a in str, dex, int {
+      &.#{$a} {
+        color: var(--attr-#{$a});
+      }
+    }
+  }
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+    color: var(--muted);
+    .dot {
+      margin-left: 0;
+      &:not(:first-child) {
+        margin-left: 6px;
+      }
+    }
+  }
+}
+
+// Letter badge, same look as tree-attr.ts (colours in styles.scss).
+.badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0 4px 0 6px;
+  border-radius: 50%;
+  background: var(--attr-plate);
+  border: 1px solid currentColor;
+  font-size: var(--fs-xs);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  @each $a in str, dex, int {
+    &.#{$a} {
+      color: var(--attr-#{$a});
+    }
   }
 }
 

@@ -1,0 +1,53 @@
+<section class="card">
+  <div class="sec-head">
+    <h3><app-icon name="star" [size]="15" /> {{ 'svc.requests' | t }}</h3>
+  </div>
+  @if (!state.loggedIn()) {
+    <p class="empty">{{ 'svc.requests.login' | t }}</p>
+  } @else if (state.requestsError()) {
+    <p class="bad small">{{ state.requestsError() }}</p>
+  } @else if (!state.requests()) {
+    <p class="empty">{{ 'svc.loading' | t }}</p>
+  } @else {
+    @for (r of state.requests()!; track r.id) {
+      <div class="row req">
+        <div class="what">
+          <b>
+            @if (r.kind) {
+              <span class="chip kind" [class.sale]="r.kind === 'sale'">{{ 'svc.history.' + r.kind | t }}</span>
+            }
+            {{ r.title }}
+          </b>
+          <span class="muted small">
+            {{ r.character }}
+            @if (r.qty && r.kind !== 'service') {
+              · {{ 'svc.unitsN' | t: { n: r.qty ?? 0 } }}
+            }
+            · {{ 'svc.ago' | t: { t: ago(r) } }}
+          </span>
+        </div>
+        <span class="grow"></span>
+        @if (r.vouched) {
+          <span class="good small"><app-icon name="check" [size]="13" /> {{ 'svc.vouch.done' | t }}</span>
+        } @else if (r.canVouch) {
+          <div class="vote">
+            <span class="stars" role="radiogroup" [attr.aria-label]="'svc.vouch.stars' | t">
+              @for (n of stars; track n) {
+                <button type="button" class="star" role="radio" [class.on]="n <= (picked()[r.id] ?? 0)" [attr.aria-checked]="picked()[r.id] === n" [attr.aria-label]="'svc.vouch.n' | t: { n: n }" (click)="pick(r.id, n)">★</button>
+              }
+            </span>
+            <input type="text" maxlength="300" [placeholder]="'svc.vouch.text' | t" [ngModel]="texts()[r.id] ?? ''" (ngModelChange)="setText(r.id, $event)" />
+            <button class="btn small primary" [disabled]="!!state.busy() || !picked()[r.id]" (click)="send(r)">{{ 'svc.vouch.btn' | t }}</button>
+          </div>
+        } @else if (tooSoon(r)) {
+          <span class="muted small"><app-icon name="clock" [size]="13" /> {{ 'svc.vouch.wait' | t: { t: waitLeft(r) } }}</span>
+        }
+      </div>
+      @if (state.note()?.key === 'req:' + r.id) {
+        <p class="small" [class.bad]="state.note()!.bad" [class.good]="!state.note()!.bad">{{ state.note()!.text }}</p>
+      }
+    } @empty {
+      <p class="empty">{{ 'svc.requests.empty' | t }}</p>
+    }
+  }
+</section>

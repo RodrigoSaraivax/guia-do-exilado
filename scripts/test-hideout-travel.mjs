@@ -26,7 +26,7 @@ const TOKEN = 'eyJhbGciOiJIUzI1NiJ9.abc_DEF-123.sig';
   assert.deepEqual(r, { success: true });
   assert.equal(c.calls.length, 1, 'um pedido por clique');
   const { url, init } = c.calls[0];
-  assert.equal(url, 'https://www.pathofexile.com/api/trade2/whisper');
+  assert.equal(url, 'https://pathofexile2.com/api/trade/whisper');
   assert.equal(init.method, 'POST');
   assert.deepEqual(init.body, { token: TOKEN });
   assert.equal(init.requireLogin, true, 'só com login');

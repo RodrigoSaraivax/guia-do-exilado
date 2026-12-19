@@ -30,7 +30,7 @@
         <div class="box">
           @for (r of s.rows; track r.key) {
             <div class="row">
-              <div class="top">
+              <div class="top" (mouseenter)="hover(r, $event)" (mouseleave)="hover(null)">
                 <span class="thumb" [attr.data-rarity]="r.rarity">
                   @if (r.icon) {
                     <img [src]="r.icon" alt="" />

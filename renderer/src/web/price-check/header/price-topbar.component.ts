@@ -91,12 +91,15 @@ export class PriceTopbarComponent {
     const sx = e.screenX;
     const sy = e.screenY;
     let moved = false;
+    // A release the window did not see (Alt+Tab, outside the window) also ends the drag.
     const onMove = (m: MouseEvent) => {
+      if ((m.buttons & 1) === 0) return onUp();
       if (!moved && Math.hypot(m.screenX - sx, m.screenY - sy) > 4) moved = true;
     };
     const onUp = () => {
       window.removeEventListener('mousemove', onMove, true);
       window.removeEventListener('mouseup', onUp, true);
+      window.removeEventListener('blur', onUp);
       bridge.price.dragEnd();
       if (!moved) return;
       // Releasing after a drag must not count as a click on the league button.
@@ -109,6 +112,7 @@ export class PriceTopbarComponent {
     };
     window.addEventListener('mousemove', onMove, true);
     window.addEventListener('mouseup', onUp, true);
+    window.addEventListener('blur', onUp);
     bridge.price.dragStart();
   }
 }

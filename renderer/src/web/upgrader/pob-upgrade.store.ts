@@ -1,5 +1,5 @@
 // Lives while the app is open, so switching sub-tabs or tabs keeps the last search, its filters and the result.
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, linkedSignal, signal } from '@angular/core';
 import {
   bridge,
   type PobTraderMetaData,
@@ -11,6 +11,7 @@ import {
   type PobTraderStatWeight,
 } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
+import { CHARACTER_PROFILE_ID, PobService } from '../background/pob.service';
 
 export type SortMode = 'statValue' | 'statValuePrice' | 'price' | 'dps' | 'ehp' | 'weight';
 export type TradeType = PobTraderSearchOpts['tradeType'];
@@ -26,6 +27,7 @@ export const MAX_PAGES = 10;
 @Injectable({ providedIn: 'root' })
 export class PobUpgradeStore {
   private readonly cfg = inject(ConfigService);
+  private readonly pob = inject(PobService);
   lastMetaKey = '';
   // Build whose level already filled "Max level": a value the player typed for it is kept.
   maxLevelFor = '';
@@ -57,6 +59,11 @@ export class PobUpgradeStore {
   readonly minSockets = signal<number | null>(null);
   readonly includeCorrupted = signal(true);
   readonly includeMirrored = signal(false);
+  // Off again whenever the slot or the build changes.
+  readonly onlyUnique = linkedSignal({
+    source: () => `${this.pob.activeProfile()?.id ?? ''}|${this.selectedSlot()}|${this.selectedNodeId() ?? ''}`,
+    computation: () => false,
+  });
   // Listings are measured as sold, with their own runes and anoint, like the in-game card.
   readonly augmentBehaviour = signal<Behaviour>('Keep');
   readonly anointBehaviour = signal<Behaviour>('Keep');
@@ -70,5 +77,18 @@ export class PobUpgradeStore {
   constructor() {
     // Progress keeps arriving even when the sub-tab is closed during a search.
     bridge.pobTrader.onProgress((p) => this.progress.set(p));
+    // Results measured against another build (My character pasted or removed) would mislead.
+    let lastId: string | null = null;
+    effect(() => {
+      const p = this.pob.activeProfile();
+      const id = p ? `${p.id}:${p.id === CHARACTER_PROFILE_ID ? (this.cfg.config().character?.pastedAt ?? 0) : ''}` : '';
+      if (lastId !== null && id !== lastId) {
+        this.result.set(null);
+        this.selectedId.set('');
+        this.error.set('');
+        this.lastMetaKey = '';
+      }
+      lastId = id;
+    });
   }
 }

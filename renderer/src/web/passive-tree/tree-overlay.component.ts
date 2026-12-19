@@ -9,6 +9,7 @@ import { keyLabel } from '../ui/key-label';
 import { ascendancyOf, classOf, diffSpecs, startIndex, stepIndex } from './tree-diff';
 import { ascendancyInNodes, ascendancyStartOf, buildScene, type Scene } from './tree-scene';
 import { paintScene, type Viewport } from './tree-paint';
+import { ATTRS, attrLabels } from './tree-attr';
 import { TREE_OPACITY_DEFAULT, TREE_OPACITY_MIN } from './tree-settings';
 import { demoSpecs, demoTree, fetchDemoTree } from './tree-demo';
 
@@ -80,6 +81,7 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
 
   private readonly show = signal<TreeShow>({ zoom: 1, gameHeight: 1080 });
   private readonly size = signal({ w: window.innerWidth, h: window.innerHeight });
+  protected readonly ATTRS = ATTRS;
   protected readonly specs = signal<PobTreeSpec[]>([]);
   protected readonly index = signal(0);
   private readonly tree = signal<Pob2Tree | null>(null);
@@ -138,18 +140,22 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     const asc = this.ascView() ? this.ascendancy() : null;
     if (this.ascView() && !asc) return null;
     const origin = asc ? ascendancyStartOf(t, asc) : (classOf(t.classes, s.classId)?.startNode ?? null);
-    return buildScene(t, diff, asc, origin, { set1: s.set1, set2: s.set2 });
+    return buildScene(t, diff, asc, origin, { set1: s.set1, set2: s.set2, str: s.str, dex: s.dex, int: s.int });
   });
 
   protected readonly counts = computed(() => {
-    const c = { added: 0, kept: 0, removed: 0, set1: 0, set2: 0 };
+    const c = { added: 0, kept: 0, removed: 0, set1: 0, set2: 0, str: 0, dex: 0, int: 0 };
     for (const n of this.scene()?.nodes ?? []) {
       if (n.kind === 'start') continue;
       c[n.state]++;
       if (n.set) c[n.set === 1 ? 'set1' : 'set2']++;
+      if (n.attr) c[n.attr]++;
     }
     return c;
   });
+
+  // Attribute names follow the game language.
+  protected readonly attr = computed(() => attrLabels((k) => this.data.term(k)));
 
   protected readonly title = computed(() => {
     const s = this.spec();
@@ -409,7 +415,7 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(() => {
       const cv = this.canvas().nativeElement;
-      paintScene(cv, sc, vp);
+      paintScene(cv, sc, vp, this.attr().letters);
       this.queueObsFrame();
     });
   }

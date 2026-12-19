@@ -4,7 +4,7 @@
   }
   <div class="actions"><ng-content /></div>
   @if (tabs().length) {
-    <nav class="tabs tabs-line" role="tablist">
+    <nav class="tabs tabs-line" role="tablist" appSlideInd=".on">
       @for (tab of tabs(); track tab.id) {
         <button role="tab" [attr.aria-selected]="active() === tab.id" [class.on]="active() === tab.id" [class.end]="tab.end" (click)="select.emit(tab.id)">{{ tab.text ?? (tab.label | t) }}</button>
       }

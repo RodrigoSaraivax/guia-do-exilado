@@ -72,6 +72,23 @@ export const MAP_MOD_LABELS: Record<string, string> = {
   '204': 'fragmentos de simulacro',
   '205': 'chance de mod extra em raros',
   '206': 'mods extras em únicos',
+  '301': 'abissais dão mais experiência',
+  '302': 'abismos extras',
+  '303': 'mais monstros nos abismos',
+  '304': 'mapa tomado pelos abissais',
+  '305': 'abismos levam a chefe abissal',
+  '306': 'rainhas incubadoras extras',
+  '307': 'fossos com monstros mágicos',
+  '308': 'abismos levam às profundezas',
+  '309': 'abissais mais fortes a cada fosso',
+  '310': 'fossos sempre com recompensa',
+  '311': 'mods abissais extras em raros',
+  '312': 'raros devoram almas',
+  '313': 'sem dano em intervalos',
+  '314': 'menos velocidade por habilidade usada',
+  '315': 'vinhas que prendem',
+  '316': 'sentença de morte ao matar raro',
+  '317': 'chão de sifão de mana',
 };
 
 export const MAP_MOD_DEFAULT_RANKS: Record<string, number> = {
@@ -79,18 +96,20 @@ export const MAP_MOD_DEFAULT_RANKS: Record<string, number> = {
   '048': 4,
 };
 
-export const MAP_MOD_TYPES = ['props', 'player', 'monsters', 'bosses', 'area'] as const;
+export const MAP_MOD_TYPES = ['props', 'player', 'monsters', 'bosses', 'area', 'abyss'] as const;
 
-// Mods that roll on current waystones (the others are old, hidden by default); their extra lines add to the waystone properties.
+// Mods that roll on current waystones, desecrated (Abyssal) ones included; the others are old, hidden by default.
 export const CURRENT_WAYSTONE_MODS = new Set([
-  '013', '026', '027', '028', '029', '030', '031', '032', '033', '034', '035', '036', '037', '038', '039',
-  '040', '041', '042', '043', '044', '045', '046', '047', '048', '049', '050', '051', '052', '053', '054',
+  '026', '027', '028', '029', '030', '031', '032', '033', '034', '035', '036', '037', '038', '039',
+  '040', '041', '042', '043', '044', '047', '048', '049', '050', '051', '052', '053', '054',
   '055', '056', '057', '058', '059',
+  '301', '302', '303', '304', '305', '306', '307', '308', '309', '310', '311', '312', '313', '314', '315', '316', '317',
 ]);
 
-export const MAP_PROP_MODS: { id: string; key: string }[] = [
+// Current waystones no longer show Item Quantity: kept only for old items and saved profiles.
+export const MAP_PROP_MODS: { id: string; key: string; legacy?: boolean }[] = [
   { id: 'p-rarity', key: 'rarity' },
-  { id: 'p-quantity', key: 'quantity' },
+  { id: 'p-quantity', key: 'quantity', legacy: true },
   { id: 'p-pack', key: 'pack' },
   { id: 'p-monsterRarity', key: 'monsterRarity' },
   { id: 'p-waystones', key: 'waystones' },

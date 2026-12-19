@@ -1,0 +1,45 @@
+<div class="cc card castles-card" [class.pinned]="pinned()" [class.alert]="danger().length > 0">
+  <app-overlay-topbar
+    icon="shield"
+    [title]="'castles.title' | t"
+    [pinned]="pinned()"
+    (pinChange)="setPinned($event)"
+    (closed)="close()"
+    (dragStart)="dragStart()"
+    (dragEnd)="dragEnd()"
+  />
+
+  @if (state(); as s) {
+    <div class="cc-body">
+      @if (s.status === 'no-war') {
+        <p class="empty">{{ 'castles.noWar.short' | t }}</p>
+      } @else {
+        <div class="fbar">
+          @for (b of bars(); track b.id) {
+            <i [style.width.%]="b.pct" [style.background]="b.color"></i>
+          }
+        </div>
+        <div class="counts">
+          @for (b of bars(); track b.id) {
+            <span class="fc" [title]="b.id"><app-castles-emblem [faction]="b.id" [size]="24" /><b>{{ b.count }}</b></span>
+          }
+        </div>
+
+        @if (!s.account) {
+          <button class="line link" (click)="openTab()">{{ 'castles.card.noAccount' | t }}</button>
+        } @else if (!s.mine.length) {
+          <p class="line">{{ 'castles.mine.none' | t }}</p>
+        } @else if (danger().length) {
+          @for (m of danger(); track m.index) {
+            <p class="line bad"><app-castles-mark kind="danger" [size]="16" /> {{ 'castles.card.attacked' | t: { n: m.index } }}</p>
+          }
+        } @else {
+          <p class="line good"><app-castles-mark kind="crown" [size]="16" /> {{ 'castles.card.safe' | t: { n: s.mine.length } }}</p>
+        }
+        @if (s.status === 'error') {
+          <p class="line warn">{{ 'castles.card.stale' | t }}</p>
+        }
+      }
+    </div>
+  }
+</div>

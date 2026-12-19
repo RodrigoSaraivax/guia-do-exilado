@@ -5,12 +5,13 @@ import { NoteTemplate, Note, ToolsService, noteTemplates } from '../tools/tools.
 import { IconComponent } from '../ui/icon.component';
 import { PageHeadComponent } from '../ui/page-head.component';
 import { ClickOutsideDirective } from '../ui/click-outside.directive';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 
 const NOTE_ICONS = ['target', 'shield', 'map', 'hammer', 'edit', 'gem', 'skull', 'swords', 'flame', 'star', 'book', 'bag'];
 
 @Component({
   selector: 'app-notes',
-  imports: [TPipe, FormsModule, IconComponent, PageHeadComponent, ClickOutsideDirective],
+  imports: [TPipe, FormsModule, IconComponent, PageHeadComponent, ClickOutsideDirective, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notes.component.html',
   styleUrl: './notes.component.scss',

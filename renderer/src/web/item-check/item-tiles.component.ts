@@ -30,6 +30,7 @@ export class ItemTilesComponent {
       { id: 'wiki', icon: 'book', label: this.i18n.t('item.tile.wiki'), enabled: !!main },
       { id: 'db', icon: 'database', label: 'PoE2DB', enabled: !!main },
       { id: 'mods', icon: 'scroll', label: this.i18n.t('item.tile.mods'), enabled: !!modsPage },
+      { id: 'sim', icon: 'sliders', label: this.i18n.t('item.tile.simulator'), enabled: ['Normal', 'Magic', 'Rare'].includes(it.rarity) },
       { id: 'craft', icon: 'hammer', label: 'Craft of Exile', enabled: true },
     ];
     if (this.cfg.config().pob?.enabled) list.push({ id: 'upgrade', icon: 'search', label: this.i18n.t('item.tile.upgrade'), enabled: true });
@@ -45,6 +46,7 @@ export class ItemTilesComponent {
     if (id === 'wiki' && main) void bridge.files.openExternal(wiki(main));
     else if (id === 'db' && main) void bridge.files.openExternal(db(main));
     else if (id === 'mods') void bridge.files.openExternal(db(modifiersPage(it)) + '#ModifiersCalc');
+    else if (id === 'sim') bridge.item.openInSimulator(this.lang.translate(this.state.raw())); // the simulator data is in English
     else if (id === 'craft') void bridge.item.craftOfExile(this.lang.translate(this.state.raw())); // Craft of Exile imports the English text
     else if (id === 'upgrade') bridge.pobTrader.openFromItem(this.lang.translate(this.state.raw())); // PoB2 reads the English text
     bridge.item.hide();

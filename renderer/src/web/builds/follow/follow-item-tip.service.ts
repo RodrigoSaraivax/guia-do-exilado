@@ -33,7 +33,7 @@ export class FollowItemTips {
     const cut = Math.max(0, it.implicitCount);
     const sections = [lines('implicit', it.mods.slice(0, cut)), lines('explicit', it.mods.slice(cut))].filter((s) => s.length);
     return {
-      icon: this.art.itemIcon(it.name, it.base),
+      icon: this.art.itemIcon(it),
       title: base ? [this.name(it), base] : [this.name(it)],
       rarity: followRarity(it),
       sections: sections.length ? sections : [[{ kind: 'req', text: this.i18n.t('follow.items.noMods') }]],

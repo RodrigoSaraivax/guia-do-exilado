@@ -47,8 +47,61 @@
 }
 
 .sr .rx {
+  position: relative;
   min-width: 0;
   cursor: pointer;
+}
+
+// Mod text and its labels on one line; the text gives way first.
+.sr .line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sr .line .r1 {
+  flex: 1 1 auto;
+}
+
+.sr .line .r2 {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+// The "this kind only / any" switch is wide: it gets its own line so the mod text keeps its room.
+.sr.alt .line {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.sr.alt .line .r2 {
+  flex-basis: 100%;
+}
+
+// Above the rows below it (dimmed rows make their own stacking layer).
+.sr:has(.full) {
+  position: relative;
+  z-index: 3;
+}
+
+// Whole text over the row while the mouse is on a cut mod.
+.sr .full {
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  right: -4px;
+  z-index: 3;
+  padding: 2px 4px;
+  border: 1px solid #5a4733;
+  border-radius: 4px;
+  background: #241b13;
+  color: #fff3dc;
+  font-size: 16px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
 }
 
 .sr .r1 b {
@@ -182,7 +235,7 @@
   color: #2b1d05;
   font-weight: 700;
   border: none;
-  font-size: 10px;
+  font-size: 12px;
   padding: 0 4px;
   flex: none;
 }
@@ -201,7 +254,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--c);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .sr .seg button {
@@ -210,7 +263,7 @@
   color: #a89880;
   font: inherit;
   cursor: pointer;
-  font-size: 9px;
+  font-size: 11px;
   padding: 0 5px;
 }
 

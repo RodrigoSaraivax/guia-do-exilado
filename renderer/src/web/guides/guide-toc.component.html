@@ -1,5 +1,5 @@
 @let g = state.guide()!;
-<nav class="toc">
+<nav class="toc" appSlideInd=".on" slideAxis="y">
   <span class="cap">{{ 'guides.inGuide' | t }}</span>
   <button [class.on]="state.isAbout()" (click)="state.go(-1)"><i>00</i> {{ 'guides.about' | t }}</button>
   @for (c of g.chapters; track c.id; let i = $index) {

@@ -1,0 +1,30 @@
+<div class="builder vendor">
+  <aside class="left">
+    <app-regex-vendor-equip />
+  </aside>
+
+  <section class="mid">
+    <div class="mid-scroll">
+      <app-regex-vendor-mods />
+    </div>
+  </section>
+
+  <app-regex-search-panel
+    class="right"
+    [name]="state.saveName()"
+    [namePlaceholder]="suggestedName()"
+    [chips]="chips()"
+    [need]="state.modMode()"
+    [allowAtLeast]="false"
+    [text]="result().text"
+    [over]="result().over"
+    [done]="state.done()"
+    [canClear]="state.hasSelection()"
+    (nameChange)="state.saveName.set($event)"
+    (needChange)="setNeed($event)"
+    (removeChip)="removeChip($event)"
+    (copy)="copyNow()"
+    (save)="save($event)"
+    (clear)="state.resetVendor()"
+  />
+</div>

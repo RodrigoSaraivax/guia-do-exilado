@@ -77,10 +77,12 @@ contextBridge.exposeInMainWorld('exilado', {
   },
   item: {
     onShow: on('item:show'),
-    size: (h) => ipcRenderer.send('item:size', h),
+    size: (h, map) => ipcRenderer.send('item:size', h, !!map),
     hide: () => ipcRenderer.send('item:hide'),
     interactive: (on) => ipcRenderer.send('item:interactive', !!on),
     craftOfExile: (text) => ipcRenderer.send('item:craft', String(text ?? '')),
+    openInSimulator: (text) => ipcRenderer.send('item:simulator', String(text ?? '')),
+    onOpenInSimulator: on('item:simulator'),
   },
   compare: {
     onState: on('compare:state'),
@@ -187,12 +189,19 @@ contextBridge.exposeInMainWorld('exilado', {
     noticeSize: (w, h) => ipcRenderer.send('follow:notice-size', w, h),
   },
 
+  // --- slot: character ---
+  character: {
+    import: (input) => ipcRenderer.invoke('character:import', String(input ?? '')),
+  },
+
   // --- slot: live ---
   live: {
     state: () => ipcRenderer.invoke('live:state'),
     addLink: (url, name) => ipcRenderer.invoke('live:add-link', String(url ?? ''), String(name ?? '')),
     addQuery: (league, query, name, maxPrice) => ipcRenderer.invoke('live:add-query', String(league ?? ''), query, String(name ?? ''), maxPrice),
     renew: (id) => ipcRenderer.invoke('live:renew', String(id ?? '')),
+    start: (id) => ipcRenderer.invoke('live:start', String(id ?? '')),
+    startAll: () => ipcRenderer.invoke('live:start-all'),
     remove: (id) => ipcRenderer.invoke('live:remove', String(id ?? '')),
     clearFound: () => ipcRenderer.invoke('live:clear-found'),
     travel: (key) => ipcRenderer.invoke('live:travel', String(key ?? '')),
@@ -206,6 +215,48 @@ contextBridge.exposeInMainWorld('exilado', {
     dragStart: () => ipcRenderer.send('live:card-drag-start'),
     dragEnd: () => ipcRenderer.send('live:card-drag-end'),
     pin: (pinned) => ipcRenderer.send('live:card-pin', !!pinned),
+    tip: (item, rowTop) => ipcRenderer.send('live:tip', item ?? null, Number(rowTop) || 0),
+  },
+
+  // --- slot: castles ---
+  castles: {
+    state: () => ipcRenderer.invoke('castles:state'),
+    refresh: () => ipcRenderer.invoke('castles:refresh'),
+    setLeague: (league) => ipcRenderer.invoke('castles:set-league', String(league ?? '')),
+    watch: (on) => ipcRenderer.send('castles:watch', !!on),
+    onState: on('castles:state'),
+    onCard: on('castles:card'),
+    size: (w, h) => ipcRenderer.send('castles:card-size', w, h),
+    close: () => ipcRenderer.send('castles:card-close'),
+    dragStart: () => ipcRenderer.send('castles:card-drag-start'),
+    dragEnd: () => ipcRenderer.send('castles:card-drag-end'),
+    pin: (pinned) => ipcRenderer.send('castles:card-pin', !!pinned),
+    openTab: () => ipcRenderer.send('castles:open-tab'),
+  },
+
+  // --- slot: services ---
+  services: {
+    list: (league, kind, force) => ipcRenderer.invoke('services:list', String(league ?? ''), String(kind ?? ''), force === true),
+    me: () => ipcRenderer.invoke('services:me'),
+    login: () => ipcRenderer.invoke('services:login'),
+    logout: () => ipcRenderer.invoke('services:logout'),
+    addLink: (character, account, league) => ipcRenderer.invoke('services:add-link', String(character ?? ''), String(account ?? ''), String(league ?? '')),
+    removeLink: (id) => ipcRenderer.invoke('services:remove-link', Number(id)),
+    create: (draft) => ipcRenderer.invoke('services:create', draft),
+    remove: (id) => ipcRenderer.invoke('services:remove', Number(id)),
+    renew: (id) => ipcRenderer.invoke('services:renew', Number(id)),
+    request: (serviceId, mode, qty) => ipcRenderer.invoke('services:request', Number(serviceId), mode === 'copy' ? 'copy' : 'whisper', qty == null ? null : Number(qty)),
+    requests: () => ipcRenderer.invoke('services:requests'),
+    vouch: (requestId, stars, text) => ipcRenderer.invoke('services:vouch', Number(requestId), Number(stars), String(text ?? '')),
+  },
+
+  // --- slot: patrimony ---
+  patrimony: {
+    state: () => ipcRenderer.invoke('patrimony:state'),
+    refresh: () => ipcRenderer.invoke('patrimony:refresh'),
+    cancel: () => ipcRenderer.send('patrimony:cancel'),
+    setTabs: (off) => ipcRenderer.invoke('patrimony:set-tabs', Array.isArray(off) ? off.slice(0, 300).map((t) => String(t ?? '').slice(0, 40)) : []),
+    onProgress: on('patrimony:progress'),
   },
 
   lootfilter: {
@@ -221,6 +272,9 @@ contextBridge.exposeInMainWorld('exilado', {
     fetchUpdate: () => ipcRenderer.invoke('lootfilter:fetch-update'),
     sounds: () => ipcRenderer.invoke('lootfilter:sounds'),
     sound: (pick) => ipcRenderer.invoke('lootfilter:sound', pick),
+    authorList: (mode) => ipcRenderer.invoke('lootfilter:author-list', String(mode ?? '')),
+    authorCheck: () => ipcRenderer.invoke('lootfilter:author-check'),
+    authorOpen: (id) => ipcRenderer.invoke('lootfilter:author-open', String(id ?? '')),
     onUpdate: on('lootfilter:update'),
   },
   pobTrader: {

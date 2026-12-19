@@ -71,7 +71,7 @@
               @if (followLink(b)) {
                 <button
                   type="button"
-                  class="follow"
+                  class="btn small follow"
                   [class.on]="isFollowed(b)"
                   [disabled]="importer.busy()"
                   [title]="(isFollowed(b) ? 'follow.lib.following' : 'follow.lib.followTip') | t"
@@ -184,16 +184,16 @@
         </div>
         <div class="csoc">
           @if (c.youtube) {
-            <button class="ghost yt" (click)="link(c.youtube)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg> YouTube</button>
+            <button class="btn yt" (click)="link(c.youtube)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg> YouTube</button>
           }
           @if (c.twitch) {
-            <button class="ghost tw" (click)="link(c.twitch)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg> Twitch</button>
+            <button class="btn tw" (click)="link(c.twitch)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg> Twitch</button>
           }
           @if (c.mobalytics) {
-            <button class="ghost" (click)="link(c.mobalytics)"><app-icon name="route" [size]="16" /> Mobalytics</button>
+            <button class="btn" (click)="link(c.mobalytics)"><app-icon name="route" [size]="16" /> Mobalytics</button>
           }
           @if (c.maxroll) {
-            <button class="ghost" (click)="link(c.maxroll)"><app-icon name="route" [size]="16" /> Maxroll</button>
+            <button class="btn" (click)="link(c.maxroll)"><app-icon name="route" [size]="16" /> Maxroll</button>
           }
         </div>
       </div>

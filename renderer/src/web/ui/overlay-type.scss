@@ -1,4 +1,4 @@
-// Each size is the price window's × 1.07 (its zoom), so on screen the text matches the price check card. Set on the overlay root only.
+// Overlay text scale (was matched to the price window before its zoom went up on 17/12/2026). Set on the overlay root only.
 @mixin overlay-type-scale {
   --fs-xs: 0.82rem;
   --fs-sm: 0.94rem;

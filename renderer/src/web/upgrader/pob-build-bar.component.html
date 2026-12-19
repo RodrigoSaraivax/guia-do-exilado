@@ -1,8 +1,19 @@
 @if (pob.activeProfile(); as active) {
   <div class="bar">
     <div class="b-build">
-      <span class="lbl">{{ 'pob.bar.active' | t }}</span>
-      <app-select class="b-pick" [options]="buildOptions()" [value]="active.id" (valueChange)="selectBuild($any($event))" [sort]="false" [disabled]="pob.busy()" />
+      @if (character.active()) {
+        <span class="lbl">{{ 'character.using' | t }}</span>
+        <a class="b-char" routerLink="/meu-personagem">
+          <app-icon name="hood" [size]="15" /> {{ 'nav.myCharacter' | t }}
+        </a>
+        <small class="b-note">{{ 'character.pastedAt' | t: { date: character.pastedDate() } }}</small>
+        @if (character.stale(); as st) {
+          <small class="b-note warn">{{ 'character.stale' | t: { now: st.now, code: st.code } }}</small>
+        }
+      } @else {
+        <span class="lbl">{{ 'pob.bar.active' | t }}</span>
+        <app-select class="b-pick" [options]="buildOptions()" [value]="active.id" (valueChange)="selectBuild($any($event))" [sort]="false" [disabled]="pob.busy()" />
+      }
     </div>
 
     <dl class="b-stats">

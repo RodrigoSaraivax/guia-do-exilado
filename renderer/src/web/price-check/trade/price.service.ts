@@ -15,6 +15,20 @@ export type { BulkRow, ListingRow, NinjaRef } from './price.models';
 
 const NINJA_BASE = 'https://poe.ninja/poe2/economy';
 
+type NinjaPage = NonNullable<Extract<Awaited<ReturnType<typeof bridge.price.ninja>>, { ok: true }>['data']>;
+
+// The trade site's group and poe.ninja's page differ for some items (checked 17/12/2026): try them in this order.
+const NINJA_TYPES_BY_GROUP: Record<string, string[]> = {
+  Expedition: ['Expedition', 'Ritual', 'Runes', 'Idols'],
+  Ritual: ['Ritual', 'Fragments', 'SoulCores', 'Idols'],
+  Vaal: ['Currency', 'SoulCores'],
+  Delirium: ['Delirium', 'Fragments'],
+};
+
+function ninjaTypesOf(group: string): string[] {
+  return NINJA_TYPES_BY_GROUP[group] ?? [group];
+}
+
 // What the last search sent, so the site buttons work even when it failed.
 type LastRequest = { mode: 'search'; body: unknown } | { mode: 'bulk'; want: string; listing: Listing; minimum?: number };
 
@@ -109,9 +123,11 @@ export class PriceService {
       this.league.set(wanted);
       this.autoLeague.set(false);
       this.values.clear();
+      this.rates = {};
     } else if (!wanted && this.leagueFromSetting) {
       this.league.set('');
       this.values.clear();
+      this.rates = {};
     }
     this.leagueFromSetting = !!wanted;
   }
@@ -437,13 +453,30 @@ export class PriceService {
   }
 
   private async loadNinja(plan: PricePlan, my: number): Promise<void> {
+    try {
+      await this.loadNinjaReference(plan, my);
+    } catch {
+      // Without poe.ninja the bulk listings still show, only without the reference card.
+    }
+  }
+
+  private async loadNinjaReference(plan: PricePlan, my: number): Promise<void> {
     const item = plan.bulk!;
-    const r = await bridge.price.ninja(this.league(), item.group);
-    if (my !== this.token || !r.ok || !r.data) return;
+    const groups = ninjaTypesOf(item.group);
+    const pages = await Promise.all(groups.map((g) => bridge.price.ninja(this.league(), g)));
+    if (my !== this.token) return;
+    let found: { group: string; data: NinjaPage } | null = null;
+    for (const [i, r] of pages.entries()) {
+      if (r.ok && r.data?.lines[item.id]) {
+        found = { group: groups[i], data: r.data };
+        break;
+      }
+    }
+    if (!found) return;
+    const r = found;
     const line = r.data.lines[item.id];
-    if (!line) return;
     // Only the Currency page has a known address; for the other types the button has no link.
-    const url = item.group === 'Currency' ? `${NINJA_BASE}/${ninjaLeagueSlug(this.league())}/currency/${line.detailsId}` : '';
+    const url = found.group === 'Currency' ? `${NINJA_BASE}/${ninjaLeagueSlug(this.league())}/currency/${line.detailsId}` : '';
     const sorted = Object.entries(r.data.lines)
       .filter(([, l]) => l.value > 0)
       .sort((a, b) => a[1].value - b[1].value);

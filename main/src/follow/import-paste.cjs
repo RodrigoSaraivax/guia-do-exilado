@@ -23,10 +23,16 @@ function decodePobCode(code) {
   }
 }
 
-function buildFromPobText(text, opts = {}) {
+// PoB code or XML → validated PoB XML.
+function pobXmlFromText(text) {
   const t = String(text || '').trim();
   const xml = t.startsWith('<') ? t : decodePobCode(t);
   if (!isPobXml(xml)) fail('invalid');
+  return xml;
+}
+
+function buildFromPobText(text, opts = {}) {
+  const xml = pobXmlFromText(text);
   try {
     return buildFromPobXml(xml, opts);
   } catch {
@@ -35,17 +41,24 @@ function buildFromPobText(text, opts = {}) {
 }
 
 // target from classifyInput (kind 'paste'); poe.ninja may refuse plain requests, then the page window fetches it.
-async function importPaste(target, opts, deps) {
-  let text;
+async function textFromPaste(target, deps) {
   try {
-    text = await deps.fetchText(target.rawUrl, { hosts: [target.host] });
+    return await deps.fetchText(target.rawUrl, { hosts: [target.host] });
   } catch (err) {
     if (err?.code !== 'blocked' || target.sourceKind !== 'ninja' || !deps.pageFetch) throw err;
     const res = await deps.pageFetch('ninja', target.url, new URL(target.rawUrl).pathname);
     if (res.status !== 200) throw err;
-    text = res.body;
+    return res.body;
   }
+}
+
+async function xmlFromPaste(target, deps) {
+  return pobXmlFromText(await textFromPaste(target, deps));
+}
+
+async function importPaste(target, opts, deps) {
+  const text = await textFromPaste(target, deps);
   return buildFromPobText(text, { ...opts, sourceKind: target.sourceKind, sourceUrl: target.url });
 }
 
-Object.assign(exports, { decodePobCode, buildFromPobText, importPaste });
+Object.assign(exports, { decodePobCode, pobXmlFromText, buildFromPobText, xmlFromPaste, importPaste });

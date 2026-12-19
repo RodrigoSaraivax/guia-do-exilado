@@ -114,6 +114,17 @@ function weaponSetsOf(body) {
   return out;
 }
 
+// Attribute picked on each attribute point: <AttributeOverride strNodes="..." dexNodes="..." intNodes="..."/> inside the Spec.
+function attributesOf(body) {
+  const a = block(body, 'AttributeOverride')?.attrs || {};
+  const out = {};
+  for (const k of ['str', 'dex', 'int']) {
+    const ids = nodeList(a[`${k}Nodes`]);
+    if (ids.length) out[k] = ids;
+  }
+  return out;
+}
+
 function parseTreeSpecs(xml) {
   const tree = block(xml, 'Tree');
   if (!tree) return [];
@@ -130,6 +141,7 @@ function parseTreeSpecs(xml) {
       ascendClassId: numberOr(a.ascendClassId, 0),
       nodes,
       ...weaponSetsOf(s.body),
+      ...attributesOf(s.body),
     };
   });
 }

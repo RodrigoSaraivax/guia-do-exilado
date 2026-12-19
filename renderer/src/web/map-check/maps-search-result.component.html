@@ -24,7 +24,7 @@
     <p class="muted">{{ 'map.regex.hint' | t }}</p>
   }
 
-  <button class="copy" (click)="copySearch()" [disabled]="!s.text">
+  <button class="btn primary copy" (click)="copySearch()" [disabled]="!s.text">
     <app-icon name="copy" [size]="18" /> {{ 'mp.q.copy' | t }}
   </button>
   @if (s.text && (s.noToken.length || s.cut.length) && !state.regexOpen()) {

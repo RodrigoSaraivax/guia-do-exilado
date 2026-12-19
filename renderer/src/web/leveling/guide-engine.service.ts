@@ -3,6 +3,7 @@ import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
 import { LogWatcherService } from '../background/log-watcher.service';
 import { CAMPAIGN_ACTS, ENDGAME_ACT } from './campaign-acts';
+import { guideStyleOf } from './guide-style';
 import { PersistedStateService } from './persisted-state.service';
 import type { FlatStep } from '../background/models';
 
@@ -28,12 +29,9 @@ export class GuideEngine {
   private lastAreaId: string | null = null;
 
   readonly steps = computed<FlatStep[]>(() => {
-    const g = this.cfg.config().guide;
-    return this.data.allSteps().filter((s) => {
-      const tags = s.tags ?? [];
-      if (tags.includes('optional') && !g.showOptionals) return false;
-      return true;
-    });
+    // Optional-tagged steps carry no style tag, so they follow the "Complete only" rule.
+    const complete = guideStyleOf(this.cfg.config().guide.style) === 'complete';
+    return this.data.allSteps().filter((s) => complete || !(s.tags ?? []).includes('optional'));
   });
 
   readonly index = computed(() => {

@@ -27,7 +27,7 @@ export class EconomyTableComponent {
     } else {
       list = all[this.state.view()] ?? [];
     }
-    list = list.filter((r) => !q || r.name.toLowerCase().includes(q) || this.game.gameName(r.name).toLowerCase().includes(q));
+    list = list.filter((r) => !q || r.name.toLowerCase().includes(q) || this.game.gameName(r.name).toLowerCase().includes(q) || !!r.base?.toLowerCase().includes(q));
     const key = this.state.sortKey();
     const dir = this.state.sortDesc() ? -1 : 1;
     return [...list].sort((a, b) => {

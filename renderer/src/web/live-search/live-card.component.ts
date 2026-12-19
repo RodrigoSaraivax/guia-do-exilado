@@ -5,7 +5,9 @@ import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { keyLabel } from '../ui/key-label';
 import { OverlayTopbarComponent } from '../ui/overlay-topbar.component';
+import { GameTextService } from '../price-check/game-text.service';
 import { clock, playDing, statusKey } from './live-view';
+import { liveTip } from './live-tip';
 
 const NOTE_MS = 2500;
 
@@ -20,6 +22,7 @@ const NOTE_MS = 2500;
 export class LiveCardComponent implements AfterViewInit, OnDestroy {
   private host = inject(ElementRef<HTMLElement>);
   private cfg = inject(ConfigService);
+  private game = inject(GameTextService);
 
   protected readonly pinned = linkedSignal(() => this.cfg.config().live?.pinned === true);
   protected readonly state = signal<LiveCardState | null>(null);
@@ -34,11 +37,14 @@ export class LiveCardComponent implements AfterViewInit, OnDestroy {
   private readonly timer = setInterval(() => this.now.set(Date.now()), 1000);
   private noteTimer: ReturnType<typeof setTimeout> | null = null;
   private ro: ResizeObserver | null = null;
+  private hovered = '';
 
   constructor() {
     document.body.classList.add('hud-mode');
     this.off.push(
       bridge.live.onCard((s) => {
+        // A row that expires under the cursor gets no mouseleave: close its box here.
+        if (this.hovered && !s.rows.some((r) => r.key === this.hovered)) this.hover(null);
         this.state.set(s);
         if (s.ding && s.sound) playDing(s.volume);
       }),
@@ -51,6 +57,7 @@ export class LiveCardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    bridge.live.tip(null, 0);
     this.off.forEach((f) => f());
     clearInterval(this.timer);
     if (this.noteTimer) clearTimeout(this.noteTimer);
@@ -100,7 +107,16 @@ export class LiveCardComponent implements AfterViewInit, OnDestroy {
   }
 
   protected dismiss(key: string): void {
+    bridge.live.tip(null, 0);
     bridge.live.dismiss(key);
+  }
+
+  // The item box opens in its own window beside the card, so the card keeps its size.
+  protected hover(row: LiveListing | null, ev?: Event): void {
+    const tip = row ? liveTip(row, this.game) : null;
+    this.hovered = tip && row ? row.key : '';
+    const el = ev?.currentTarget as HTMLElement | undefined;
+    bridge.live.tip(tip, tip ? (el?.getBoundingClientRect().top ?? 0) : 0);
   }
 
   protected openTab(): void {

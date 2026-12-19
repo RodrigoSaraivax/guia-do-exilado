@@ -3,9 +3,10 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
   background: #110d0a;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04);
 }
 
 .code .code-label {
@@ -34,23 +35,8 @@
   overflow-wrap: anywhere;
 }
 
-.code .code-row button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.code .code-row .btn {
   flex: none;
-  padding: 8px 16px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.code .code-row button:hover {
-  border-color: var(--copper);
-  color: var(--copper-2);
 }
 
 .code small {

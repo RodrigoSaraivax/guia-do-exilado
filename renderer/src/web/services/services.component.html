@@ -1,0 +1,43 @@
+<div class="svc">
+  <app-page-head [tabs]="tabs" [active]="state.view()" (select)="selectTab($event)" />
+  <header class="head">
+    <div class="intro">
+      <p class="rule"><app-icon name="shield" [size]="14" /> {{ 'svc.rule' | t }}</p>
+    </div>
+    <div class="tools">
+      @if (state.leagues().length) {
+        <app-select [options]="state.leagues()" [value]="state.league()" (valueChange)="state.setLeague($any($event))" [label]="'svc.league' | t" />
+      }
+      <button class="ic" (click)="state.refresh()" [disabled]="!!state.loading()" [class.spin]="!!state.loading()" [title]="'svc.refresh' | t" [attr.aria-label]="'svc.refresh' | t">
+        <app-icon name="reset" [size]="18" />
+      </button>
+      <!-- My listings has its own button next to the count. -->
+      @if (!state.ownView()) {
+        <button class="btn primary" (click)="state.creating.set(true)"><app-icon name="plus" [size]="15" /> {{ 'svc.new' | t }}</button>
+      }
+    </div>
+  </header>
+
+  @switch (state.view()) {
+    @case ('market') {
+      <app-services-market />
+    }
+    @case ('mine') {
+      <app-services-mine />
+    }
+    @case ('history') {
+      <app-services-requests />
+    }
+    @default {
+      <app-services-list />
+    }
+  }
+
+  @if (!state.ownView() && !state.loggedIn() && state.me()) {
+    <p class="muted small"><app-icon name="info" [size]="13" /> {{ 'svc.readOnly' | t }}</p>
+  }
+</div>
+
+@if (state.creating()) {
+  <app-services-create (closed)="closeCreate($event)" />
+}

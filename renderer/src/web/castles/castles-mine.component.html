@@ -1,0 +1,52 @@
+<section class="card mine" [class.alert]="danger()">
+  <h3 class="ct">
+    {{ 'castles.side.mine' | t }}
+    @if (svc.account() && !editing()) {
+      <small>
+        {{ svc.account() }} ·
+        <button type="button" class="link-btn" (click)="edit()">{{ 'castles.mine.changeShort' | t }}</button>
+      </small>
+    }
+  </h3>
+  @if (!svc.account() || editing()) {
+    <p class="d">{{ 'castles.mine.askD' | t }}</p>
+    <form class="acct" (submit)="$event.preventDefault(); save()">
+      <input
+        type="text"
+        [value]="draft()"
+        (input)="draft.set($any($event.target).value)"
+        placeholder="Exile#1234"
+        spellcheck="false"
+        autocomplete="off"
+        [attr.aria-label]="'castles.account' | t"
+        [attr.aria-invalid]="bad()"
+      />
+      <button class="btn small primary" type="submit" [disabled]="bad()">{{ 'castles.mine.save' | t }}</button>
+      @if (editing()) {
+        <button class="btn small ghost" type="button" (click)="editing.set(false)">{{ 'castles.mine.cancel' | t }}</button>
+      }
+    </form>
+    @if (bad()) {
+      <p class="err">{{ 'castles.account.bad' | t }}</p>
+    }
+  } @else {
+    <div class="list">
+      @for (r of rows(); track r.c.index) {
+        <button type="button" class="li" (click)="svc.show(r.c.index)">
+          <svg class="ico" [cwShield]="r.c.faction" [tier]="r.tier"></svg>
+          <span>
+            <span class="nm">{{ name(r.c) }}</span>
+            <span class="sub">{{ r.sub }}</span>
+          </span>
+          @if (r.danger) {
+            <span class="pill red">{{ 'castles.map.attacked' | t }}</span>
+          } @else {
+            <span class="ok">{{ 'castles.map.safe' | t }}</span>
+          }
+        </button>
+      } @empty {
+        <p class="empty">{{ 'castles.mine.noneD' | t: { account: svc.account() } }}</p>
+      }
+    </div>
+  }
+</section>

@@ -1,6 +1,7 @@
 // Usage: npm run gems:1.0 (new 1.0 skills from the patch notes page, until PoB2 and poe2db have them; run again after gems:catalog / icons:gems)
 import fs from 'node:fs';
 import path from 'node:path';
+import { downloadImage } from './lib/safe-download.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const dataDir = path.join(root, 'renderer', 'public', 'data');
@@ -78,14 +79,19 @@ for (const name of names) {
   }
   const file = `v1-${path.basename(src)}`;
   const dest = path.join(gemDir, file);
-  if (!fs.existsSync(dest)) {
-    const pic = await get(new URL(src, SITE).href);
+  if (!fs.existsSync(dest) || fs.statSync(dest).size < 100) {
+    let pic;
+    try {
+      pic = await downloadImage(new URL(src, SITE).href, { hosts: ['vaal.tools'], headers: { 'User-Agent': UA } });
+    } catch (e) {
+      console.log('FALHOU', name, e.message);
+    }
     await sleep(PAUSE_MS);
     if (!pic) {
       noIcon.push(name);
       continue;
     }
-    fs.writeFileSync(dest, Buffer.from(await pic.arrayBuffer()));
+    fs.writeFileSync(dest, pic);
   }
   icons.names[name.toLowerCase()] ??= `icons/gems/${file}`;
 }

@@ -7,18 +7,14 @@ const path = require('node:path');
 const tradeAuth = require('./trade-auth.cjs');
 const checkWindow = require('./trade-check-window.cjs');
 
-const GGG = 'https://www.pathofexile.com';
+const site = require('./trade-site.cjs');
+
+const API = site.API;
 const NINJA = 'https://poe.ninja';
-const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'br.pathofexile.com', 'poe.ninja']);
-// Only the modifier list, to translate items copied from a Portuguese client.
-const GGG_PT = 'https://br.pathofexile.com';
+const ALLOWED_HOSTS = new Set([site.SITE_HOST, site.LEGACY_HOST, 'poe.ninja']);
 const MAX_WAIT_MS = 1500;
 // Live search: a batch that cannot go out soon is dropped, never queued (the price check shares the same limit).
 const LIVE_WAIT_MS = 3000;
-const UPGRADE_WAIT_MS = 15_000;
-const UPGRADE_MAX_PAGES = 10;
-const UPGRADE_WEIGHT_STEPS = 5;
-const UPGRADE_TOO_MANY = 10000;
 const REQUEST_TIMEOUT_MS = 15000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 // Memory only: checked every 4 min, downloaded again after 31 min, only for what was used in the last 20 min.
@@ -28,9 +24,19 @@ const PRICE_INTEREST_MS = 20 * 60 * 1000;
 const DATA_TTL_MS = 12 * 60 * 60 * 1000;
 // A failed load is not asked again on every screen opening.
 const FAIL_TTL_MS = 3 * 60 * 1000;
-const UPGRADE_MAX_ATTEMPTS = 8;
+const NINJA_RETRY_MS = 30 * 1000;
 // Same names as the trade "static" group ids.
 const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium']);
+// Uniques come from poe.ninja's stash listings, a different page than the currency exchange.
+const NINJA_UNIQUE_TYPES = new Set(['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels', 'UniqueRelics', 'UniqueTablets']);
+// New uniques have no price for the first days: keep only the last days in a row that have one.
+const lastDays = (data) => {
+  const list = Array.isArray(data) ? data : [];
+  let i = list.length;
+  while (i > 0 && typeof list[i - 1] === 'number') i--;
+  const tail = list.slice(i);
+  return tail.length >= 2 ? tail : [];
+};
 
 const { tr } = require('../app/lang.cjs');
 
@@ -39,6 +45,28 @@ class TradeError extends Error {
     super(message);
     Object.assign(this, extra);
   }
+}
+
+const cancelled = () => new TradeError(tr('Leitura cancelada.', 'Reading cancelled.'), { code: 'cancelled' });
+
+// A wait that ends early when the reading is cancelled.
+function sleep(ms, signal) {
+  if (signal?.aborted) return Promise.reject(cancelled());
+  return new Promise((resolve, reject) => {
+    const done = () => {
+      clearTimeout(t);
+      signal?.removeEventListener('abort', stop);
+    };
+    const stop = () => {
+      done();
+      reject(cancelled());
+    };
+    const t = setTimeout(() => {
+      done();
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', stop, { once: true });
+  });
 }
 
 // Each rule has its OWN request list: a single list made hits from a 6 h window block the short windows for minutes.
@@ -52,18 +80,20 @@ class RateGate {
     r.hits = r.hits.filter((t) => now - t < r.period * 1000);
   }
 
-  waitMs() {
+  // `reserve` keeps that many slots free in every rule (long readings leave room for the price check).
+  waitMs(reserve = 0) {
     const now = Date.now();
     for (const r of this.rules) this.prune(r, now);
-    return this.peekMs(now);
+    return this.peekMs(now, reserve);
   }
 
   // Same answer as waitMs() without touching any list.
-  peekMs(now = Date.now()) {
+  peekMs(now = Date.now(), reserve = 0) {
     let wait = Math.max(0, this.blockedUntil - now);
     for (const r of this.rules) {
+      const max = Math.max(1, r.max - Math.max(0, reserve | 0));
       const live = r.hits.filter((t) => now - t < r.period * 1000);
-      if (live.length >= r.max) wait = Math.max(wait, live[live.length - r.max] + r.period * 1000 - now);
+      if (live.length >= max) wait = Math.max(wait, live[live.length - max] + r.period * 1000 - now);
     }
     return wait;
   }
@@ -111,6 +141,8 @@ class TradeClient {
       exchange: new RateGate([{ max: 5, period: 15 }, { max: 10, period: 90 }]),
       // Hideout travel: one per click, never queued (a late token is already dead).
       travel: new RateGate([{ max: 1, period: 5 }, { max: 6, period: 60 }]),
+      // Login check (the ignore list): its own gate, so it never takes a price check slot.
+      auth: new RateGate([{ max: 3, period: 10 }, { max: 10, period: 60 }]),
     };
     this.cache = new Map();
     // Hideout tokens already used: a cached fetch would bring them back as live buttons.
@@ -173,7 +205,27 @@ class TradeClient {
     throw new TradeError(tr(`Aguarde ${s} s para pesquisar de novo.`, `Wait ${s} s before searching again.`), { retry: s });
   }
 
-  async http(url, { method = 'GET', body, gate, fresh, maxWaitMs = MAX_WAIT_MS, forceAnonymous = false, requireLogin = false, headers = {} } = {}) {
+  // False while the site or the search limit is blocked: the login check is skipped (last state kept), never queued.
+  beginAuthCheck() {
+    const now = Date.now();
+    const blocked = Math.max((this.hostBlockedUntil.get(site.SITE_HOST) || 0) - now, (this.gates.search?.blockedUntil || 0) - now);
+    if (blocked > 0 || this.gates.auth.waitMs() > 0) return false;
+    this.gates.auth.record();
+    return true;
+  }
+
+  // Live search socket: waits out a 429 on the site, the search or the listing pages.
+  liveBlockedUntil() {
+    return Math.max(this.hostBlockedUntil.get(site.SITE_HOST) || 0, this.gates.search.blockedUntil, this.gates.fetch.blockedUntil);
+  }
+
+  endAuthCheck(res) {
+    const g = this.gates.auth;
+    g.sync(res.headers);
+    if (res.status === 429) g.blockedUntil = Math.max(g.blockedUntil, Date.now() + (Number(res.headers.get('retry-after')) || 10) * 1000);
+  }
+
+  async http(url, { method = 'GET', body, gate, fresh, maxWaitMs = MAX_WAIT_MS, forceAnonymous = false, requireLogin = false, headers = {}, reserve = 0, signal } = {}) {
     const host = new URL(url).host;
     if (!ALLOWED_HOSTS.has(host)) throw new TradeError(tr('Host não permitido', 'Host not allowed'));
     const hostWait = (this.hostBlockedUntil.get(host) || 0) - Date.now();
@@ -182,20 +234,21 @@ class TradeClient {
       throw new TradeError(tr(`Aguarde ${s} s para pesquisar de novo.`, `Wait ${s} s before searching again.`), { retry: s });
     }
     // Login first: a signed-out request never uses up a rate slot.
-    const signed = !forceAnonymous && host === 'www.pathofexile.com' && (await this.hasLogin());
+    const signed = !forceAnonymous && host === site.SITE_HOST && (await this.hasLogin());
     if (requireLogin && !signed) throw new TradeError(tr('Entre na sua conta do trade em Configurações → Preço.', 'Sign in to the trade site in Settings → Price.'), { code: 'login' });
     const g = gate ? this.gates[gate] : null;
     if (g) {
       // Asks again after sleeping: another waiting request may have taken the free slot.
       let waited = 0;
-      for (let wait = g.waitMs(); wait > 0; wait = g.waitMs()) {
+      for (let wait = g.waitMs(reserve); wait > 0; wait = g.waitMs(reserve)) {
         if (waited + wait > maxWaitMs) {
           const s = Math.ceil(wait / 1000);
           throw new TradeError(gate === 'travel' ? tr(`Aguarde ${s} s e tente de novo.`, `Wait ${s} s and try again.`) : tr(`Aguarde ${s} s para pesquisar de novo.`, `Wait ${s} s before searching again.`), { retry: s });
         }
-        await new Promise((r) => setTimeout(r, wait));
+        await sleep(wait, signal);
         waited += wait;
       }
+      if (signal?.aborted) throw cancelled();
       g.record(); // right after the check, with no await in between
     }
     let res;
@@ -212,12 +265,13 @@ class TradeClient {
     try {
       res = await doFetch(url, {
         method,
-        headers: { Accept: 'application/json', 'User-Agent': userAgent, ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+        headers: { Accept: 'application/json', 'User-Agent': userAgent, ...(ggg ? site.EN_HEADERS : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
         body: body ? JSON.stringify(body) : undefined,
         ...(fresh ? { cache: 'no-cache' } : {}),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (err) {
+      if (signal?.aborted) throw cancelled();
       throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
     }
     this.log('preço: pedido', { path: new URL(url).pathname.slice(0, 40), ms: Date.now() - t0, status: res.status, signed });
@@ -232,6 +286,7 @@ class TradeClient {
     try {
       text = await res.text();
     } catch (err) {
+      if (signal?.aborted) throw cancelled();
       throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
     }
     let json = null;
@@ -262,9 +317,9 @@ class TradeClient {
     if (guess && !force && Date.now() - guess.at < FAIL_TTL_MS) return guess.value;
     const failure = !force && this.recentFailure('leagues');
     if (failure) throw failure;
-    const tradeList = this.http(`${GGG}/api/trade2/data/leagues`, { fresh: force, forceAnonymous: true }).catch((err) => { throw this.failed('leagues', err); });
+    const tradeList = this.tradeLeagues(force).catch((err) => ({ err }));
     const [j, st] = await Promise.all([tradeList, this.http(`${NINJA}/poe2/api/data/index-state`, { fresh: force }).catch((err) => { this.log('liga: index-state falhou, liga adivinhada', { msg: err.message }); return null; })]);
-    const list = (j.result || []).map((l) => ({ id: l.id, text: l.text || l.id }));
+    const list = j.err ? this.ninjaLeagues(st, j.err) : (j.result || []).map((l) => ({ id: l.id, text: l.text || l.id }));
     let suggested = '';
     try {
       const cur = (st?.economyLeagues || []).find((l) => l.indexed && !l.hardcore && l.name !== 'Standard' && list.some((x) => x.id === l.name));
@@ -283,8 +338,21 @@ class TradeClient {
     return result;
   }
 
+  // The check window only clears the new site, so a blocked old address falls back to poe.ninja's names (same ids as the trade site).
+  ninjaLeagues(st, err) {
+    const names = (st?.economyLeagues || []).map((l) => l?.name).filter((n) => typeof n === 'string' && n);
+    if (!names.length) throw this.failed('leagues', err);
+    this.log('liga: lista do trade falhou, usando a do poe.ninja', { msg: err.message });
+    return [...new Set(names)].map((id) => ({ id, text: id }));
+  }
+
+  // The new site answers 401 for leagues even signed in (18/12/2026), which would drop the login; the old address still answers.
+  tradeLeagues(force) {
+    return this.http(`${site.LEGACY_SITE}/api/trade2/data/leagues`, { fresh: force, forceAnonymous: true });
+  }
+
   async warmUp(league, pt = false) {
-    // The first request to the br site takes a few seconds.
+    // The first Portuguese download takes a few seconds.
     if (pt) void this.statsPt().catch(() => null);
     const [, l] = await Promise.allSettled([this.data(), this.leagues()]);
     const id = league || (l.status === 'fulfilled' ? l.value.suggested : '');
@@ -292,27 +360,27 @@ class TradeClient {
   }
 
   data() {
-    return this.siteData('data', GGG, 'trade-data-en.json', true);
+    return this.siteData('data', {}, 'trade-data-en.json', true);
   }
 
   // Same lists in the same order as the English site (same ids).
   statsPt() {
-    return this.siteData('data-pt', GGG_PT, 'trade-data-pt.json', false);
+    return this.siteData('data-pt', site.PT_HEADERS, 'trade-data-pt.json', false);
   }
 
   // The start-up warm-up and the window ask at the same time: one download serves both.
-  siteData(key, base, name, stamp) {
+  siteData(key, headers, name, stamp) {
     const mem = this.cached(key, DATA_TTL_MS);
     if (mem) return Promise.resolve(mem);
     let pending = this.loading.get(key);
     if (!pending) {
-      pending = this.loadSiteData(key, base, name, stamp).finally(() => this.loading.delete(key));
+      pending = this.loadSiteData(key, headers, name, stamp).finally(() => this.loading.delete(key));
       this.loading.set(key, pending);
     }
     return pending;
   }
 
-  async loadSiteData(key, base, name, stamp) {
+  async loadSiteData(key, headers, name, stamp) {
     const file = path.join(this.dataDir, name);
     try {
       const st = fs.statSync(file);
@@ -323,7 +391,7 @@ class TradeClient {
     let failure = this.recentFailure(key);
     if (!failure) {
       try {
-        const [stats, items, stat] = await Promise.all(['stats', 'items', 'static'].map((p) => this.http(`${base}/api/trade2/data/${p}`, { forceAnonymous: true })));
+        const [stats, items, stat] = await Promise.all(['stats', 'items', 'static'].map((p) => this.http(`${API}/data/${p}`, { forceAnonymous: true, headers })));
         const data = { stats: stats.result, items: items.result, static: stat.result, ...(stamp ? { at: Date.now() } : {}) };
         try {
           fs.mkdirSync(this.dataDir, { recursive: true });
@@ -360,41 +428,48 @@ class TradeClient {
 
   async search(league, query, opts = {}) {
     const key = 'search:' + (opts.forceAnonymous ? 'anon:' : '') + league + JSON.stringify(query);
-    const hit = this.cached(key, CACHE_TTL_MS);
+    const hit = !opts.noCache && this.cached(key, CACHE_TTL_MS);
     if (hit) return hit;
     // Price check only: the upgrade search sets its own longer wait.
     if (opts.maxWaitMs == null) this.precheck(['search', 'fetch']);
-    const j = await this.httpOrAnonymous(`${GGG}/api/trade2/search/poe2/${encodeURIComponent(league)}`, {
+    const j = await this.httpOrAnonymous(`${API}/search/poe2/${encodeURIComponent(league)}`, {
       method: 'POST',
       body: query,
       gate: 'search',
       maxWaitMs: opts.maxWaitMs ?? MAX_WAIT_MS,
       forceAnonymous: !!opts.forceAnonymous,
+      reserve: opts.reserve || 0,
+      signal: opts.signal,
     }, opts.anonRetry !== false);
-    return this.remember(key, { id: j.id, result: j.result || [], total: j.total || 0, inexact: !!j.inexact });
+    const out = { id: j.id, result: j.result || [], total: j.total || 0, inexact: !!j.inexact };
+    // Long readings skip the cache both ways, so they never push out the price check entries.
+    return opts.noCache ? out : this.remember(key, out);
   }
 
   async fetchListings(ids, queryId, opts = {}) {
     if (!Array.isArray(ids) || !ids.length || ids.length > 10) throw new TradeError(tr('Lote inválido', 'Invalid batch'));
     if (!/^[A-Za-z0-9_-]+$/.test(queryId) || ids.some((i) => !/^[a-f0-9]+$/i.test(i))) throw new TradeError(tr('Consulta inválida', 'Invalid query'));
     const key = 'fetch:' + (opts.forceAnonymous ? 'anon:' : '') + ids.join(',');
-    const hit = this.cached(key, CACHE_TTL_MS);
+    const hit = !opts.noCache && this.cached(key, CACHE_TTL_MS);
     if (hit) return hit.map((r) => (r.listing && this.spentTokens.has(r.listing.hideout_token) ? { ...r, listing: { ...r.listing, hideout_token: undefined } } : r));
-    const j = await this.httpOrAnonymous(`${GGG}/api/trade2/fetch/${ids.join(',')}?query=${queryId}&realm=poe2`, {
+    const j = await this.httpOrAnonymous(`${API}/fetch/${ids.join(',')}?query=${queryId}&realm=poe2`, {
       gate: 'fetch',
       maxWaitMs: opts.maxWaitMs ?? MAX_WAIT_MS,
       forceAnonymous: !!opts.forceAnonymous,
-    });
+      reserve: opts.reserve || 0,
+      signal: opts.signal,
+    }, opts.anonRetry !== false);
     // Diagnostics (no personal data).
     const rs = (j.result || []).filter(Boolean);
     this.log('preço: anúncios', { n: rs.length, sussurro: rs.filter((r) => r.listing && r.listing.whisper).length, token: rs.filter((r) => r.listing && r.listing.whisper_token).length, esconderijo: rs.filter((r) => r.listing && r.listing.hideout_token).length, online: rs.filter((r) => r.listing && r.listing.account && r.listing.account.online).length, imediata: rs.filter((r) => r.listing && r.listing.fee != null).length });
-    return this.remember(key, (j.result || []).filter(Boolean));
+    const rows = (j.result || []).filter(Boolean);
+    return opts.noCache ? rows : this.remember(key, rows);
   }
 
   // Live search may send one signed token for a batch of new listings; it dies in seconds, so it is fetched once and never cached.
   async fetchLiveBatch(token, queryId) {
     if (typeof token !== 'string' || !/^[A-Za-z0-9._-]{16,4096}$/.test(token) || !/^[A-Za-z0-9_-]+$/.test(String(queryId))) throw new TradeError(tr('Consulta inválida', 'Invalid query'));
-    const j = await this.http(`${GGG}/api/trade2/fetch/${token}?query=${queryId}&realm=poe2`, { gate: 'fetch', maxWaitMs: LIVE_WAIT_MS, requireLogin: true, fresh: true });
+    const j = await this.http(`${API}/fetch/${token}?query=${queryId}&realm=poe2`, { gate: 'fetch', maxWaitMs: LIVE_WAIT_MS, requireLogin: true, fresh: true });
     return (j.result || []).filter(Boolean);
   }
 
@@ -403,7 +478,7 @@ class TradeClient {
     if (typeof token !== 'string' || !/^[A-Za-z0-9._~+/=-]{16,4096}$/.test(token)) throw new TradeError(tr('Anúncio sem viagem ao esconderijo.', 'This listing has no hideout travel.'));
     // Checked before the rate gate, so a click while signed out does not use up the next slot.
     if (!(await this.hasLogin())) throw new TradeError(tr('Entre na sua conta do trade em Configurações → Preço.', 'Sign in to the trade site in Settings → Price.'), { code: 'login' });
-    const j = await this.http(`${GGG}/api/trade2/whisper`, {
+    const j = await this.http(`${API}/whisper`, {
       method: 'POST',
       body: { token },
       gate: 'travel',
@@ -428,26 +503,32 @@ class TradeClient {
     const hit = this.cached(key, CACHE_TTL_MS);
     if (hit) return hit;
     this.precheck(['exchange']);
-    const j = await this.httpOrAnonymous(`${GGG}/api/trade2/exchange/poe2/${encodeURIComponent(league)}`, { method: 'POST', body: query, gate: 'exchange' });
+    const j = await this.httpOrAnonymous(`${API}/exchange/poe2/${encodeURIComponent(league)}`, { method: 'POST', body: query, gate: 'exchange' });
     const result = Array.isArray(j.result) ? j.result : Object.values(j.result || {});
     return this.remember(key, { id: j.id, total: j.total || 0, result });
   }
 
   // Prices in Divine; a failed download keeps the old prices, but with `force` the failure is reported.
-  async ninja(league, type, force = false) {
-    if (!NINJA_TYPES.has(type)) return null;
+  // `watch: false` = a one-off read (net worth) that must not keep the page refreshing in the background.
+  async ninja(league, type, force = false, { watch = true } = {}) {
+    if (!NINJA_TYPES.has(type) && !NINJA_UNIQUE_TYPES.has(type)) return null;
     const key = `${league}:${type}`;
     let entry = this.prices.get(key);
     if (!entry) this.prices.set(key, (entry = { league, type, value: null, interest: 0, loading: null }));
-    entry.interest = Date.now();
-    this.watchPrices();
+    if (watch) {
+      entry.interest = Date.now();
+      this.watchPrices();
+    }
     if (entry.value && !force && Date.now() - entry.value.at < PRICE_AGE_MS) return entry.value;
     // poe.ninja just failed: keep the old prices for a while instead of waiting on it at every check.
     if (entry.value && !force && Date.now() - (entry.failedAt || 0) < FAIL_TTL_MS) return entry.value;
+    // Nothing saved yet: repeat the last failure for a moment instead of asking again on every keystroke.
+    if (!entry.value && !force && entry.lastError && Date.now() - (entry.failedAt || 0) < NINJA_RETRY_MS) throw entry.lastError;
     try {
       return await this.downloadPrices(entry);
     } catch (err) {
       entry.failedAt = Date.now();
+      entry.lastError = err;
       if (entry.value && !force) return entry.value;
       throw err;
     }
@@ -473,6 +554,7 @@ class TradeClient {
   }
 
   async fetchPrices(league, type) {
+    if (NINJA_UNIQUE_TYPES.has(type)) return this.fetchUniquePrices(league, type);
     // Always revalidated: our memory is the cache, so `at` is the real time of the prices.
     const j = await this.http(`${NINJA}/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`, { fresh: true });
     const names = new Map((j.items || []).map((i) => [i.id, i]));
@@ -498,229 +580,36 @@ class TradeClient {
     return { rates: j.core?.rates || {}, primary, lines, unpriced, at: Date.now() };
   }
 
-  _entryWeight(entry) {
-    const pm = entry?.item?.pseudoMods?.[0];
-    const line = typeof pm === 'string' ? pm : pm?.description || '';
-    const m = /Sum:\s*([+-]?\d+(?:\.\d+)?)/.exec(String(line));
-    return m ? Number(m[1]) : 0;
-  }
-
-  _isComplexityError(err) {
-    return !!err && err.status === 400 && /too complex|complexity|exceeds|too many/i.test(String(err.message || ''));
-  }
-
-  _isUnknownSortKeyError(err) {
-    return !!err && err.status === 400 && /unknown sort key/i.test(String(err.message || ''));
-  }
-
-  _isLoginError(err) {
-    return !!err && (err.status === 401 || err.status === 403 || /logging in|log in|logged in/i.test(String(err.message || '')));
-  }
-
-  _pickCountSort(filters) {
-    const list = Array.isArray(filters) ? filters : [];
-    const exp = list.find((f) => typeof f?.id === 'string' && f.id.startsWith('explicit.'));
-    const topId = exp?.id || (typeof list[0]?.id === 'string' ? list[0].id : '');
-    return topId ? { [`stat.${topId}`]: 'desc' } : { price: 'asc' };
-  }
-
-  _reduceStatFilters(body, minFilters = 6) {
-    const next = structuredClone(body);
-    const stats = next?.query?.stats;
-    const g0 = Array.isArray(stats) ? stats[0] : null;
-    if (!g0 || (g0.type !== 'weight' && g0.type !== 'count') || !Array.isArray(g0.filters)) return null;
-    const prevCount = g0.filters.length;
-    if (prevCount <= minFilters) return null;
-    const nextCount = Math.max(minFilters, Math.floor(prevCount / 2));
-    g0.filters = g0.filters.slice(0, nextCount);
-    if (g0.type === 'weight' && Number(g0.value?.min) > 0) g0.value = { ...g0.value, min: Number(g0.value.min) * (nextCount / prevCount) };
-    else if (g0.type === 'count' && Number(g0.value?.min) > nextCount) g0.value = { ...g0.value, min: nextCount };
-    next.query.stats = [g0, ...stats.slice(1).filter((grp) => grp && Array.isArray(grp.filters) && grp.filters.length > 0)];
-    if (next.sort && typeof next.sort === 'object') {
-      const kept = new Set(g0.filters.map((f) => String(f?.id || '')));
-      if (Object.keys(next.sort).some((k) => k.startsWith('stat.') && !kept.has(k.slice(5)))) next.sort = this._pickCountSort(g0.filters);
-    }
-    return next;
-  }
-
-  // Without login a weighted sum is often too complex: "at least N of the 12 heaviest mods" instead.
-  _weightToCount(body, maxFilters = 12) {
-    const next = structuredClone(body);
-    const stats = next?.query?.stats;
-    if (!Array.isArray(stats) || stats[0]?.type !== 'weight' || !Array.isArray(stats[0].filters)) return null;
-    const ranked = stats[0].filters
-      .filter((f) => f?.id && Math.abs(Number(f?.value?.weight) || 0) > 1e-4)
-      .sort((a, b) => Math.abs(Number(b?.value?.weight) || 0) - Math.abs(Number(a?.value?.weight) || 0));
-    const top = [];
-    const seen = new Set();
-    for (const f of ranked) {
-      if (top.length >= maxFilters) break;
-      if (seen.has(f.id)) continue;
-      seen.add(f.id);
-      top.push({ id: f.id });
-    }
-    if (!top.length) return null;
-    next.query.stats = [
-      { type: 'count', value: { min: Math.max(1, Math.min(3, top.length)) }, filters: top },
-      ...stats.slice(1).filter((grp) => grp && Array.isArray(grp.filters) && grp.filters.length > 0),
-    ];
-    next.sort = this._pickCountSort(top);
-    return next;
-  }
-
-  async _fetchBatches(ids, queryId, maxFetch, anon, onProgress) {
-    const slice = ids.slice(0, maxFetch);
-    const pages = Math.max(1, Math.ceil(slice.length / 10));
-    const items = [];
-    for (let i = 0; i < slice.length; i += 10) {
-      onProgress?.({ stage: 'fetching', page: Math.floor(i / 10) + 1, pages, fetched: items.length, total: slice.length });
-      items.push(...(await this.fetchListings(slice.slice(i, i + 10), queryId, { maxWaitMs: UPGRADE_WAIT_MS, forceAnonymous: anon })));
-    }
-    return items;
-  }
-
-  async _upgradeSearch(league, body, anon, isWeapon) {
-    let cur = structuredClone(body);
-    let converted = false;
-    for (let attempt = 0; attempt < UPGRADE_MAX_ATTEMPTS; attempt++) {
-      try {
-        const res = await this.search(league, cur, { maxWaitMs: UPGRADE_WAIT_MS, forceAnonymous: anon, anonRetry: false });
-        return { res, body: cur };
-      } catch (err) {
-        // Only a rejected query (400) is adjusted and sent again; limits, login and network errors stop here.
-        if (err?.status !== 400) throw err;
-        if (anon && isWeapon && cur?.sort?.['total.dps']) {
-          cur = { ...structuredClone(cur), sort: { dps: 'desc' } };
-          continue;
-        }
-        if (this._isUnknownSortKeyError(err) && cur?.sort && Object.keys(cur.sort).some((k) => k.startsWith('stat.'))) {
-          cur = { ...structuredClone(cur), sort: { price: 'asc' } };
-          continue;
-        }
-        if (this._isComplexityError(err)) {
-          if (anon && !converted && cur?.query?.stats?.[0]?.type === 'weight') {
-            const next = this._weightToCount(cur, 12);
-            if (next) {
-              converted = true;
-              this.log('upgrade: soma ponderada virou contagem', { mods: next.query.stats[0].filters.length });
-              cur = next;
-              continue;
-            }
-          }
-          const reduced = this._reduceStatFilters(cur, 6);
-          if (reduced) {
-            this.log('upgrade: busca complexa, menos mods', { antes: cur?.query?.stats?.[0]?.filters?.length || 0, depois: reduced.query.stats[0].filters.length });
-            cur = reduced;
-            continue;
-          }
-        }
-        throw err;
-      }
-    }
-    throw new TradeError(tr('A busca ficou complexa demais para o site de trade.', 'The search is too complex for the trade site.'), { status: 400 });
-  }
-
-  _withMin(body, min) {
-    const next = structuredClone(body);
-    next.query.stats[0].value = { ...next.query.stats[0].value, min };
-    return next;
-  }
-
-  async _firstUpgradeSearch(league, postBody, anonymousPostBody, isWeapon) {
-    const signedIn = (await tradeAuth.status().catch(() => ({ loggedIn: false }))).loggedIn;
-    const useAuth = signedIn && !!postBody;
-    const startBody = structuredClone(useAuth ? postBody : anonymousPostBody || postBody);
+  // Keyed by detailsId: the same unique shows once per base (e.g. its Runemastered version).
+  async fetchUniquePrices(league, type) {
+    let j;
     try {
-      const { res, body } = await this._upgradeSearch(league, startBody, !useAuth, isWeapon);
-      const usedAnonymousFallback = !useAuth && !!anonymousPostBody && !!postBody && postBody !== anonymousPostBody;
-      return { res, body, useAuth, usedAnonymousFallback, sessionExpired: false };
+      j = await this.http(`${NINJA}/poe2/api/economy/stash/current/item/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`, { fresh: true });
     } catch (err) {
-      if (!useAuth || !anonymousPostBody || err?.blocked || !(this._isLoginError(err) || this._isComplexityError(err))) throw err;
-      const sessionExpired = this._isLoginError(err);
-      if (sessionExpired) tradeAuth.markMaybeExpired();
-      const { res, body } = await this._upgradeSearch(league, structuredClone(anonymousPostBody), true, isWeapon);
-      return { res, body, useAuth: false, usedAnonymousFallback: true, sessionExpired };
+      // poe.ninja answers 404 for a category with nothing listed in the league yet.
+      if (err?.status === 404) return { rates: {}, primary: 'divine', lines: {}, unpriced: {}, at: Date.now() };
+      throw err;
     }
-  }
-
-  // Halves the minimum weight while too few listings, or raises it halfway to the best one at 10000+.
-  async _adjustUpgradeWeight(league, start, maxFetch, anon, isWeapon) {
-    let { res, body } = start;
-    let broad = null;
-    for (let step = 1; step < UPGRADE_WEIGHT_STEPS; step++) {
-      const total = Number(res.total) || 0;
-      const curMin = Number(body.query.stats[0].value?.min) || 0;
-      if (total >= maxFetch && total < UPGRADE_TOO_MANY) break;
-      if (total < maxFetch) {
-        if (curMin <= 0.5) break;
-        ({ res, body } = await this._upgradeSearch(league, this._withMin(body, curMin / 2), anon, isWeapon));
-        if ((res.total || 0) >= maxFetch) break;
-        continue;
-      }
-      if (!Array.isArray(res.result) || !res.result.length) break;
-      const items = await this.fetchListings(res.result.slice(0, 10), res.id, { maxWaitMs: UPGRADE_WAIT_MS, forceAnonymous: anon });
-      broad = { id: res.id, ids: res.result, items };
-      const highest = this._entryWeight(items[0]);
-      if (!(highest > curMin)) break;
-      ({ res, body } = await this._upgradeSearch(league, this._withMin(body, (highest + curMin) / 2), anon, isWeapon));
+    const lines = {};
+    for (const l of j.lines || []) {
+      if (!l?.detailsId || typeof l.primaryValue !== 'number') continue;
+      lines[l.detailsId] = {
+        name: l.name || l.detailsId,
+        base: l.baseType || '',
+        value: l.primaryValue,
+        change: l.sparkLine?.totalChange ?? null,
+        volume: null,
+        listings: typeof l.listingCount === 'number' ? l.listingCount : null,
+        detailsId: l.detailsId,
+        image: l.icon || '',
+        spark: lastDays(l.sparkLine?.data),
+      };
     }
-    return { res, body, broad };
-  }
-
-  async _adjustUpgradeCount(league, start, maxFetch, anon, isWeapon) {
-    let { res, body } = start;
-    const target = Math.min(20, maxFetch);
-    for (let step = 0; step < 3; step++) {
-      const curMin = Number(body.query.stats[0].value?.min) || 1;
-      if ((Number(res.total) || 0) >= target || curMin <= 1) break;
-      ({ res, body } = await this._upgradeSearch(league, this._withMin(body, curMin - 1), anon, isWeapon));
-    }
-    return { res, body, broad: null };
-  }
-
-  async _backfillUpgrades(items, broad, maxFetch, anon, onProgress) {
-    const out = [...items];
-    const seen = new Set(out.map((x) => x.id));
-    for (const it of broad.items) {
-      if (out.length >= maxFetch) break;
-      if (it?.id && !seen.has(it.id)) {
-        seen.add(it.id);
-        out.push(it);
-      }
-    }
-    const need = maxFetch - out.length;
-    const rest = need > 0 ? broad.ids.filter((id) => !seen.has(id)).slice(0, need) : [];
-    if (rest.length) out.push(...(await this._fetchBatches(rest, broad.id, need, anon, onProgress)));
-    return out;
-  }
-
-  async searchUpgradesPaginated({ league, postBody, anonymousPostBody, isWeapon = false, fetchPages = UPGRADE_MAX_PAGES, adjustWeight = true, onProgress } = {}) {
-    if (!postBody && !anonymousPostBody) throw new TradeError(tr('A busca veio vazia.', 'The search came out empty.'), { status: 400 });
-    const maxFetch = Math.max(1, Math.min(UPGRADE_MAX_PAGES, Number(fetchPages) || UPGRADE_MAX_PAGES)) * 10;
-    const first = await this._firstUpgradeSearch(league, postBody, anonymousPostBody, isWeapon);
-    const anon = !first.useAuth;
-    const type0 = first.body?.query?.stats?.[0]?.type;
-    let adjusted = { res: first.res, body: first.body, broad: null };
-    if (adjustWeight && type0 === 'weight') adjusted = await this._adjustUpgradeWeight(league, first, maxFetch, anon, isWeapon);
-    else if (adjustWeight && type0 === 'count') adjusted = await this._adjustUpgradeCount(league, first, maxFetch, anon, isWeapon);
-    const { res, body, broad } = adjusted;
-
-    const ids = Array.isArray(res.result) ? res.result : [];
-    let items = ids.length ? await this._fetchBatches(ids, res.id, maxFetch, anon, onProgress) : [];
-    if (broad && items.length < maxFetch) items = await this._backfillUpgrades(items, broad, maxFetch, anon, onProgress);
-
-    return {
-      queryId: res.id,
-      total: Number(res.total) || items.length,
-      fetchedCount: items.length,
-      items,
-      finalQuery: body,
-      usedAnonymousFallback: first.usedAnonymousFallback,
-      sessionExpired: first.sessionExpired,
-      authenticated: first.useAuth,
-      league,
-    };
+    return { rates: j.core?.rates || {}, primary: j.core?.primary || 'divine', lines, unpriced: {}, at: Date.now() };
   }
 }
+
+// Upgrader search (pages, weight and count adjustments) lives in its own file.
+require('./trade-upgrade.cjs').addUpgradeSearch(TradeClient, TradeError);
 
 module.exports = { TradeClient, TradeError, RateGate, LIVE_WAIT_MS };

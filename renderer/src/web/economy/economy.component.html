@@ -1,5 +1,5 @@
 <div class="side-shell">
-  <app-side-nav title="eco.categories" [items]="navItems()" [active]="state.mode() === 'currency' && !state.searching() ? state.view() : ''" (select)="openView($event)" />
+  <app-side-nav class="big-img" title="eco.categories" [items]="navItems()" [active]="state.mode() === 'currency' && !state.searching() ? state.view() : ''" (select)="openView($event)" />
 
   <div class="side-main">
     <div class="eco" [class.split]="state.mode() === 'currency'">
