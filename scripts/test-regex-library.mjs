@@ -6,7 +6,7 @@ import { ROOT, collector, installTsHarness, provide, signal } from './fixtures/t
 
 const { ok, same, throwsNot, done } = collector('regex');
 
-const tokens = { ConfigService: class ConfigService {}, I18n: class I18n {}, RegexState: class RegexState {} };
+const tokens = { ConfigService: class ConfigService {}, I18n: class I18n {}, ModRegexStore: class ModRegexStore {} };
 const clipboard = { texts: [], failNext: false };
 const fakeBridge = {
   clipboard: {
@@ -16,21 +16,14 @@ const fakeBridge = {
     },
   },
 };
-const inComponents = ['stash-search/regex-saved-detail.component.ts', 'stash-search/regex-saved.component.ts'];
-installTsHarness({
-  virtual: {
-    '../background/config.service': { ConfigService: tokens.ConfigService },
-    '../background/bridge': { bridge: fakeBridge },
-    '../i18n/i18n': { I18n: tokens.I18n, TPipe: class {} },
-    '../ui/icon.component': { IconComponent: class {} },
-    './regex.state': { RegexState: tokens.RegexState },
-    './regex-other-list.component': { RegexOtherListComponent: class {} },
-    './regex-quick-list.component': { RegexQuickListComponent: class {} },
-  },
-  only: Object.fromEntries(
-    ['../background/config.service', '../background/bridge', '../i18n/i18n', '../ui/icon.component', './regex.state', './regex-other-list.component', './regex-quick-list.component'].map((s) => [s, inComponents]),
-  ),
-});
+const inState = ['stash-search/regex.state.ts'];
+const stubs = {
+  '../background/config.service': { ConfigService: tokens.ConfigService },
+  '../background/bridge': { bridge: fakeBridge },
+  '../i18n/i18n': { I18n: tokens.I18n },
+  './mod-regex.store': { ModRegexStore: tokens.ModRegexStore },
+};
+installTsHarness({ virtual: stubs, only: Object.fromEntries(Object.keys(stubs).map((s) => [s, inState])) });
 
 const web = '../renderer/src/web/';
 const { SEARCH_LIMIT, savedIcon } = await import(web + 'stash-search/regex.ts');
@@ -40,8 +33,7 @@ const { recoverVendorSel } = await import(web + 'stash-search/vendor-regex-recov
 const { cleanSel } = await import(web + 'stash-search/saved-sel.ts');
 const { modTokens, buildModSearch } = await import(web + 'stash-search/mod-regex.ts');
 const map = await import(web + 'map-check/map-regex.ts');
-const { RegexSavedDetailComponent } = await import(web + 'stash-search/regex-saved-detail.component.ts');
-const { RegexSavedComponent } = await import(web + 'stash-search/regex-saved.component.ts');
+const { RegexState } = await import(web + 'stash-search/regex.state.ts');
 
 same(SEARCH_LIMIT, 250, 'limite do jogo');
 same(map.SEARCH_LIMIT, SEARCH_LIMIT, 'mapas usam o mesmo limite');
@@ -224,13 +216,13 @@ same(cleanSel({ modMode: 'ALL' }, undefined).modMode, 'any', 'cleanSel: modo des
 same(cleanSel({ modMode: 'all' }, undefined).modMode, 'all', 'cleanSel: modo all');
 {
   const m = cleanSel({ cls: '', mods: { a: 'x', b: 5, c: -1, d: 99999 }, mode: 'affix', allMods: 'true', rarity: 'rare' }, 'tablet');
-  same(m, { cls: 'rings', bases: [], attr: '', rarity: [], mods: { a: 0, b: 5, c: 0, d: 9999 }, mode: 'affix', minUses: 0, minItemLevel: 0, allMods: false }, 'cleanSel mods: tipos errados limpos');
+  same(m, { cls: 'rings', bases: [], attr: '', rarity: [], mods: { a: 0, b: 5, c: 0, d: 9999 }, mode: 'affix', minUses: 0, minItemLevel: 0, allMods: false, avoid: [], needN: 2 }, 'cleanSel mods: tipos errados limpos');
   same(Object.keys(cleanSel({ mods: Object.fromEntries(Array.from({ length: 900 }, (_, i) => ['k' + i, 1])) }, 'relic').mods).length, 200, 'cleanSel mods: no máximo 200');
   cleanSel(JSON.parse('{"mods": {"__proto__": {"polluted": 1}}, "__proto__": {"polluted": 1}}'), 'base');
   same({}.polluted, undefined, 'cleanSel: __proto__ não contamina objetos');
 }
 
-// ---------- Saved searches: export -> import (components) ----------
+// ---------- Saved searches: export -> import (RegexState) ----------
 function makeComponents(saved) {
   const flashes = [];
   const cfg = {
@@ -239,15 +231,17 @@ function makeComponents(saved) {
       this.config.set(fn(structuredClone(this.config())));
     },
   };
-  const state = { importing: signal(null), flash: (m) => flashes.push(m), limit: SEARCH_LIMIT };
   provide(tokens.ConfigService, cfg);
   provide(tokens.I18n, { t: (key, p) => (p ? `${key} ${JSON.stringify(p)}` : key) });
-  provide(tokens.RegexState, state);
-  return { cfg, state, flashes, detail: new RegexSavedDetailComponent(), list: new RegexSavedComponent() };
+  provide(tokens.ModRegexStore, { category: signal('vendor') });
+  const state = new RegexState();
+  state.flash = (m) => flashes.push(m);
+  return { cfg, state, flashes, list: state };
 }
 const importText = async (c, text) => {
-  c.state.importing.set(text);
-  await throwsNot(() => c.detail.importCollection(), `importar ${String(text).slice(0, 40)}`);
+  await throwsNot(() => {
+    c.closed = c.state.importCollection(text ?? '');
+  }, `importar ${String(text).slice(0, 40)}`);
   return c.flashes.at(-1);
 };
 
@@ -270,9 +264,10 @@ const SAMPLE = [
   same(await importText(dst, text), 'regex.saved.imported {"n":4}', 'importar: 4 buscas');
   const got = dst.cfg.config().regex.saved;
   same(got.map((s) => [s.name, s.category, s.variants, !!s.fav, s.kind]), SAMPLE.map((s) => [s.name, s.category, s.variants, !!s.fav, s.kind]), 'ida e volta: nome, categoria, textos, estrela e tipo');
-  same(got.map((s) => s.sel), [SAMPLE[0].sel, SAMPLE[1].sel, undefined, undefined], 'ida e volta: escolhas do Criar');
+  // Searches saved before avoid/needN come back with the defaults.
+  same(got.map((s) => s.sel), [SAMPLE[0].sel, { ...SAMPLE[1].sel, avoid: [], needN: 2 }, undefined, undefined], 'ida e volta: escolhas do Criar');
   ok(new Set(got.map((s) => s.id)).size === 4 && got.every((s) => !['a', 'b', 'c', 'd'].includes(s.id)), 'importar: ids novos');
-  same(dst.state.importing(), null, 'importar: fecha a caixa');
+  same(dst.closed, true, 'importar: fecha a caixa');
 
   same(await importText(dst, text), 'regex.saved.importedSkip {"n":0,"s":4}', 'importar de novo: nada duplicado');
   same(dst.cfg.config().regex.saved.length, 4, 'importar de novo: lista igual');
@@ -376,7 +371,7 @@ for (const [label, text] of [
     same(t.term('não existe'), '', `bases ${lang}: mod desconhecido = vazio`);
   }
   const tk = modTokens(data, 'en');
-  same(buildModSearch({ required: [], picked: [], mode: 'any' }, tk), { text: '', over: false }, 'bases: nada escolhido = vazio');
+  same(buildModSearch({ required: [], picked: [], mode: 'any' }, tk), { text: '', over: false, cut: [] }, 'bases: nada escolhido = vazio');
   const long = buildModSearch({ required: [tk.base('R'.repeat(300))], picked: [], mode: 'all' }, tk);
   ok(long.text.length <= SEARCH_LIMIT || long.over, 'bases: nome enorme passa do limite e avisa');
 }
@@ -391,9 +386,12 @@ for (const lang of ['en', 'pt']) {
     for (const d of mapDefs) {
       const tok = tk.get(d.id);
       if (!tok) continue;
-      const own = d.patterns.flat().map((l) => l.toLowerCase().replace(/#/g, '7'));
-      ok(own.every((l) => l.includes(tok)), `mapas en: "${tok}" acha todas as linhas do mod ${d.id}`);
-      const other = mapDefs.find((o) => o.id !== d.id && o.patterns.flat().some((l) => l.toLowerCase().replace(/#/g, ' ').includes(tok)));
+      const rx = new RegExp(tok, 'i');
+      // Each variant must be found; a two-line variant by either line.
+      ok(d.patterns.every((v) => v.some((l) => rx.test(l.toLowerCase().replace(/#/g, '7')))), `mapas en: "${tok}" acha o mod ${d.id}`);
+      // A mod whose lines all show up inside a bigger mod may light that one too.
+      const inside = (o) => d.patterns.flat().every((l) => o.patterns.flat().includes(l));
+      const other = mapDefs.find((o) => o.id !== d.id && !inside(o) && o.patterns.flat().some((l) => rx.test(l.toLowerCase().replace(/#/g, ' '))));
       ok(!other, `mapas en: "${tok}" (mod ${d.id}) não acha o mod ${other?.id}`);
       ok(!MAP_COMMON.some((c) => c.includes(tok)), `mapas en: "${tok}" não acha linhas comuns`);
     }

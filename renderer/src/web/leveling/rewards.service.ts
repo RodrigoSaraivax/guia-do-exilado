@@ -56,7 +56,8 @@ export class RewardsService {
     return items
       .split(',')
       .map((p) => p.trim())
-      .filter((p) => p && !/\[(DNT|UNUSED)/i.test(p) && !/respec/i.test(p))
+      // poe2db lists unused game data ([DNT-UNUSED]) and "None" where a quest gives nothing.
+      .filter((p) => p && !/\[(DNT|UNUSED)/i.test(p) && !/^(None|Nenhum|Nenhuma)$/i.test(p) && !/respec/i.test(p))
       .map((part) => {
         const qty = /^(\d+)\s+/.exec(part)?.[1] ?? /\bx(\d+)\b/i.exec(part)?.[1];
         const level = /Level (\d+)/i.exec(part)?.[1];
@@ -141,9 +142,9 @@ export class RewardsService {
   }
 
   // The step's own area plus side areas only reachable through its optionals (Mud Burrow).
-  leagueLinesOf(step: FlatStep): { text: string; reward: RewardItem[] }[] {
+  leagueLinesOf(step: FlatStep, optionals: GuideOptional[] = step.optionals ?? []): { text: string; reward: RewardItem[] }[] {
     const own = this.leagueOf(step.area);
-    const side = (step.optionals ?? []).flatMap((o) => {
+    const side = optionals.flatMap((o) => {
       const area = typeof o === 'string' ? undefined : o.area;
       const info = area && area !== step.area ? this.leagueOf(area) : undefined;
       return info ? [{ ...info, text: `${info.text} (${this.data.areaName(area)})` }] : [];

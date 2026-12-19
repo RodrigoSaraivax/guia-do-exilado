@@ -239,25 +239,25 @@ await test('every act change is saved at once and exports the CSV', async () => 
 
 await test('reaching the endgame from the last act finishes the run and keeps it in the records', () => {
   const { t, play, go } = running();
-  for (const area of ['g2_1', 'g3_1', 'g4_town']) {
+  for (const area of ['g2_1', 'g3_1', 'g4_town', 'g5_1', 'g6_town']) {
     play(2);
     go(area);
   }
   play(5);
   go('g_endgame_town');
   assert.equal(t.status(), 'finished');
-  assert.equal(t.run().lastAct, 4);
+  assert.equal(t.run().lastAct, 6);
   assert.equal(t.history()[0].id, t.run().id);
   assert.ok(near(t.actSeconds(), 5));
   play(10);
-  assert.ok(near(t.totalSeconds(), 11), 'finished run does not count');
+  assert.ok(near(t.totalSeconds(), 15), 'finished run does not count');
 });
 
-await test('an Act 5 area after Act 4 finishes it too (guide stops at Act 4)', () => {
+await test('reaching Act 6 moves the timer to Act 6 without ending the run', () => {
   const { t, go } = running();
-  go('g2_1', 'g3_1', 'g4_town', 'g5_1');
-  assert.equal(t.run().finished, true);
-  assert.equal(t.run().lastAct, 4);
+  go('g2_1', 'g3_1', 'g4_town', 'g5_1', 'g6_town');
+  assert.equal(t.run().finished, false);
+  assert.equal(t.currentAct(), 6);
 });
 
 await test('the endgame town reached by a run still in Act 2 (another character) does not finish it', () => {
@@ -285,7 +285,7 @@ await test('guide not loaded: no act is the last, so the endgame town cannot end
 
 await test('a finished run plus the Riverbank starts a fresh run', () => {
   const { t, go } = running();
-  go('g2_1', 'g3_1', 'g4_town', 'g_endgame_town');
+  go('g2_1', 'g3_1', 'g4_town', 'g5_1', 'g6_town', 'g_endgame_town');
   const old = t.run().id;
   go('g1_1');
   assert.notEqual(t.run().id, old);
@@ -301,7 +301,7 @@ await test('deaths are counted and saved at once; a finished run counts no more'
   app.death('Zed');
   assert.equal(t.run().deaths, 2);
   assert.equal(bridgeCalls.stateSets.at(-1).timer.run.deaths, 2);
-  go('g2_1', 'g3_1', 'g4_town', 'g_endgame_town');
+  go('g2_1', 'g3_1', 'g4_town', 'g5_1', 'g6_town', 'g_endgame_town');
   app.death('Zed');
   assert.equal(t.run().deaths, 2);
 });

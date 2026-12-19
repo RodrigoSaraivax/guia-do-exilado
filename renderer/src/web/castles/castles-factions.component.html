@@ -1,0 +1,41 @@
+<section class="facs">
+  @for (f of svc.scores(); track f.info.id) {
+    <article class="fac" [class.lead]="f.rank === 1 && f.count > 0" [style.--c]="f.info.color">
+      <div class="portrait"><img src="art/castles/factions.webp" [style.object-view-box]="f.info.crop" alt="" /></div>
+      <div class="in">
+        <span class="rank">{{ 'castles.rank' | t: { n: f.rank } }}</span>
+        <div class="fhead">
+          <span class="fname">{{ f.info.id }}</span>
+          <img class="vial" [src]="f.info.vial" alt="" />
+        </div>
+        <div class="fsub">{{ f.info.keep }}</div>
+        <div class="push">
+          <div class="big">{{ f.count }}<small>{{ (f.count === 1 ? 'castles.castlesOne' : 'castles.castlesN') | t }}</small></div>
+          <div class="bar"><i [style.width.%]="f.percent"></i></div>
+          <div class="meta">
+            <span>{{ 'castles.percent' | t: { n: f.percent } }}</span>
+            @if (f.today !== null) {
+              @if (f.today > 0) {
+                <span class="up">▲ {{ 'castles.today' | t: { n: f.today } }}</span>
+              } @else if (f.today < 0) {
+                <span class="down">▼ {{ 'castles.today' | t: { n: -f.today } }}</span>
+              } @else {
+                <span>{{ 'castles.todaySame' | t }}</span>
+              }
+            }
+          </div>
+          @if (day().get(f.info.id); as d) {
+            <div class="day" [title]="'castles.fac.day.d' | t">
+              <span>24 h</span>
+              <svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true">
+                <polyline [attr.points]="d.area" fill="var(--c)" fill-opacity=".16" />
+                <polyline [attr.points]="d.line" fill="none" stroke="var(--c)" stroke-width="1.4" vector-effect="non-scaling-stroke" />
+              </svg>
+              <span>{{ 'castles.fac.taken' | t: { n: d.total } }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </article>
+  }
+</section>

@@ -15,7 +15,7 @@ function link(nodes: Record<string, Pob2TreeNode>, a: number, b: number, orbit =
 export function demoTree(): Pob2Tree {
   const groups: Record<string, { x: number; y: number }> = { 1: { x: 0, y: 0 } };
   const nodes: Record<string, Pob2TreeNode> = { 1: node(1, 1, 0, 0, { classesStart: ['Ranger'] }) };
-  for (let i = 0; i < RING; i++) nodes[10 + i] = node(10 + i, 1, 2, i);
+  for (let i = 0; i < RING; i++) nodes[10 + i] = node(10 + i, 1, 2, i, { name: 'Projectile Damage', stats: ['8% increased Projectile Damage'] });
   for (let i = 0; i < RING - 1; i++) link(nodes, 10 + i, 11 + i);
   for (const i of [0, 6, 12, 18]) link(nodes, 1, 10 + i);
   for (let g = 0; g < 6; g++) {
@@ -23,18 +23,18 @@ export function demoTree(): Pob2Tree {
     const a = ((30 + 60 * g) * Math.PI) / 180;
     groups[gid] = { x: Math.sin(a) * 1400, y: -Math.cos(a) * 1400 };
     const base = 100 + g * 10;
-    for (let k = 0; k < 6; k++) nodes[base + k] = node(base + k, gid, 1, (k * 2 + (g * 2 + 6)) % 12);
+    for (let k = 0; k < 6; k++) nodes[base + k] = node(base + k, gid, 1, (k * 2 + (g * 2 + 6)) % 12, { name: 'Attribute', stats: ['+5 to any Attribute'], attribute: true });
     for (let k = 0; k < 5; k++) link(nodes, base + k, base + k + 1);
-    nodes[base + 9] = node(base + 9, gid, 0, 0, { notable: true, name: 'Notable' });
+    nodes[base + 9] = node(base + 9, gid, 0, 0, { notable: true, name: 'Notable', stats: ['20% increased Attack Speed', '10% increased Accuracy Rating'] });
     link(nodes, base + 2, base + 9);
     link(nodes, 10 + ((g * 4 + 2) % RING), base);
   }
   groups[20] = { x: 1200, y: -2600 };
-  nodes[200] = node(200, 20, 0, 0, { keystone: true, name: 'Keystone' });
+  nodes[200] = node(200, 20, 0, 0, { keystone: true, name: 'Keystone', stats: ['Your Hits cannot be Evaded'] });
   link(nodes, 105, 200, 3);
   groups[30] = { x: 6000, y: -6000 };
   nodes[300] = node(300, 30, 0, 0, { ascendancy: 'Pathfinder', ascendancyStart: true });
-  for (let k = 0; k < 8; k++) nodes[301 + k] = node(301 + k, 30, 2, k * 3, { ascendancy: 'Pathfinder', notable: k % 3 === 2 });
+  for (let k = 0; k < 8; k++) nodes[301 + k] = node(301 + k, 30, 2, k * 3, { ascendancy: 'Pathfinder', notable: k % 3 === 2, name: 'Pathfinder', stats: ['Flasks gain 0.1 charges per Second'] });
   link(nodes, 300, 301);
   for (let k = 0; k < 7; k++) link(nodes, 301 + k, 302 + k);
   return {

@@ -10,7 +10,7 @@ const clipRestore = require('../shortcuts/clip-restore.cjs');
 const itemWindow = require('./item-window.cjs');
 const overlays = require('./overlays.cjs');
 const priceTipWindow = require('./price-tip.cjs');
-const { dropFocusable, showOverlay } = require('./overlay-show.cjs');
+const { dropFocusable, showOverlay, overlayFocusable } = require('./overlay-show.cjs');
 const { prepareBackdrop, showBackdrop, hideBackdrop, backdropCatchesClicks } = require('./price-backdrop.cjs');
 
 // The window shows once the item is read (offers still loading); if that is slow (first download of the site data) it
@@ -33,7 +33,7 @@ function createPriceWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
@@ -135,8 +135,8 @@ function doShowPrice(text, locked) {
   const token = ++showToken;
   // Hidden pages are throttled and skip rendering: off until shown, so the results lay out before the window appears.
   shared.priceWin.webContents.setBackgroundThrottling(false);
-  // Tallest the card may be on this screen; past it the listings scroll inside the window.
-  const maxHeight = screen.getDisplayNearestPoint(priceState.anchor).bounds.height - 12 - 8;
+  // Tallest the card may be on this screen, in page pixels (the page is zoomed); past it the listings scroll inside the window.
+  const maxHeight = Math.floor((screen.getDisplayNearestPoint(priceState.anchor).bounds.height - 12 - 8) / priceZoom());
   overlays.send(shared.priceWin, 'price:show', { text, locked: !!locked, token, maxHeight });
   clearReveal();
   revealTimer = setTimeout(() => revealPrice(token), REVEAL_MAX_MS);

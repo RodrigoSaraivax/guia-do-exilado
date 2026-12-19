@@ -1,0 +1,294 @@
+// Main-window look. Only the main window gets .app-main (shell), so the overlays above the game keep their own look.
+// Endless animations use `animation-play-state: var(--loop-play, running)` so MotionService can pause them.
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur: 320ms;
+  --dur-slow: 700ms;
+  --glass: rgba(36, 32, 28, 0.45);
+  --glass-solid: #1f1b17;
+  --glass-line: rgba(255, 220, 180, 0.08);
+  --glass-hi: rgba(255, 240, 220, 0.06);
+}
+
+html.motion-paused {
+  --loop-play: paused;
+}
+
+// "Off" (setting or Windows): no movement at all, but animation/transition events still fire.
+html.motion-off *,
+html.motion-off *::before,
+html.motion-off *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+// 'translate' (not 'transform') adds to an element's own transform, e.g. the centred toast.
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes ui-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+// Entrance in sequence: give each block `class="rise"` and `style="--i: n"`.
+.rise {
+  animation: ui-rise 0.55s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.app-main {
+  // A faint grain over the window, so the dark panels don't look flat.
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .btn {
+    border-radius: 11px;
+    border: 1px solid rgba(255, 220, 180, 0.12);
+    background-image: linear-gradient(180deg, rgba(255, 240, 220, 0.07), rgba(255, 240, 220, 0.02));
+    background-color: transparent;
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 var(--glass-hi), 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out),
+      border-color var(--dur),
+      color var(--dur);
+    &:hover:not(:disabled) {
+      border-color: rgba(201, 138, 82, 0.55);
+      color: #fff3e2;
+      box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.12), 0 0 0 3px rgba(201, 138, 82, 0.12), 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    &:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--copper);
+      outline-offset: 2px;
+    }
+    // Dark copper, like the rest of the app: light text, copper rim and a warm glow.
+    &.primary {
+      color: #fbe6cc;
+      border-color: rgba(201, 138, 82, 0.75);
+      background-image: linear-gradient(180deg, #4a2f1c, #2a1a10);
+      box-shadow: inset 0 1px 0 rgba(255, 190, 130, 0.22), 0 0 18px rgba(227, 120, 50, 0.18), 0 6px 18px rgba(0, 0, 0, 0.4);
+      &:hover:not(:disabled) {
+        color: #fff3e2;
+        border-color: var(--copper-2);
+        box-shadow: inset 0 1px 0 rgba(255, 190, 130, 0.3), 0 0 0 3px rgba(201, 138, 82, 0.14), 0 0 26px rgba(227, 120, 50, 0.32);
+      }
+    }
+    &.ghost {
+      background-image: none;
+      border-color: transparent;
+      box-shadow: none;
+      &:hover:not(:disabled) {
+        border-color: rgba(255, 220, 180, 0.14);
+        box-shadow: none;
+      }
+    }
+    &.danger:hover:not(:disabled) {
+      border-color: var(--danger);
+      color: #ffd2cb;
+      box-shadow: 0 0 0 3px rgba(236, 106, 90, 0.15);
+    }
+  }
+
+  .icon-btn {
+    border-radius: 10px;
+    transition:
+      color var(--dur-fast),
+      background var(--dur-fast),
+      border-color var(--dur-fast),
+      transform var(--dur-fast) var(--ease-out);
+    &:hover {
+      background: rgba(255, 240, 220, 0.05);
+    }
+    &:active {
+      transform: scale(0.94);
+    }
+  }
+
+  .link-btn {
+    transition: color var(--dur-fast);
+  }
+
+  .card {
+    border-radius: 14px;
+    border-color: var(--glass-line);
+    background: linear-gradient(180deg, rgba(36, 32, 28, 0.6), rgba(22, 19, 16, 0.6));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 10px 28px rgba(0, 0, 0, 0.25);
+  }
+
+  .chip {
+    background: rgba(0, 0, 0, 0.25);
+    border-color: rgba(255, 220, 180, 0.1);
+  }
+
+  // Short copper line with a glowing diamond at its start.
+  .copper-rule {
+    position: relative;
+    margin-left: 12px;
+    &::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: -3px;
+      width: 7px;
+      height: 7px;
+      transform: rotate(45deg);
+      background: var(--copper);
+      box-shadow: 0 0 8px var(--ember);
+    }
+  }
+
+  .toast {
+    animation: ui-rise 0.4s var(--ease-out);
+  }
+
+  input,
+  select,
+  textarea {
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--copper-dim);
+  }
+
+  // The static underline gives way to the sliding indicator (ui/slide-indicator.directive.ts).
+  .tabs-line.has-ind button.on::after {
+    display: none;
+  }
+}
+
+// Divider with a diamond: <div class="orn-rule"></div>.
+.orn-rule {
+  position: relative;
+  height: 1px;
+  margin-left: 12px;
+  background: linear-gradient(90deg, var(--copper-dim), rgba(134, 96, 58, 0.15) 70%, transparent);
+  &::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    background: var(--copper);
+    box-shadow: 0 0 10px var(--ember);
+  }
+}
+
+// Sliding indicator (default: a line of light with a diamond on the container's bottom edge).
+.slide-ind {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: var(--ind-w, 0);
+  transform: translateX(var(--ind-x, 0));
+  background: var(--copper-2);
+  box-shadow: 0 0 12px var(--ember), 0 0 2px #fff3e2;
+  pointer-events: none;
+  transition:
+    transform var(--dur) var(--ease-out),
+    width var(--dur) var(--ease-out),
+    opacity var(--dur-fast);
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    transform: rotate(45deg);
+    background: var(--copper-2);
+  }
+  &.hidden {
+    opacity: 0;
+  }
+  // First placement jumps; only later moves slide.
+  &.instant {
+    transition: none;
+  }
+}
+
+// Vertical variant: a glowing card behind the active row (the list's rows sit above it with z-index 1).
+.slide-ind--y {
+  top: 0;
+  bottom: auto;
+  width: var(--ind-w, 0);
+  height: var(--ind-h, 0);
+  transform: translate(var(--ind-x, 0), var(--ind-y, 0));
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(201, 138, 82, 0.26), rgba(201, 138, 82, 0.06));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 180, 0.12),
+    0 0 0 1px rgba(201, 138, 82, 0.28),
+    0 6px 20px rgba(0, 0, 0, 0.3);
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    height var(--dur) var(--ease-out),
+    opacity var(--dur-fast);
+  &::before {
+    display: none;
+  }
+}
+
+// Changing screens: the page fades in with a small lift; the top and bottom bars stay put.
+::view-transition-old(root) {
+  animation: 120ms ease-out both vt-out;
+}
+::view-transition-new(root) {
+  animation: 260ms var(--ease-out) both vt-in;
+}
+::view-transition-group(topbar),
+::view-transition-new(topbar),
+::view-transition-group(statusbar),
+::view-transition-new(statusbar) {
+  animation: none;
+}
+// Without this the old picture of the bar stays under the new one until the fade ends (a trail behind the tab line).
+::view-transition-old(topbar),
+::view-transition-old(statusbar) {
+  display: none;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

@@ -183,8 +183,8 @@
 }
 
 .gtable {
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
   overflow: hidden;
 }
 
@@ -223,47 +223,13 @@
   flex-wrap: wrap;
 }
 
-.links button {
-  padding: 9px 18px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.links button:hover {
-  border-color: var(--copper);
-  color: var(--copper-2);
-}
-
 .pager {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
 }
 
-.pager button {
-  padding: 10px 24px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.pager button:hover:not(:disabled) {
-  border-color: var(--copper);
-  color: var(--copper-2);
-}
-
-.pager button:disabled {
+.pager .btn:disabled {
   opacity: 0.35;
-  cursor: default;
 }
 
 .gimg {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { TPipe } from '../../i18n/i18n';
 import { IconComponent } from '../../ui/icon.component';
 import { FollowImportStore } from './follow-import.store';
@@ -9,10 +9,9 @@ import { FollowImportStore } from './follow-import.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="imp" [class.big]="big()" (submit)="$event.preventDefault(); submit()">
-      <label class="lbl" for="follow-import-field">{{ (big() ? 'follow.import.label' : 'follow.import.other') | t }}</label>
+      <label class="lbl" [class.sr]="!big()" for="follow-import-field">{{ 'follow.import.label' | t }}</label>
       <div class="row">
         <input
-          #field
           id="follow-import-field"
           type="text"
           autocomplete="off"
@@ -37,14 +36,12 @@ import { FollowImportStore } from './follow-import.store';
           <p class="msg err" role="alert"><app-icon name="info" [size]="15" /> {{ 'follow.err.' + code | t }}</p>
         }
       }
-      @if (big()) {
-        <div class="sites" [attr.aria-label]="'follow.import.sites' | t">
-          <span class="sl">{{ 'follow.import.sites' | t }}</span>
-          @for (s of sites; track s) {
-            <span class="pill">{{ s }}</span>
-          }
-        </div>
-      }
+      <div class="sites" [attr.aria-label]="'follow.import.sites' | t">
+        <span class="sl">{{ 'follow.import.sites' | t }}</span>
+        @for (s of sites; track s) {
+          <span class="pill">{{ s }}</span>
+        }
+      </div>
     </form>
   `,
   styles: `
@@ -59,6 +56,14 @@ import { FollowImportStore } from './follow-import.store';
     .lbl {
       color: var(--muted);
       font-size: var(--fs-sm);
+    }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .big .lbl {
       color: var(--text-2);
@@ -115,14 +120,7 @@ export class FollowImportComponent {
   // Off where the page already shows the import state above.
   readonly showStatus = input(true);
   protected readonly text = signal('');
-  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   protected readonly sites = ['Path of Building', 'pobb.in', 'poe.ninja', 'Maxroll', 'Mobalytics', 'PoE Vault', 'poe2db', 'pastebin', 'rentry'];
-
-  focus(): void {
-    const el = this.field()?.nativeElement;
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    el?.focus();
-  }
 
   protected onInput(v: string): void {
     this.text.set(v);

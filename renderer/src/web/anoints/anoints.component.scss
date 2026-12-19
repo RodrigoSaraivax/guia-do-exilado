@@ -31,9 +31,6 @@ h2 {
 }
 .card {
   padding: 14px 16px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #15110d;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -58,7 +55,7 @@ h2 {
 .note {
   padding: 8px 12px;
   border: 1px solid var(--line-2);
-  border-radius: 8px;
+  border-radius: 10px;
   background: rgba(201, 138, 82, 0.08);
   font-size: var(--fs-sm);
 }
@@ -171,7 +168,7 @@ h2 {
 .seg {
   padding: 5px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #1a1510;
   color: var(--text-2);
   font: inherit;

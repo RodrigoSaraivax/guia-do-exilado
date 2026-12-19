@@ -3,7 +3,7 @@ import { AUG_CLASSES, baseRuneSockets, ilvlCap, ilvlIrrelevant } from './item-cl
 import { pseudoFilters } from './pseudo/pseudo-mods';
 import { emptyModifierFilter } from './pseudo/empty-modifiers';
 import { applyQuality, propertyFilters } from './pseudo/item-property';
-import { mapFilters } from './pseudo/map-property';
+import { mapFilters, mapModCountFilter } from './pseudo/map-property';
 import { applyAnointRules } from './pseudo/anointments';
 import { applyRange } from './adjust-filters';
 import type { ParsedItem } from '../../../parser/item-parser';
@@ -20,37 +20,37 @@ export function applyPreset(item: ParsedItem, plan: PricePlan, stats: StatFilter
   const socketCount = plan.sockets.total;
   // Base with craft value: high ilvl, fractured or exceptional quality, not finished or corrupted.
   const fractured = item.mods.some((m) => m.origin === 'fractured');
-  const crafted = item.mods.some((m) => m.origin === 'crafted');
   const craftingValue = (item.itemLevel ?? 0) >= ilvlCap(item.itemClass) - 15 || fractured || (item.quality ?? 0) > 20 || (item.itemClass === 'Jewels' && rarity === 'Magic') || socketCount > baseRuneSockets(item.itemClass);
-  const finished = crafted || (item.quality ?? 0) === 20;
+  // Like EE2: crafted mods no longer make an item finished.
+  const finished = (item.quality ?? 0) === 20;
   plan.canBase = !!plan.category && !isUnique && !isWaystone && !item.unidentified && !item.corrupted && (rarity === 'Rare' || rarity === 'Magic') && craftingValue && !finished && !/Charm|Relic|Tablet|Flask|Coin/.test(item.itemClass);
   const baseMode = preset === 'base' && plan.canBase;
   plan.preset = baseMode ? 'base' : 'pseudo';
+  // Magic item priced by its base (see createItemPlan): its own mods are the search, not pseudo totals.
+  const magicByBase = !baseMode && rarity === 'Magic' && plan.filters.byBase && !item.unidentified && !isWaystone && !isFlask && !/^(Charms|Relics|Tablets)$/.test(item.itemClass);
   // Uniques do not use pseudo mods (the price depends on each mod); waystones only use the properties; the base sums nothing.
-  const pseudo = isWaystone || isUnique || baseMode || isFlask || item.itemClass === 'Tablets' ? [] : pseudoFilters(stats, range);
+  const pseudo = isWaystone || isUnique || baseMode || magicByBase || isFlask || item.itemClass === 'Tablets' ? [] : pseudoFilters(stats, range);
   // Like EE2: a unique's defences and damage come with its name, so they are not filters.
-  const props = isWaystone ? mapFilters(item, range) : baseMode || isUnique ? [] : propertyFilters(item, range);
+  const props = isWaystone ? [...mapFilters(item, range), ...mapModCountFilter(item, data)] : baseMode || isUnique ? [] : propertyFilters(item, range);
   plan.stats = [...tabletUses(item, stats, data), ...pseudo, ...props, ...stats];
   const empty = emptyModifierFilter(item, stats, isWaystone, baseMode);
   if (empty) plan.stats.push(empty);
   if (baseMode) {
     const f = plan.filters;
-    const explicitCount = stats.filter((x) => x.tag === 'explicit').length;
     f.byBase = true;
     f.reqLevel = { enabled: false, min: null, max: null };
     f.ilvl = { enabled: !!item.itemLevel && !ilvlIrrelevant(item.itemClass), min: item.itemLevel ? Math.min(item.itemLevel, ilvlCap(item.itemClass)) : null, max: null };
-    // Like EE2's exact preset: a magic item also compares with rares (the magic-only choice stays, off), except magic jewels.
-    f.rarity = { enabled: rarity !== 'Magic' || item.itemClass === 'Jewels', value: rarity === 'Magic' ? 'magic' : 'nonunique' };
+    // Like EE2's exact preset: a magic item keeps the magic rarity checked.
+    f.rarity = { enabled: true, value: rarity === 'Magic' ? 'magic' : 'nonunique' };
     f.noFractured = !fractured;
     for (const x of stats) {
-      if (x.tag === 'explicit') {
-        // Rare with 5+ mods: the base price does not depend on them; otherwise only tier 1 and 2.
-        const skip = rarity === 'Rare' && explicitCount >= 5;
-        if (skip) x.hidden = true;
-        x.enabled = !skip && !fractured && (x.tier ?? 9) <= 2;
-      } else x.enabled = x.tag !== 'rune' && (x.tag !== 'implicit' || !fractured);
+      // Like EE2: only tier 1-2 explicit mods checked; desecrated and crafted ones start unchecked.
+      if (x.tag === 'explicit') x.enabled = !fractured && (x.tier ?? 9) <= 2;
+      else if (x.tag === 'desecrated' || x.tag === 'crafted') x.enabled = false;
+      else x.enabled = x.tag !== 'rune' && (x.tag !== 'implicit' || !fractured);
     }
   }
+  if (magicByBase) for (const x of stats) if (!x.hidden && ['explicit', 'fractured', 'crafted', 'desecrated'].includes(x.tag)) x.enabled = true;
   // Relics, tablets and coins: all mods count (EE2 exact preset); a tablet's implicit comes with its base, so it stays off.
   if (!isUnique && /^(Relics|Tablets|Coins?)$/.test(item.itemClass)) for (const x of stats) if (!x.hidden) x.enabled = !(item.itemClass === 'Tablets' && x.tag === 'implicit');
   // Flasks (EE2 exact preset): only tier 1 and 2 mods.

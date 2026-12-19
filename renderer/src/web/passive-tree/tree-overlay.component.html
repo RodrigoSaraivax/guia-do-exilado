@@ -83,6 +83,11 @@
       @if (counts().set2) {
         <span class="key set2">{{ 'treeov.set2' | t }}<span class="n">{{ counts().set2 }}</span></span>
       }
+      @for (a of ATTRS; track a) {
+        @if (counts()[a]) {
+          <span class="key attr"><i class="badge {{ a }}" aria-hidden="true">{{ attr().letters[a] }}</i>{{ attr().names[a] }}<span class="n">{{ counts()[a] }}</span></span>
+        }
+      }
       @if (help()) {
         <span class="hint">{{ 'treeov.hint' | t: keys() }}</span>
       }

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
+import { SlideIndicatorDirective } from './slide-indicator.directive';
 
 export interface PageHeadTab {
   id: string;
@@ -11,7 +12,7 @@ export interface PageHeadTab {
 
 @Component({
   selector: 'app-page-head',
-  imports: [TPipe],
+  imports: [TPipe, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-head.component.html',
   styleUrl: './page-head.component.scss',

@@ -33,7 +33,8 @@ function trusted(channel, e) {
   const key = channel + '|' + String(info.frameUrl).slice(0, 40);
   if (!refusedOnce.has(key) && refusedOnce.size < 100) {
     refusedOnce.add(key);
-    require('./debug-log.cjs').dlog('ipc recusado', { channel, url: String(info.frameUrl).slice(0, 80), top: info.isTopFrame, main: info.isMainWindow });
+    const log = require('./debug-log.cjs');
+    log.dlog('ipc recusado', { channel, url: log.logUrl(info.frameUrl), top: info.isTopFrame, main: info.isMainWindow });
   }
   return false;
 }

@@ -1,3 +1,5 @@
+@use 'ui-kit';
+
 :root {
   --bg: #181613;
   --bg-2: #1c1916;
@@ -18,6 +20,11 @@
   --ok: #7fd18b;
   --edge: #e8d36a;
   --warn: #f0a04b;
+  // Attribute badges on the passive trees (ATTR_COLOR in passive-tree/tree-attr.ts).
+  --attr-str: #ff8a78;
+  --attr-dex: #8fe39c;
+  --attr-int: #8ab8ff;
+  --attr-plate: #120e0b;
   --danger: #ec6a5a;
   --radius: 10px;
   --page-x: clamp(16px, 2.2vw, 40px);
@@ -113,13 +120,16 @@ textarea {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2c241d;
-  border-radius: 10px;
+  background: #5a4330;
+  border-radius: 99px;
   border: 2px solid var(--bg);
+  &:hover {
+    background: var(--copper-dim);
+  }
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -157,10 +167,10 @@ textarea {
     border-color: var(--copper);
     color: #f6e2cc;
     background: linear-gradient(180deg, #3a2416, #22150d);
-    box-shadow: inset 0 1px 0 rgba(255, 190, 130, 0.15), 0 0 18px rgba(227, 120, 50, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 190, 130, 0.15);
     &:hover:not(:disabled) {
       border-color: var(--copper-2);
-      box-shadow: inset 0 1px 0 rgba(255, 190, 130, 0.25), 0 0 26px rgba(227, 120, 50, 0.3);
+      box-shadow: inset 0 1px 0 rgba(255, 190, 130, 0.25);
     }
   }
   &.small {
@@ -549,4 +559,16 @@ code {
       }
     }
   }
+}
+
+// Discord channel name, shown the way Discord draws it so players recognize it.
+.dc-room {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(88, 101, 242, 0.22);
+  color: #c9cdf7;
+  font-family: system-ui, sans-serif;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
 }

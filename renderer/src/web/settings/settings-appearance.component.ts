@@ -24,6 +24,11 @@ export class SettingsAppearanceComponent {
     { value: 'pt-BR', label: 'Português (Brasil)' },
     { value: 'en', label: 'English' },
   ];
+  protected readonly motionOptions = computed<SelectOption[]>(() => [
+    { value: 'full', label: this.i18n.t('set.motion.full') },
+    { value: 'lite', label: this.i18n.t('set.motion.lite') },
+    { value: 'off', label: this.i18n.t('set.motion.off') },
+  ]);
   protected readonly gameNameOptions = computed<SelectOption[]>(() => [
     { value: 'en', label: this.i18n.t('set.gameLang.en') },
     { value: 'pt', label: this.i18n.t('set.gameLang.pt') },

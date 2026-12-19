@@ -1,0 +1,60 @@
+<div class="cw">
+  <app-castles-hero (guide)="openGuide()" />
+
+  @switch (view()) {
+    @case ('loading') {
+      <div class="skel-facs" aria-busy="true">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="skel"></div>
+        }
+      </div>
+      <div class="skel strip"></div>
+    }
+    @case ('no-war') {
+      <section class="card msg">
+        <h3>{{ 'castles.noWar' | t }}</h3>
+        <p>{{ 'castles.noWar.d' | t }}</p>
+      </section>
+    }
+    @case ('error') {
+      <section class="card msg">
+        <h3>{{ 'castles.error' | t }}</h3>
+        <p>{{ svc.state()?.error || ('castles.error.d' | t) }}</p>
+        <button class="btn small primary" [disabled]="svc.busy()" (click)="svc.refresh()">{{ 'castles.retry' | t }}</button>
+      </section>
+    }
+    @default {
+      <app-castles-factions />
+      <div class="main">
+        <app-castles-map class="map" />
+        <aside class="side">
+          <app-castles-target />
+          <app-castles-mine />
+          <app-castles-detail />
+          <app-castles-side-faction />
+        </aside>
+      </div>
+      <div class="bottom">
+        <app-castles-conquests />
+        <app-castles-ranking />
+        <app-castles-friends />
+      </div>
+      <p class="note">{{ 'castles.note' | t }}</p>
+    }
+  }
+
+  <section class="guide-strip">
+    <app-icon name="help" [size]="22" />
+    <div>
+      <b>{{ 'castles.strip.t' | t }}</b>
+      <span>{{ 'castles.strip.d' | t }}</span>
+    </div>
+    <button type="button" class="btn small" [attr.aria-expanded]="guideOpen()" (click)="toggleGuide()">
+      {{ (guideOpen() ? 'castles.strip.close' : 'castles.strip.open') | t }}
+    </button>
+  </section>
+
+  @if (guideOpen()) {
+    <app-castles-guide />
+  }
+</div>

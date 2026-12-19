@@ -36,6 +36,8 @@ function programFolder(pobPath) {
   }
   if (!root) return null;
   const val = validatePobPath(root);
+  // PoB2 moved or reinstalled while the app is open: look for it again next time.
+  if (!val.valid && root === discoveredPath) discoveredPath = null;
   return val.valid ? val.programPath : null;
 }
 
@@ -113,6 +115,8 @@ function trimTree(tree, version) {
       connections: (n.connections || []).map((c) => ({ id: Number(c.id), orbit: Number(c.orbit) || 0 })),
       name: n.name || '',
     };
+    const stats = Array.isArray(n.stats) ? n.stats.filter((s) => typeof s === 'string' && s) : [];
+    if (stats.length) out.stats = stats;
     if (n.isNotable) out.notable = true;
     if (n.isKeystone) out.keystone = true;
     if (n.isJewelSocket) out.jewel = true;

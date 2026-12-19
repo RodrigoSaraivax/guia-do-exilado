@@ -11,6 +11,7 @@ const { placeOnGame } = require('./game-place.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const overlayDrag = require('./overlay-drag.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 const KIND = 'live';
 // Right side of the game, below the minimap.
@@ -30,7 +31,7 @@ function createLiveWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
@@ -124,6 +125,8 @@ function closeLive() {
   if (!liveState.visible) return;
   liveState.visible = false;
   drag.cancel();
+  // Lazy: price-tip.cjs loads the price window, which is not needed to close the card.
+  require('./price-tip.cjs').hideLiveTip();
   if (shared.liveWin && !shared.liveWin.isDestroyed()) shared.liveWin.hide();
   overlayDrag.unpin(KIND);
 }
@@ -150,6 +153,7 @@ function setLiveGameFocus(focused) {
     liveState.visible = false;
     liveState.awayHidden = true;
     drag.cancel();
+    require('./price-tip.cjs').hideLiveTip();
     if (shared.liveWin && !shared.liveWin.isDestroyed()) shared.liveWin.hide();
   } else if (focused && liveState.awayHidden && hasContent()) {
     openLive({ auto: true, ding: false }).catch((err) => dlog('busca ao vivo: card falhou', { msg: err.message }));

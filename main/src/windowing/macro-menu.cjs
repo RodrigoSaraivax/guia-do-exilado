@@ -10,6 +10,7 @@ const chat = require('../shortcuts/chat.cjs');
 const { watchClickOutside } = require('./click-outside.cjs');
 const overlays = require('./overlays.cjs');
 const regexMenu = require('./regex-menu.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 const macroState = { visible: false, shownAt: 0, height: 300 };
 const MACRO_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -26,7 +27,7 @@ function createMacroWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

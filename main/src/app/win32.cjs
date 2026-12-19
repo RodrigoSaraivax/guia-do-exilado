@@ -2,12 +2,24 @@
 // Reads only class/title of the foreground window (exe name as a last resort); no memory reads or injection.
 // Keys are sent only from ONE player action and only with PoE2 focused.
 
+const { isValidGameTitle } = require('./security.cjs');
+
 let api = null;
 
 function load() {
   if (api !== null) return api;
   api = false;
-  if (process.platform !== 'win32') return api;
+  // Linux uses X11/XWayland (linux-x11.cjs). GDE_FORCE_WIN32 keeps the Windows path under test.
+  if (process.platform === 'linux' && process.env.GDE_FORCE_WIN32 !== '1') {
+    try {
+      api = require('./linux-x11.cjs').createApi() || false;
+    } catch (err) {
+      console.warn('[linux] X11 indisponível:', err.message);
+      api = false;
+    }
+    return api;
+  }
+  if (process.platform !== 'win32' && process.env.GDE_FORCE_WIN32 !== '1') return api;
   try {
     const koffi = require('koffi');
     const user32 = koffi.load('user32.dll');
@@ -74,8 +86,24 @@ function load() {
   return api;
 }
 
+function note(msg, extra) {
+  try {
+    require('./debug-log.cjs').dlog(msg, extra);
+  } catch {
+    /* unit tests load this file outside Electron */
+  }
+}
+
 /** Presses/releases a key sending the virtual code AND the scancode (like a real keyboard). */
 function kb(a, vk, flags) {
+  // Keys go to the X input focus. An overlay of ours may hold it so the click can land; put the game back first.
+  if (a.platform === 'linux') {
+    try {
+      require('../windowing/linux-overlay-focus.cjs').ownOverlayFocused() && focusGameWindow();
+    } catch {
+      /* overlay helper unavailable in unit tests */
+    }
+  }
   let scan = 0;
   try {
     scan = a.MapVirtualKeyW(vk, 0) & 0xff;
@@ -105,7 +133,18 @@ function readWide(fn, hwnd) {
 
 let extraTitle = '';
 function setExtraTitle(text) {
-  extraTitle = String(text || '').trim().toLowerCase();
+  extraTitle = isValidGameTitle(text) ? text.trim().toLowerCase() : '';
+}
+
+// The Guide's own windows never count as the game, whatever title the player typed.
+function ownWindow(a, hwnd) {
+  try {
+    const pid = [0];
+    a.GetWindowThreadProcessId(hwnd, pid);
+    return pid[0] === process.pid;
+  } catch {
+    return false;
+  }
 }
 
 // Browser and chat windows whose title may name the game.
@@ -114,12 +153,18 @@ const BROWSER_TITLE = /(google chrome|microsoft.{0,2}edge|mozilla firefox|brave|
 // Explorer opened on the game folder (also named "Path of Exile 2") and text editors are never the game.
 const NOT_GAME_CLASS = /^(CabinetWClass|ExploreWClass|Notepad|Notepad\+\+|#32770)$/;
 
-function matchGame(className, title) {
+function matchGame(className, title, isOwn = () => false) {
   const t = String(title || '');
   const isPoeClass = className === 'POEWindowClass';
   if (isPoeClass && /path of exile 2/i.test(t)) return 'classe+título';
   if (NOT_GAME_CLASS.test(String(className || ''))) return '';
-  if (extraTitle && t.toLowerCase().includes(extraTitle) && !BROWSER_TITLE.test(t)) return 'título do jogador';
+  // Proton on Linux: the X11 class is the Steam appid (2694490) or the exe name, not POEWindowClass.
+  if (/steam_app_2694490/i.test(String(className || ''))) {
+    if (!t || /^(default ime|steam|input|xalia event window)$/i.test(t)) return '';
+    return 'steam appid';
+  }
+  if (/pathofexile/i.test(String(className || '')) && !/^path of exile\s*$/i.test(t.trim())) return 'classe wine';
+  if (extraTitle && t.toLowerCase().includes(extraTitle) && !BROWSER_TITLE.test(t) && !isOwn()) return 'título do jogador';
   // A browser tab with the game name in its title is not the game (the real title is short, no browser brand).
   if (/^path of exile 2\b/i.test(t.trim()) && t.length <= 60 && !BROWSER_TITLE.test(t)) return 'só título';
   // PoE class with an unexpected title (e.g. translated or empty). PoE1 is called just "Path of Exile".
@@ -286,7 +331,7 @@ function gameClientRect() {
     const fg = a.GetForegroundWindow();
     const fgClass = fg ? readWide(a.GetClassNameW, fg) : '';
     const fgTitle = fg ? readWide(a.GetWindowTextW, fg) : '';
-    const fgIsGame = !!fg && !!(matchGame(fgClass, fgTitle) || matchByExe(a, fg, fgClass, fgTitle));
+    const fgIsGame = !!fg && !!(matchGame(fgClass, fgTitle, () => ownWindow(a, fg)) || matchByExe(a, fg, fgClass, fgTitle));
     const hwnd = fgIsGame ? fg : a.FindWindowW('POEWindowClass', null);
     if (!hwnd || a.IsIconic(hwnd)) return null;
     const rect = {};
@@ -301,17 +346,39 @@ function gameClientRect() {
   }
 }
 
+let lastLinuxFg = '';
+
 function foregroundInfo() {
   const a = load();
   // Fails closed: without focus detection nothing counts as the game (no keys sent, no clipboard read outside PoE2).
   if (!a) return { available: false, poeFocused: false, title: '', className: '' };
   try {
-    const hwnd = a.GetForegroundWindow();
+    let hwnd = a.GetForegroundWindow();
     if (!hwnd) return { available: true, poeFocused: false, title: '', className: '' };
+    // Linux: a clickable overlay of ours may hold focus so Proton releases the pointer. That is still the game session.
+    if (a.platform === 'linux') {
+      try {
+        if (require('../windowing/linux-overlay-focus.cjs').ownOverlayFocused()) {
+          const game = a.FindWindowW('POEWindowClass', null);
+          if (game) hwnd = game;
+        }
+      } catch {
+        /* helper unavailable in unit tests */
+      }
+    }
     const className = readWide(a.GetClassNameW, hwnd);
     const title = readWide(a.GetWindowTextW, hwnd);
-    const via = matchGame(className, title) || matchByExe(a, hwnd, className, title);
-    return { available: true, poeFocused: !!via, via: via || '', title, className };
+    const via = matchGame(className, title, () => ownWindow(a, hwnd)) || matchByExe(a, hwnd, className, title);
+    const info = { available: true, poeFocused: !!via, via: via || '', title, className };
+    // Title is omitted: it can carry a player-chosen window name.
+    if (a.platform === 'linux') {
+      const key = `${info.poeFocused}|${info.via}|${info.className}`;
+      if (key !== lastLinuxFg) {
+        lastLinuxFg = key;
+        note('janela ativa', { jogo: info.poeFocused, via: info.via, classe: info.className || '', tituloPoe2: /^path of exile 2$/i.test(String(title).trim()) });
+      }
+    }
+    return info;
   } catch {
     return { available: true, poeFocused: false, title: '', className: '' };
   }
@@ -321,7 +388,8 @@ function foregroundInfo() {
 // Ctrl is pressed only if not already down, and let go 10 ms later (the game was dropping an instant release).
 const CTRL_RELEASE_MS = 10;
 function tapCtrlC(a) {
-  const pressCtrl = !isKeyDown(0x11);
+  // Linux: the hotkey's physical Ctrl is not part of an XSendEvent. Send our own Ctrl so the C event carries ControlMask.
+  const pressCtrl = a.platform === 'linux' || !isKeyDown(0x11);
   // Release scheduled first: a key call that throws must not leave Ctrl down in the game.
   if (pressCtrl) setTimeout(() => kb(a, 0x11, 0x0002), CTRL_RELEASE_MS);
   if (pressCtrl) kb(a, 0x11, 0);
@@ -334,7 +402,10 @@ function tapCtrlC(a) {
 let copyBusy = false;
 function sendItemCopy() {
   const a = load();
-  if (!a) return false;
+  if (!a) {
+    note('tecla não enviada', { acao: 'Ctrl+C', motivo: 'teclado indisponível' });
+    return false;
+  }
   // A held key repeats the hotkey: ignored while the previous copy is still finishing.
   if (copyBusy) return false;
   copyBusy = true;
@@ -343,6 +414,7 @@ function sendItemCopy() {
     copyBusy = false;
   }, 260);
   tapCtrlC(a);
+  note('tecla enviada', { acao: 'Ctrl+C', via: a.platform || 'win32' });
   return true;
 }
 
@@ -495,7 +567,10 @@ function restoreForeground(hwnd) {
 // Resolves false when canSend says no after the wait (game no longer in front): nothing typed then.
 async function sendChatPaste(heldAccelerator = '', canSend = () => true) {
   const a = load();
-  if (!a) return false;
+  if (!a) {
+    note('tecla não enviada', { acao: 'chat', motivo: 'teclado indisponível' });
+    return false;
+  }
   const VK_RETURN = 0x0d;
   const VK_CONTROL = 0x11;
   const VK_V = 0x56;
@@ -516,13 +591,14 @@ async function sendChatPaste(heldAccelerator = '', canSend = () => true) {
   kb(a, VK_CONTROL, KEYUP);
   kb(a, VK_RETURN, 0);
   kb(a, VK_RETURN, KEYUP);
+  note('tecla enviada', { acao: 'Enter Ctrl+V Enter', via: a.platform || 'win32' });
   return true;
 }
 
 // Increments on each copy, even a repeated one.
 function clipboardSequence() {
   const a = load();
-  if (!a) return null;
+  if (!a || !a.GetClipboardSequenceNumber) return null;
   try {
     return a.GetClipboardSequenceNumber();
   } catch {
@@ -547,7 +623,7 @@ function disableWindowTransitions(handle) {
 // CF_HDROP: files copied in Explorer, which Chromium's clipboard does not list.
 function clipboardHasFiles() {
   const a = load();
-  if (!a) return false;
+  if (!a || !a.IsClipboardFormatAvailable) return false;
   try {
     return !!a.IsClipboardFormatAvailable(15);
   } catch {
@@ -599,6 +675,7 @@ function sendKeyTap(vk) {
   if (!a) return false;
   kb(a, vk, 0);
   kb(a, vk, 0x0002);
+  note('tecla enviada', { acao: 'tap', vk });
   return true;
 }
 
@@ -612,6 +689,7 @@ function sendCtrlTap(vk) {
   kb(a, vk, 0);
   kb(a, vk, KEYUP);
   kb(a, VK_CONTROL, KEYUP);
+  note('tecla enviada', { acao: 'ctrl+tap', vk });
   return true;
 }
 
@@ -621,6 +699,10 @@ let fgHook = null;
 function watchForeground(onChange) {
   const a = load();
   if (!a || fgHook) return !!fgHook;
+  if (a.platform === 'linux' && a.watchActive) {
+    fgHook = a.watchActive(onChange) ? { linux: true } : null;
+    return !!fgHook;
+  }
   try {
     const { koffi } = a;
     const user32 = koffi.load('user32.dll');
@@ -707,4 +789,4 @@ function gameWindowBelow(handle) {
 
 module.exports = { runningGameFolder, copyItemAfterRelease, cancelCopyAfterRelease, sameWindow, gameWindowBelow, gameClientRect, windowZOrder, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, foregroundGameElevated, gameWindowExists, sendItemCopy, clipboardSequence,
   clipboardHasFiles,
-  disableWindowTransitions, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };
+  disableWindowTransitions, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap, matchGame };

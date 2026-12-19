@@ -1,5 +1,14 @@
 // Usage: npm run test:trade
+// Optional: TRADE_STATS_EN=<api/trade2/data/stats JSON> and WAYSTONE_RESEARCH=<waystone-mods.json> to check every mod against fresh site data.
+import fs from 'node:fs';
+import path from 'node:path';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+
+// The app imports TypeScript files without extension.
+registerHooks({
+  resolve: (spec, ctx, next) => (/^\.\.?\//.test(spec) && !path.extname(spec) && ctx.parentURL?.endsWith('.ts') ? next(spec + '.ts', ctx) : next(spec, ctx)),
+});
 
 const { DELIRIOUS_STAT, TRADE_SEARCH_BASE, buildWaystoneTradeQuery, buildWaystoneTradeUrl, matchWaystoneStats, statKey, tradeIdsFor } =
   await import('../renderer/src/web/map-check/waystone-trade.ts');
@@ -50,6 +59,24 @@ test('propriedades só com valor > 0', () => {
 
 test('monster rarity e effectiveness viram filtros do site', () => {
   assert.deepEqual(filtersOf({ monsterRarity: 45, effectiveness: 65 }).map_filters.filters, { map_rare_monsters: { min: 45 }, map_magic_monsters: { min: 65 } });
+});
+
+// Ids and labels of the site's "Endgame Filters" (api/trade2/data/filters, checked against real listings on 17/12/2026).
+test('cada propriedade vai para o filtro certo do site', () => {
+  assert.deepEqual(filtersOf({ itemRarity: 1, packSize: 2, dropChance: 3, monsterRarity: 4, effectiveness: 5, revivesMin: 1, revivesMax: 3 }).map_filters.filters, {
+    map_iir: { min: 1 }, // Item Rarity
+    map_packsize: { min: 2 }, // Pack Size
+    map_bonus: { min: 3 }, // Waystone Drop Chance
+    map_rare_monsters: { min: 4 }, // Monster Rarity
+    map_magic_monsters: { min: 5 }, // Monster Effectiveness
+    map_revives: { min: 1, max: 3 }, // Revives Available
+  });
+});
+
+test('revives: máximo 0 vale; mínimo 0 e valor inválido ficam de fora', () => {
+  assert.deepEqual(filtersOf({ revivesMax: 0 }).map_filters.filters, { map_revives: { max: 0 } });
+  assert.equal(filtersOf({ revivesMin: 0 }).map_filters, undefined);
+  assert.equal(filtersOf({ revivesMax: -1, revivesMin: Number.NaN }).map_filters, undefined);
 });
 
 test('desejados: "todos" vira grupo and', () => {
@@ -192,6 +219,91 @@ test('associa os mods do Guia aos ids e lista os que faltam', () => {
   assert.deepEqual(tradeIdsFor(['crit', 'nope'], m, 'want'), { ids: ['explicit.stat_crit'], missing: ['nope'] });
   assert.deepEqual(tradeIdsFor(['crit'], m, 'avoid').ids, ['explicit.stat_crit', 'explicit.stat_critdmg']);
 });
+
+test('singular do site, forma oposta e grupo desecrated para os mods abissais', () => {
+  const g = [
+    {
+      id: 'explicit',
+      entries: [
+        { id: 'explicit.stat_q', text: 'Area contains an additional Incubator Queen' },
+        { id: 'explicit.stat_v', text: 'Monsters inflict # Grasping Vine on Hit' },
+        { id: 'explicit.stat_fire', text: 'Monsters deal #% of Damage as Extra Fire' },
+        { id: 'explicit.stat_pits', text: 'Abyss Pits in Area are twice as likely to have Rewards' },
+      ],
+    },
+    {
+      id: 'desecrated',
+      entries: [
+        { id: 'desecrated.stat_q', text: 'Area contains an additional Incubator Queen' },
+        { id: 'desecrated.stat_fire', text: 'Monsters deal #% of Damage as Extra Fire' },
+        { id: 'desecrated.stat_pits', text: 'Abyss Pits in Area are twice as likely to have Rewards' },
+      ],
+    },
+  ];
+  const m = matchWaystoneStats(
+    [
+      { id: 'queen', type: 'abyss', patterns: [['Area contains # additional Incubator Queens']] },
+      { id: 'vines', type: 'abyss', patterns: [['Monsters inflict # Grasping Vines on Hit']] },
+      { id: 'pits', type: 'abyss', patterns: [['Abyss Pits in Area always have Rewards']] },
+      { id: 'fire', type: 'monsters', patterns: [['Monsters deal # of Damage as Extra Fire']] },
+    ],
+    g,
+  );
+  assert.deepEqual(m.missing, []);
+  assert.deepEqual(m.ids.get('queen'), [['desecrated.stat_q']]);
+  assert.deepEqual(m.ids.get('vines'), [['explicit.stat_v']]); // not in the desecrated list: falls back to explicit
+  assert.deepEqual(m.ids.get('pits'), [['desecrated.stat_pits']]);
+  assert.deepEqual(m.ids.get('fire'), [['explicit.stat_fire']]);
+});
+
+test('variante com linhas de grupos diferentes não vale', () => {
+  const g = [
+    { id: 'explicit', entries: [{ id: 'explicit.stat_a', text: 'Line A' }] },
+    { id: 'desecrated', entries: [{ id: 'desecrated.stat_b', text: 'Line B' }] },
+  ];
+  assert.deepEqual(matchWaystoneStats([{ id: 'x', patterns: [['Line A', 'Line B']] }], g).missing.map((x) => x.id), ['x']);
+});
+
+// Every current waystone mod against the real site data (fresh file or the app's cache).
+const root = path.resolve(import.meta.dirname, '..');
+const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const appCache = process.env.APPDATA && path.join(process.env.APPDATA, 'guia-do-exilado', 'price-data', 'trade-data-en.json');
+const siteStats = process.env.TRADE_STATS_EN ? readJson(process.env.TRADE_STATS_EN).result : appCache && fs.existsSync(appCache) ? readJson(appCache).stats : null;
+if (siteStats) {
+  const { CURRENT_WAYSTONE_MODS } = await import('../renderer/src/web/map-check/map-mods-pt.ts');
+  const mapMods = readJson(path.join(root, 'renderer', 'public', 'data', 'map-mods.json')).mods;
+  const research = process.env.WAYSTONE_RESEARCH ? readJson(process.env.WAYSTONE_RESEARCH) : [];
+  // Rows with no visible text ("of Union") only carry hidden reward stats: nothing to search.
+  const defs = [
+    ...mapMods.filter((m) => CURRENT_WAYSTONE_MODS.has(m.id)),
+    ...research
+      .filter((r) => !/no visible text/i.test(r.text))
+      .map((r, i) => ({ id: `research ${i}: ${r.text}`, type: r.affix.startsWith('desecrated') ? 'abyss' : r.affix, patterns: [r.text.split('\n')] })),
+  ];
+  const m = matchWaystoneStats(defs, siteStats);
+
+  test(`dados do site: todos os ${defs.length} mods de waystone acham um id`, () => {
+    assert.ok(defs.length >= 49, `só ${defs.length} mods`);
+    assert.deepEqual(m.missing, []);
+  });
+
+  test('dados do site: mod abissal pede o id desecrated, mod comum o explicit', () => {
+    for (const d of defs) {
+      const want = tradeIdsFor([d.id], m, 'want').ids[0];
+      const group = d.type === 'abyss' ? 'desecrated' : 'explicit';
+      assert.ok(want.startsWith(group + '.'), `${d.id}: ${want}`);
+    }
+  });
+
+  test('dados do site: consulta montada com todos os mods continua válida', () => {
+    const ids = defs.map((d) => d.id);
+    const q = buildWaystoneTradeQuery({ want: tradeIdsFor(ids, m, 'want').ids, wantMode: 'all', avoid: tradeIdsFor(ids, m, 'avoid').ids });
+    const known = new Set(siteStats.flatMap((g) => g.entries.map((e) => e.id)));
+    for (const group of q.query.stats) for (const f of group.filters) assert.ok(known.has(f.id), f.id);
+  });
+} else {
+  console.log('(sem dados do site: conferência dos mods reais pulada)');
+}
 
 if (errors) {
   console.log(`\n${errors} de ${checked} testes falharam.`);

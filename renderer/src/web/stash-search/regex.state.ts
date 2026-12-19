@@ -4,15 +4,21 @@ import { ConfigService } from '../background/config.service';
 import type { SavedString, SavedVendorSel } from '../background/models';
 import { I18n } from '../i18n/i18n';
 import { SEARCH_LIMIT } from './regex';
-import { LibrarySel, REGEX_LIBRARY } from './regex-library';
-import { ModRegexStore } from './mod-regex.store';
-import { isModSel } from './saved-sel';
+import { type LibrarySel, REGEX_LIBRARY } from './regex-library';
+import { type ModKind, ModRegexStore } from './mod-regex.store';
+import { cleanSel, isModSel } from './saved-sel';
 import { recoverVendorSel } from './vendor-regex-recover';
-import { VendorGroup } from './vendor-regex';
+import type { VendorGroup } from './vendor-regex';
 
-export type Tab = 'vendor' | 'library' | 'saved';
+export type RegexView = 'create' | 'lib';
+export type LibFilter = 'all' | 'vendor' | ModKind;
 
 const TOAST_MS = 2200;
+const MAX_IMPORT = 300;
+const MAX_NAME = 80;
+const MAX_CATEGORY = 40;
+const MAX_VARIANT = 500;
+const MAX_VARIANTS = 10;
 
 @Injectable()
 export class RegexState {
@@ -22,10 +28,9 @@ export class RegexState {
 
   readonly limit = SEARCH_LIMIT;
 
-  // Accepts #/regex?tab=vendor|library|saved (links and tests).
-  readonly tab = signal<Tab>(
-    (/[?&]tab=(vendor|library|saved)/.exec(location.hash)?.[1] as Tab) ?? (this.cfg.config().regex.saved.some((s) => !s.kind || s.fav) ? 'saved' : 'vendor'),
-  );
+  // The saved-searches view or Create; the shell keeps it in step with #/regex?view=.
+  readonly view = signal<RegexView>('create');
+  readonly libFilter = signal<LibFilter>('all');
 
   readonly toast = signal('');
   readonly classes = signal<Set<string>>(new Set());
@@ -98,7 +103,8 @@ export class RegexState {
     this.saveName.set(from?.name ?? '');
     this.fromSaved.set(from?.id ?? null);
     this.justSavedId = null;
-    this.tab.set('vendor');
+    this.modStore.category.set('vendor');
+    this.view.set('create');
   }
 
   resetVendor(): void {
@@ -112,41 +118,23 @@ export class RegexState {
     this.maxReqLevel.set(0);
   }
 
-  readonly libFilter = signal('');
-  readonly libSection = signal<'all' | 'essentials' | 'class' | 'favs'>('all');
-
+  // Ready-made vendor searches: name and description in the interface language, search text in the game client's (it is compared with the client text).
   readonly libAll = computed(() => {
     const pt = this.cfg.config().ui?.gameNames === 'pt';
-    const favs = this.cfg.config().regex.saved.filter((s) => s.fav && s.variants.length);
-    // A star given while the game was in the other language still counts.
-    const order = (e: { text: string; textPt: string }): number => favs.findIndex((s) => s.variants.includes(e.text) || s.variants.includes(e.textPt));
-    // The search compares with the client text: the text comes out in the game language.
-    return REGEX_LIBRARY.map((e) => {
-      const text = pt ? e.textPt : e.text;
-      return { ...e, ...(pt ? e.pt : e.en), text, other: pt ? e.text : e.textPt, fav: order(e) >= 0, favOrder: order(e) };
-    });
+    const uiPt = this.i18n.lang() !== 'en';
+    return REGEX_LIBRARY.map((e) => ({ ...e, ...(uiPt ? e.pt : e.en), text: pt ? e.textPt : e.text, other: pt ? e.text : e.textPt }));
   });
 
-  readonly libItems = computed(() => {
-    const q = this.libFilter().trim().toLowerCase();
-    const sec = this.libSection();
-    let list = this.libAll().filter((e) => sec === 'all' || (sec === 'favs' ? e.fav : e.section === sec));
-    if (sec === 'favs') list = [...list].sort((a, b) => a.favOrder - b.favOrder);
-    return list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q));
-  });
-
-  libStar(e: { name: string; text: string; other?: string; fav: boolean; sel: LibrarySel }): void {
-    // A search that was saved before (and unstarred), in either game language, gets its star back instead of a second copy.
-    const mine = (s: SavedString) => s.variants.includes(e.text) || (!!e.other && s.variants.includes(e.other));
-    const saved = this.cfg.config().regex.saved.some(mine);
-    if (!e.fav && !saved) return this.saveFromLibrary(e);
-    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.map((s) => (mine(s) ? { ...s, fav: !e.fav } : s)) } }));
+  // Already among the saved searches in either game language.
+  isLibSaved(e: { text: string; other: string }): boolean {
+    return this.cfg.config().regex.saved.some((s) => s.variants.includes(e.text) || s.variants.includes(e.other));
   }
 
-  private saveFromLibrary(e: { name: string; text: string; sel: LibrarySel }): void {
-    const item: SavedString = { id: crypto.randomUUID(), name: e.name, category: this.i18n.t('regex.tab.library'), variants: [e.text], fav: true, sel: libToVendor(e.sel) };
+  saveLibrary(e: { name: string; text: string; other: string; sel: LibrarySel }): void {
+    if (this.isLibSaved(e)) return;
+    const item: SavedString = { id: crypto.randomUUID(), name: e.name, category: this.i18n.t('rxl.ready'), variants: [e.text], sel: libToVendor(e.sel) };
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: [item, ...c.regex.saved] } }));
-    this.flash(this.i18n.t('regex.lib.savedOk'));
+    this.flash(this.i18n.t('rxl.savedOk'));
   }
 
   customize(sel: LibrarySel): void {
@@ -158,6 +146,7 @@ export class RegexState {
     if (!sel) return;
     if (s.kind && isModSel(sel)) {
       this.modStore.openSaved(s.kind, sel, { id: s.id, name: s.name });
+      this.view.set('create');
     } else if (!s.kind && !isModSel(sel)) {
       this.openVendor(sel, s);
     }
@@ -169,56 +158,103 @@ export class RegexState {
     return !s.kind && s.variants.length === 1 ? (recoverVendorSel(s.variants[0]) ?? undefined) : undefined;
   }
 
-  // Computed once per change, not on every redraw.
-  readonly savedCurrentSel = computed(() => {
-    const s = this.savedCurrent();
-    return s ? this.selOf(s) : undefined;
-  });
-
-  readonly savedFilter = signal('');
-
-  readonly savedSel = signal<string | null>(null);
-
-  readonly importing = signal<string | null>(null);
-  readonly editing = signal<SavedString | null>(null);
-  readonly editVariants = signal('');
-  readonly savedShown = computed(() => this.cfg.config().regex.saved.filter((s) => !s.kind || (s.fav && s.variants.length)));
-
-  readonly savedCurrent = computed(() => {
-    const list = this.savedShown();
-    const favs = list.filter((s) => s.fav && s.variants.length);
-    return list.find((s) => s.id === this.savedSel()) ?? favs[0] ?? list[0] ?? null;
-  });
-
-  select(id: string): void {
-    this.editing.set(null);
-    this.importing.set(null);
-    this.savedSel.set(id);
-  }
-
-  readonly dragId = signal<string | null>(null);
-
   toggleFav(id: string): void {
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.map((s) => (s.id === id ? { ...s, fav: !s.fav } : s)) } }));
-  }
-
-  edit(s: SavedString): void {
-    this.importing.set(null);
-    this.editing.set({ ...s });
-    this.editVariants.set(s.variants.join('\n'));
-  }
-
-  newString(): void {
-    this.importing.set(null);
-    this.editing.set({ id: '', name: '', category: '', variants: [] });
-    this.editVariants.set('');
   }
 
   deleteSaved(id: string): void {
     const item = this.cfg.config().regex.saved.find((s) => s.id === id);
     if (!item || !confirm(this.i18n.t('regex.saved.deleteConfirm', { name: item.name }))) return;
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.filter((s) => s.id !== id) } }));
-    if (this.savedSel() === id) this.savedSel.set(null);
+  }
+
+  private patchSaved(id: string, change: (s: SavedString) => SavedString): void {
+    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.map((s) => (s.id === id ? change(s) : s)) } }));
+  }
+
+  rename(id: string, name: string): void {
+    const n = name.trim().slice(0, MAX_NAME);
+    if (n) this.patchSaved(id, (s) => ({ ...s, name: n }));
+  }
+
+  // The copy goes right after the original and is not a favourite (the F6 order stays the same).
+  duplicate(id: string): void {
+    this.cfg.update((c) => {
+      const i = c.regex.saved.findIndex((s) => s.id === id);
+      if (i < 0) return c;
+      const src = c.regex.saved[i];
+      const copy: SavedString = { ...src, id: crypto.randomUUID(), name: this.i18n.t('rxl.copyName', { name: src.name }).slice(0, MAX_NAME), fav: false };
+      const saved = [...c.regex.saved.slice(0, i + 1), copy, ...c.regex.saved.slice(i + 1)];
+      return { ...c, regex: { ...c.regex, saved } };
+    });
+  }
+
+  // Text changed by hand no longer matches the Create choices, so that search can no longer be opened to edit.
+  saveText(e: SavedString, variants: string[]): string {
+    const same = JSON.stringify(variants) === JSON.stringify(e.variants);
+    const { sel, ...rest } = e;
+    const item: SavedString = { ...rest, ...(same && sel ? { sel } : {}), id: e.id || crypto.randomUUID(), name: e.name.trim().slice(0, MAX_NAME), category: e.category.trim().slice(0, MAX_CATEGORY), variants };
+    this.cfg.update((c) => {
+      const list = c.regex.saved.some((s) => s.id === item.id) ? c.regex.saved.map((s) => (s.id === item.id ? item : s)) : [item, ...c.regex.saved];
+      return { ...c, regex: { ...c.regex, saved: list } };
+    });
+    return item.id;
+  }
+
+  // Favourites keep their place in the list, which is the F6 order: `from` goes where `to` is.
+  moveFav(from: string, to: string): void {
+    if (from === to) return;
+    this.cfg.update((c) => {
+      const list = [...c.regex.saved];
+      const i = list.findIndex((s) => s.id === from);
+      if (i < 0) return c;
+      const [moved] = list.splice(i, 1);
+      const j = list.findIndex((s) => s.id === to);
+      list.splice(j < 0 ? list.length : j + (j >= i ? 1 : 0), 0, moved);
+      return { ...c, regex: { ...c.regex, saved: list } };
+    });
+  }
+
+  async exportCollection(): Promise<void> {
+    const items = this.cfg.config().regex.saved.map(({ name, category, variants, fav, kind, sel }) => ({ name, category, variants, fav: !!fav, kind, sel }));
+    try {
+      await bridge.clipboard.write(JSON.stringify({ app: 'guia-do-exilado', kind: 'regex-collection', items }));
+      this.flash(this.i18n.t('regex.saved.exported'));
+    } catch {
+      this.flash(this.i18n.t('regex.copyFail'));
+    }
+  }
+
+  // Returns false when the text is not a collection; a search already saved (same builder and text) is skipped.
+  importCollection(text: string): boolean {
+    let items: SavedString[];
+    try {
+      const o = JSON.parse(text.trim());
+      if (o?.kind !== 'regex-collection' || !Array.isArray(o.items)) return this.importFailed();
+      items = (o.items as unknown[]).filter(isSavedLike).slice(0, MAX_IMPORT).map(importItem).filter((i) => i.variants.length > 0);
+    } catch {
+      return this.importFailed();
+    }
+    if (!items.length) return this.importFailed();
+    const sig = (s: SavedString) => `${s.kind ?? ''} ${JSON.stringify(s.variants)}`;
+    // Skips searches already saved and repeats inside the collection itself.
+    const have = new Set(this.cfg.config().regex.saved.map(sig));
+    const fresh: SavedString[] = [];
+    for (const item of items) {
+      const key = sig(item);
+      if (have.has(key)) continue;
+      have.add(key);
+      fresh.push(item);
+    }
+    if (fresh.length) this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: [...fresh, ...c.regex.saved] } }));
+    const skipped = items.length - fresh.length;
+    this.flash(skipped ? this.i18n.t('regex.saved.importedSkip', { n: fresh.length, s: skipped }) : this.i18n.t('regex.saved.imported', { n: fresh.length }));
+    return true;
+  }
+
+  private importFailed(): false {
+    this.flash(this.i18n.t('regex.saved.importBad'));
+    return false;
   }
 
   async copy(text: string): Promise<void> {
@@ -240,6 +276,26 @@ export class RegexState {
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.set(''), TOAST_MS);
   }
+}
+
+const MOD_KINDS: readonly string[] = ['tablet', 'relic', 'base'];
+
+function isSavedLike(i: unknown): i is SavedString {
+  return !!i && typeof (i as SavedString).name === 'string' && Array.isArray((i as SavedString).variants);
+}
+
+function importItem(i: SavedString): SavedString {
+  const kind = MOD_KINDS.includes(i.kind ?? '') ? i.kind : undefined;
+  return {
+    id: crypto.randomUUID(),
+    name: String(i.name).slice(0, MAX_NAME),
+    category: String(i.category ?? '').slice(0, MAX_CATEGORY),
+    variants: i.variants.filter((v) => typeof v === 'string').map((v) => v.slice(0, MAX_VARIANT)).slice(0, MAX_VARIANTS),
+    fav: !!i.fav,
+    kind,
+    // The Create choices travel with the search, so it can still be opened to edit after the import.
+    sel: cleanSel(i.sel, kind),
+  };
 }
 
 function libToVendor(sel: LibrarySel): SavedVendorSel {

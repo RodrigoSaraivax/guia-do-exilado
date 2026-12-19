@@ -1,25 +1,10 @@
 import { Injectable, signal } from '@angular/core';
-import { mergeModData, type ModMode, type RegexModData } from './mod-regex';
+import { mergeModData, type RegexModData } from './mod-regex';
+import { type ModKind, type ModSelection, type RegexCategory, emptySelection, pruneSelection, selectionFromSaved } from './mod-selection';
 import type { SavedModSel } from '../background/models';
 
-export type ModKind = 'tablet' | 'relic' | 'base';
-export type RegexCategory = 'vendor' | 'maps' | ModKind;
-
-export interface ModSelection {
-  cls: string;
-  bases: string[];
-  attr: string;
-  rarity: string[];
-  mods: Record<string, number>;
-  mode: ModMode;
-  // Tablets: uses remaining; bases: item level; 0 = off.
-  minUses: number;
-  minItemLevel: number;
-  // Bases: every equipment modifier can be picked, not only the class's.
-  allMods: boolean;
-}
-
-export const emptySelection = (cls = 'rings', allMods = false): ModSelection => ({ cls, bases: [], attr: '', rarity: [], mods: {}, mode: 'any', minUses: 0, minItemLevel: 0, allMods });
+export type { ModKind, ModSelection, RegexCategory } from './mod-selection';
+export { emptySelection, selectionFromSaved } from './mod-selection';
 
 @Injectable({ providedIn: 'root' })
 export class ModRegexStore {
@@ -34,14 +19,11 @@ export class ModRegexStore {
   readonly fromSaved = signal<{ kind: ModKind; id: string; name: string } | null>(null);
   // Saving again with other choices makes a new search instead of replacing it.
   justSavedId: string | null = null;
-  // Set by "Customize", read once by the builder.
-  readonly openCreate = signal<ModKind | null>(null);
 
   openSaved(kind: ModKind, sel: SavedModSel, from: { id: string; name: string }): void {
-    this.selections.update((s) => ({ ...s, [kind]: { ...emptySelection(sel.cls), ...sel, allMods: !!sel.allMods } }));
+    this.selections.update((s) => ({ ...s, [kind]: selectionFromSaved(sel) }));
     this.fromSaved.set({ kind, ...from });
     this.justSavedId = null;
-    this.openCreate.set(kind);
     this.category.set(kind);
   }
 
@@ -49,12 +31,43 @@ export class ModRegexStore {
     this.selections.update((s) => ({ ...s, [kind]: { ...s[kind], ...p } }));
   }
 
+  pruneToTypes(kind: ModKind, possibleKeys: Iterable<string>): void {
+    const cur = this.selections()[kind];
+    const next = pruneSelection(cur, possibleKeys);
+    if (next !== cur) this.patch(kind, next);
+  }
+
+  // Off → wanted → avoided → off.
+  cycleMod(kind: ModKind, key: string): void {
+    const s = this.selections()[kind];
+    const mods = { ...s.mods };
+    if (key in mods) {
+      delete mods[key];
+      this.patch(kind, { mods, avoid: [...s.avoid.filter((k) => k !== key), key] });
+    } else if (s.avoid.includes(key)) {
+      this.patch(kind, { avoid: s.avoid.filter((k) => k !== key) });
+    } else {
+      this.patch(kind, { mods: { ...mods, [key]: 0 }, avoid: s.avoid.filter((k) => k !== key) });
+    }
+  }
+
+  // For code outside a reactive context (the trade service): resolves once the file is in, null if it failed.
+  async need(id: string): Promise<RegexModData | null> {
+    const hit = this.files()[id];
+    if (hit) return hit;
+    this.pending[id] ??= this.load(id).finally(() => delete this.pending[id]);
+    await this.pending[id];
+    return this.files()[id] ?? null;
+  }
+
+  private readonly pending: Record<string, Promise<void>> = {};
+
   data(id: string): RegexModData | null {
     const hit = this.files()[id];
     if (!hit && !this.errors().has(id) && !this.loading.has(id)) {
       this.loading.add(id);
       // Outside the current reactive context: this method is read inside computed signals.
-      queueMicrotask(() => void this.load(id));
+      queueMicrotask(() => void this.need(id));
     }
     return hit ?? null;
   }
@@ -84,6 +97,7 @@ export class ModRegexStore {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as RegexModData;
       this.files.update((f) => ({ ...f, [id]: data }));
+      if (this.errors().has(id)) this.retry(id);
     } catch {
       this.errors.update((e) => new Set([...e, id]));
     } finally {

@@ -2,7 +2,7 @@
   @if (stats().length && !state.collapsed()) {
     <div class="srs">
       @for (s of stats(); track s.key + s.text + $index) {
-        <div [class]="'sr k-' + (s.origin ?? s.tag)" [class.off]="!s.enabled" [class.hid]="s.hidden">
+        <div [class]="'sr k-' + (s.origin ?? s.tag)" [class.off]="!s.enabled" [class.hid]="s.hidden" [class.alt]="s.alt">
           <button class="rt" [class.on]="s.enabled" (click)="toggleStat(s)" [attr.aria-label]="game.filter(s)"></button>
           <span class="ri">
             @if (statIcon(s); as src) {
@@ -11,7 +11,11 @@
               <span class="gl">{{ statGlyph(s) }}</span>
             }
           </span>
-          <div class="rx" (click)="toggleStat(s)">
+          <div class="rx" (click)="toggleStat(s)" (mouseenter)="showFull($index, $event)" (mouseleave)="fullAt.set(-1)">
+            @if (fullAt() === $index) {
+              <span class="full" aria-hidden="true">{{ game.filter(s) }}</span>
+            }
+            <div class="line">
             <div class="r1">
               <span class="tx" [title]="game.filter(s)">
                 @for (g of segs(game.filter(s)); track $index) {
@@ -42,6 +46,7 @@
                 }
               </div>
             }
+            </div>
             @if (s.roll != null && s.kind === 'stat') {
               <div class="roll"><i [style.width.%]="s.roll * 100"></i></div>
             }

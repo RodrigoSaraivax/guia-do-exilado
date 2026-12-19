@@ -5,27 +5,31 @@
   } @else {
     <div class="art"><app-scene [act]="step()?.act ?? 1" [seed]="step()?.area ?? ''" /></div>
   }
+  <app-embers />
   @let s = step();
   @if (s) {
     <div class="detail-in">
-      <span class="eyebrow">{{ 'camp.currentGoal' | t }}</span>
-      <h1 class="area-title">{{ state.areaName(s.area) }}</h1>
+      <!-- Keyed by step: a new step redraws the blocks, which then come in one after another. -->
+      @for (k of [s.id]; track k) {
+      <div class="step-body">
+      <span class="eyebrow rise" style="--i: 0">{{ 'camp.currentGoal' | t }}</span>
+      <h1 class="area-title rise" style="--i: 1">{{ state.areaName(s.area) }}</h1>
       @if (log.areaId() === s.area) {
-        <span class="here"><app-icon name="compass" [size]="14" /> {{ 'campaign.youAreHere' | t }}</span>
+        <span class="here rise" style="--i: 2"><app-icon name="compass" [size]="14" /> {{ 'campaign.youAreHere' | t }}</span>
       }
       @if (hasLayouts()) {
-        <button class="link layouts-link" type="button" (click)="layoutsArea.set(s.area)"><app-icon name="map" [size]="15" /> {{ 'camp.viewLayouts' | t }} →</button>
+        <button class="link layouts-link rise" style="--i: 2" type="button" (click)="layoutsArea.set(s.area)"><app-icon name="map" [size]="15" /> {{ 'camp.viewLayouts' | t }} →</button>
       }
-      <h3 class="goal"><app-guide-text [text]="s.title" [iconSize]="24" /></h3>
+      <h3 class="goal rise" style="--i: 2"><app-guide-text [text]="s.title" [iconSize]="24" /></h3>
       @if (s.notes?.length) {
-        <p class="desc"><app-guide-text [text]="s.notes![0]" /></p>
+        <p class="desc rise" style="--i: 3"><app-guide-text [text]="s.notes![0]" /></p>
       }
 
-      <div class="rule"></div>
+      <div class="orn-rule rule rise" style="--i: 3"></div>
 
       @let bns = rewards.bonusesOf(s);
       @if (bns.length) {
-        <div class="blk">
+        <div class="blk rise" style="--i: 4">
           <span class="k"><app-icon name="gift" [size]="15" /> {{ 'camp.permHere' | t }}</span>
           <ul class="step-bonus">
             @for (b of bns; track $index) {
@@ -53,7 +57,7 @@
 
       @let rws = state.rewardList(s);
       @if (rws.length) {
-        <div class="blk">
+        <div class="blk rise" style="--i: 4">
           <span class="k"><app-icon name="gift" [size]="15" /> {{ 'camp.rewardHere' | t }}</span>
           @for (rw of rws; track $index) {
             <app-reward-line [from]="rw.from" [items]="rw.items" [iconSize]="22" />
@@ -62,7 +66,7 @@
       }
 
       @if (state.isTown(s)) {
-        <div class="blk">
+        <div class="blk rise" style="--i: 4">
           <span class="k"><app-icon name="bag" [size]="15" /> {{ 'camp.vendor' | t }}</span>
           <span class="v">
             {{ 'camp.vendorFavs' | t: { n: favCount() } }}
@@ -71,9 +75,10 @@
         </div>
       }
 
-      @let league = rewards.leagueLinesOf(s);
-      @if (cfg.config().guide.showOptionals && (s.optionals?.length || league.length)) {
-        <div class="blk">
+      @let league = leagueLines();
+      @let opts = optionals();
+      @if (opts.length || league.length) {
+        <div class="blk rise" style="--i: 4">
           <span class="k"><app-icon name="plus" [size]="15" /> {{ 'camp.optionals' | t }}</span>
           <ul class="optionals">
             @for (l of league; track $index) {
@@ -82,7 +87,7 @@
                 <span class="opt-rw"><app-reward-line [items]="l.reward" [iconSize]="20" /></span>
               </li>
             }
-            @for (o of s.optionals; track $index) {
+            @for (o of opts; track $index) {
               @let op = rewards.optionalOf(s, o);
               <li>
                 <app-guide-text [text]="op.text" />
@@ -96,7 +101,7 @@
       }
 
       @if ((s.notes?.length ?? 0) > 1) {
-        <ul class="notes">
+        <ul class="notes rise" style="--i: 5">
           @for (n of s.notes!.slice(1); track $index) {
             <li><app-guide-text [text]="n" /></li>
           }
@@ -104,10 +109,13 @@
       }
 
       @if (s.target) {
-        <div class="blk next">
+        <div class="blk next rise" style="--i: 6">
           <span class="k">{{ 'campaign.nextDestination' | t }}</span>
           <span class="dest">{{ state.areaName(s.target) }} →</span>
         </div>
+      }
+
+      </div>
       }
 
       <div class="actions">

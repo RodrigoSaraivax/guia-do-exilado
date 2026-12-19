@@ -3,9 +3,11 @@
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { tr } = require('../app/lang.cjs');
+const { SITE, SITE_HOST_RE } = require('./trade-site.cjs');
 
-const SITE_HOSTS = [/(^|\.)pathofexile\.com$/i, /^challenges\.cloudflare\.com$/i];
-const CHECK_PATH = '/api/trade2/data/leagues';
+const SITE_HOSTS = [SITE_HOST_RE, /^challenges\.cloudflare\.com$/i];
+// Answers signed out, so the window sees data once the check passes.
+const CHECK_PATH = '/api/trade/data/static';
 const POLL_MS = 1000;
 const CHECK_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -19,7 +21,7 @@ function siteSession() {
   if (!configured) {
     configured = true;
     // Cloudflare marks its cookies as Partitioned and fetch has no partition key, so drop it (trade site only).
-    ses.webRequest.onHeadersReceived({ urls: ['https://*.pathofexile.com/*'] }, (details, next) => {
+    ses.webRequest.onHeadersReceived({ urls: ['https://pathofexile2.com/*', 'https://*.pathofexile2.com/*', 'https://*.pathofexile.com/*'] }, (details, next) => {
       const headers = details.responseHeaders || {};
       for (const name of Object.keys(headers)) {
         if (name.toLowerCase() !== 'set-cookie') continue;
@@ -79,7 +81,6 @@ function openCheck() {
   }
   const { BrowserWindow } = require('electron');
   const ses = siteSession();
-  const host = shared.config?.ui?.gameNames === 'pt' ? 'https://br.pathofexile.com' : 'https://www.pathofexile.com';
   const parent = shared.mainWin && !shared.mainWin.isDestroyed() ? shared.mainWin : undefined;
   const win = new BrowserWindow({
     width: 900,
@@ -121,7 +122,7 @@ function openCheck() {
       resolve(passed);
     });
   });
-  void win.loadURL(host + CHECK_PATH).catch(() => {});
+  void win.loadURL(SITE + CHECK_PATH).catch(() => {});
   dlog('trade: janela de verificação aberta');
   return checkDone;
 }

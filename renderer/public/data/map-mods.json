@@ -856,6 +856,247 @@
      "Unique Monsters have # additional Modifier"
     ]
    ]
+  },
+  {
+   "id": "301",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Abyssal Monsters grant # increased Experience"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Monstros abissais concedem experiência aumentada em #%"
+    ]
+   ]
+  },
+  {
+   "id": "302",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Area contains # additional Abysses"
+    ],
+    [
+     "Map contains # additional Abysses"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Mapa contém # Abismos adicionais"
+    ]
+   ]
+  },
+  {
+   "id": "303",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Abysses spawn # increased Monsters"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Abismos no mapa têm a geração de monstros aumentada em #%"
+    ]
+   ]
+  },
+  {
+   "id": "304",
+   "type": "abyss",
+   "patterns": [
+    [
+     "# additional Rare Monsters are spawned from Abysses",
+     "Area is overrun by the Abyssal",
+     "Area contains # additional Abysses"
+    ],
+    [
+     "# additional Rare Monsters are spawned from Abysses",
+     "Map is overrun by the Abyssal",
+     "Map contains # additional Abysses"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Mais # monstros raros adicionais são gerados dos Abismos no mapa",
+     "Mapa está infestado pelos abissais",
+     "Mapa contém # Abismos adicionais"
+    ]
+   ]
+  },
+  {
+   "id": "305",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Abysses lead to an Abyssal Boss"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Abismos levam a um Chefe Abissal"
+    ]
+   ]
+  },
+  {
+   "id": "306",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Area contains # additional Incubator Queens"
+    ],
+    [
+     "Map contains # additional Incubator Queens"
+    ]
+   ]
+  },
+  {
+   "id": "307",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Abyss Pits have # chance to spawn all Monsters as at least Magic",
+     "Abyss Cracks have # chance to spawn all Monsters as at least Magic"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Fossos Abissais têm #% de chance de gerar todos os monstros como mágicos ou mais fortes",
+     "Fissuras Abissais têm #% de chance de gerar todos os monstros como mágicos ou mais fortes"
+    ]
+   ]
+  },
+  {
+   "id": "308",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Abysses lead to an Abyssal Depths"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Abismos levam a uma Profundeza Abissal"
+    ]
+   ]
+  },
+  {
+   "id": "309",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Abyssal Monsters have increased Difficulty and Reward for each closed Pit"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Monstros abissais no mapa têm a dificuldade e a recompensa aumentadas para cada fosso fechado"
+    ]
+   ]
+  },
+  {
+   "id": "310",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Abyss Pits in Area always have Rewards"
+    ],
+    [
+     "Abyss Pits in Map always have Rewards"
+    ]
+   ]
+  },
+  {
+   "id": "311",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Natural Rare Monsters in Area have # extra Abyssal Modifiers"
+    ],
+    [
+     "Natural Rare Monsters in Map have # extra Abyssal Modifiers"
+    ]
+   ]
+  },
+  {
+   "id": "312",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence",
+     "Players steal the Eaten Souls of Slain Rare Monsters in Area"
+    ],
+    [
+     "Natural Rare Monsters in Map Eat the Souls of slain Monsters in their Presence",
+     "Players steal the Eaten Souls of Slain Rare Monsters in Map"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Monstros raros naturais na área devoram a alma dos monstros mortos na presença deles",
+     "Jogadores roubam as almas devoradas de monstros raros mortos na área"
+    ]
+   ]
+  },
+  {
+   "id": "313",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Players and their Minions deal no damage for # out of every # seconds"
+    ]
+   ]
+  },
+  {
+   "id": "314",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Players have # less Movement and Skill Speed for each time they've used a Skill Recently"
+    ]
+   ]
+  },
+  {
+   "id": "315",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Monsters inflict # Grasping Vines on Hit"
+    ]
+   ]
+  },
+  {
+   "id": "316",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Players are Marked for Death for # seconds after killing a Rare or Unique monster"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Jogadores recebem Sentença de Morte por # segundos",
+     "após matarem um monstro raro ou único"
+    ]
+   ]
+  },
+  {
+   "id": "317",
+   "type": "abyss",
+   "patterns": [
+    [
+     "Area has patches of Mana Siphoning Ground"
+    ],
+    [
+     "Map has patches of Mana Siphoning Ground"
+    ]
+   ],
+   "ptPatterns": [
+    [
+     "Área tem trechos de chão de sifão de mana"
+    ]
+   ]
   }
  ],
  "_sourcePt": "ptPatterns: texto em português dos modificadores, do site de trade br.pathofexile.com (mesmos ids do inglês)."

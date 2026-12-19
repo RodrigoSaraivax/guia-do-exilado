@@ -1,0 +1,132 @@
+// Shared look of the side column and bottom row cards.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.card {
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.ct {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--title);
+  font-family: var(--font-title);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  small {
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+}
+
+.sub-t {
+  margin: 14px 2px 6px;
+  color: var(--copper-2);
+  font-family: var(--font-title);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.045);
+    outline: none;
+  }
+  .nm {
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+}
+
+.ico {
+  width: 32px;
+  height: 32px;
+}
+
+.fac-tag {
+  margin-left: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.ok {
+  color: var(--ok);
+  font-size: var(--fs-xs);
+}
+
+.pill {
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  &.red {
+    background: rgba(236, 106, 90, 0.18);
+    color: #ff9a8c;
+  }
+  &.soft {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-2);
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 6px 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  &:hover,
+  &:focus-visible {
+    color: var(--text);
+  }
+}

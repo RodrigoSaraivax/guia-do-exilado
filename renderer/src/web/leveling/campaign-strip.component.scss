@@ -30,21 +30,67 @@
 }
 
 .seg .n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-title);
   font-size: var(--fs-md);
+  font-weight: 600;
   letter-spacing: 0.04em;
+  transition: color var(--dur);
+}
+
+.seg .seal {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--copper);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.seg.done .n {
+  color: var(--copper-2);
 }
 
 .seg .bar {
-  height: 7px;
+  height: 6px;
   border-radius: 999px;
   background: #2a2017;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
   overflow: hidden;
 }
 
+// Filled with a transform so the growth stays cheap; the current act gets a light running along it.
 .seg .bar span {
+  position: relative;
   display: block;
   height: 100%;
+  transform-origin: left;
   background: linear-gradient(90deg, #a97c45, #e0a85a);
+  transition: transform 1s var(--ease-out);
+}
+
+.seg.current .bar span {
+  box-shadow: 0 0 12px var(--ember);
+}
+
+.seg.current .bar span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 220, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: bar-flow 2.8s ease-in-out infinite;
+  animation-play-state: var(--loop-play, running);
+}
+
+@keyframes bar-flow {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 .seg:hover {
@@ -56,8 +102,15 @@
 }
 
 .seg.current .n {
-  color: #f0c58a;
-  font-weight: 600;
+  color: #fff3e2;
+  animation: act-glow 2.6s ease-in-out infinite;
+  animation-play-state: var(--loop-play, running);
+}
+
+@keyframes act-glow {
+  50% {
+    text-shadow: 0 0 14px var(--ember);
+  }
 }
 
 .clock {
@@ -73,8 +126,10 @@
 }
 
 .clock .total {
+  font-family: var(--font-title);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: 700;
   color: #f4ebde;
   line-height: 1.1;
 }

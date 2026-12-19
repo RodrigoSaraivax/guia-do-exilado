@@ -76,12 +76,12 @@ test('relíquia e charm começam pela base (como o EE2); a troca para categoria 
   assert.equal(buildSearchQuery(p, 'online').query.type, p.baseType);
 });
 
-test('mágico no preset da base: raridade "mágico" fica desligada e a busca não traz únicos', () => {
+test('mágico no preset da base: raridade "mágico" fica ligada (EE2) e a busca traz só mágicos', () => {
   const magic = byName('items/breach-ring.txt').replace('Rarity: Rare\nGolem Finger\nBreach Ring', 'Rarity: Magic\nHumming Breach Ring of the Titan').replace(/\{ Prefix Modifier "Gentian"[^\n]*\n[^\n]*\n/, '').replace(/\{ Suffix Modifier "of the Philosopher"[^\n]*\n[^\n]*\n?/, '');
   const p = buildPlan(parseItem(magic), EMPTY_DATA, 10, 'base');
   assert.equal(p.preset, 'base');
-  assert.deepEqual(p.filters.rarity, { enabled: false, value: 'magic' });
-  assert.deepEqual(buildSearchQuery(p, 'online').query.filters.type_filters.filters.rarity, { option: 'nonunique' });
+  assert.deepEqual(p.filters.rarity, { enabled: true, value: 'magic' });
+  assert.deepEqual(buildSearchQuery(p, 'online').query.filters.type_filters.filters.rarity, { option: 'magic' });
 });
 
 test('item corrompido duas vezes com "Corrompido = sim": busca os de duas vezes, nunca o contrário', () => {
@@ -267,13 +267,13 @@ test('câmbio: estoque mínimo só ligado e com pilha maior que 1', () => {
 });
 
 test('links do site: busca com id, busca sem id (falhou) e câmbio com a moeda escolhida', () => {
-  assert.equal(searchSiteUrl('Rise of the Abyssal', 'AbC123', {}), 'https://www.pathofexile.com/trade2/search/poe2/Rise%20of%20the%20Abyssal/AbC123');
+  assert.equal(searchSiteUrl('Rise of the Abyssal', 'AbC123', {}), 'https://pathofexile2.com/trade/search/poe2/Rise%20of%20the%20Abyssal/AbC123');
   const body = { query: { status: { option: 'online' }, type: 'Breach Ring' }, sort: { price: 'asc' } };
   const failed = new URL(searchSiteUrl('Standard', '', body));
-  assert.equal(failed.pathname, '/trade2/search/poe2/Standard');
+  assert.equal(failed.pathname, '/trade/search/poe2/Standard');
   assert.deepEqual(JSON.parse(failed.searchParams.get('q')), body);
   const x = new URL(exchangeSiteUrl('Standard', 'chaos', 'exalted', 'securable', 10));
-  assert.equal(x.pathname, '/trade2/exchange/poe2/Standard');
+  assert.equal(x.pathname, '/trade/exchange/poe2/Standard');
   assert.deepEqual(JSON.parse(x.searchParams.get('q')), { exchange: { status: { option: 'online' }, have: ['exalted'], want: ['chaos'], minimum: 10 } });
   assert.equal(JSON.parse(new URL(exchangeSiteUrl('Standard', 'chaos', 'divine', 'any')).searchParams.get('q')).exchange.minimum, undefined);
 });
@@ -321,15 +321,13 @@ if (!trade) {
     assert.deepEqual(q.query.filters.type_filters.filters.category, { option: 'weapon.bow' });
   });
 
-  test('crítico de arma: "increased Critical Hit Chance" busca o global OU o local (mesmo texto no site); simples usa o local', () => {
+  test('crítico de arma: "increased Critical Hit Chance" busca só o local da arma (EE2 escolhe pela classe)', () => {
     const plan = buildPlan(parseItem(byName('items/snare-trap-cannot-use.txt')), data, 10);
     const crit = plan.stats.find((s) => s.key === '#% increased critical hit chance');
-    assert.deepEqual([crit.tradeId, crit.localId], ['explicit.stat_587431675', 'explicit.stat_2375316951']);
+    assert.equal(crit.tradeId, 'explicit.stat_2375316951');
     const on = { ...plan, stats: plan.stats.map((s) => ({ ...s, enabled: s === crit })) };
-    const groups = buildSearchQuery(on, 'securable').query.stats;
-    assert.deepEqual(groups.find((g) => g.type === 'count')?.filters.map((f) => f.id), ['explicit.stat_587431675', 'explicit.stat_2375316951']);
-    const simple = buildSearchQuery(on, 'securable', 'divine', true).query.stats[0].filters.filter((f) => !f.disabled);
-    assert.deepEqual(simple.map((f) => f.id), ['explicit.stat_2375316951']);
+    const ids = buildSearchQuery(on, 'securable').query.stats.flatMap((g) => g.filters.filter((f) => !f.disabled).map((f) => f.id));
+    assert.deepEqual(ids, ['explicit.stat_2375316951']);
   });
 
   test('Headhunter: nome + tipo, raridade única, mods desligados (mais de 3, EE2)', () => {

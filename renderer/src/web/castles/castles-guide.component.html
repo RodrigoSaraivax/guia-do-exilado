@@ -1,0 +1,94 @@
+<ng-template #icon let-kind let-size="size">
+  <svg viewBox="0 0 40 40" [attr.width]="size" [attr.height]="size" aria-hidden="true">
+    @for (s of shapes(kind); track $index) {
+      <svg:path [attr.d]="s.d" [attr.fill]="s.fill ?? 'none'" [attr.stroke]="s.stroke ?? null" [attr.stroke-width]="s.sw ?? null" stroke-linecap="round" stroke-linejoin="round" />
+    }
+  </svg>
+</ng-template>
+
+<ng-template #parts let-line>@for (p of line; track $index) {@if (p.bold) {<b>{{ p.key | t }}</b>} @else {<ng-container>{{ p.key | t }}</ng-container>}}</ng-template>
+
+<section class="guide" aria-labelledby="cg-title">
+  <header class="hd">
+    <span class="hd-keep"><ng-container *ngTemplateOutlet="icon; context: { $implicit: 'keep', size: 46 }" /></span>
+    <div>
+      <h2 id="cg-title">{{ 'castles.g.title' | t }}</h2>
+      <p>{{ 'castles.g.lead' | t }}</p>
+    </div>
+  </header>
+
+  <ol class="road" [attr.aria-label]="'castles.g.road' | t">
+    <svg class="path" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M60 64 C200 20, 300 110, 430 62 S 700 20, 940 64" fill="none" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+    </svg>
+    @for (m of road; track m.id) {
+      <li class="ms" [class.now]="m.now" [attr.aria-current]="m.now ? 'step' : null">
+        <div class="pin"><ng-container *ngTemplateOutlet="icon; context: { $implicit: m.icon, size: 44 }" /></div>
+        <div class="n">{{ 'castles.g.' + m.id + '.k' | t }}</div>
+        <b>{{ 'castles.g.' + m.id + '.b' | t }}</b>
+        <span>{{ 'castles.g.' + m.id + '.t' | t }}</span>
+        @if (m.quests) {
+          <em>{{ 'castles.g.' + m.id + '.q' | t }}</em>
+        }
+      </li>
+    }
+  </ol>
+
+  <div class="boards">
+    @for (bd of boards; track bd.id) {
+      <article class="board">
+        <header class="bh">
+          <span class="ic"><ng-container *ngTemplateOutlet="icon; context: { $implicit: bd.icon, size: 28 }" /></span>
+          <div>
+            <h3>{{ 'castles.g.' + bd.id + '.h' | t }}</h3>
+            <small>{{ 'castles.g.' + bd.id + '.d' | t }}</small>
+          </div>
+        </header>
+        @if (bd.numbered) {
+          <ol>
+            @for (l of bd.lines; track $index) {
+              <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: l }" /></li>
+            }
+          </ol>
+        } @else {
+          <ul>
+            @for (l of bd.lines; track $index) {
+              <li><ng-container *ngTemplateOutlet="parts; context: { $implicit: l }" /></li>
+            }
+          </ul>
+        }
+      </article>
+    }
+  </div>
+
+  <div class="vs">
+    <div class="side yes">
+      <h3>{{ 'castles.g.vs.yes' | t }}</h3>
+      <ul>
+        @for (k of yes; track k) {
+          <li>{{ k | t }}</li>
+        }
+      </ul>
+    </div>
+    <div class="mid" aria-hidden="true">{{ 'castles.g.vs.or' | t }}</div>
+    <div class="side no">
+      <h3>{{ 'castles.g.vs.no' | t }}</h3>
+      <ul>
+        @for (k of no; track k) {
+          <li>{{ k | t }}</li>
+        }
+      </ul>
+    </div>
+  </div>
+
+  <ul class="notes" [attr.aria-label]="'castles.g.tips' | t">
+    @for (tip of tips; track tip.b) {
+      <li class="note">
+        <b>{{ tip.b | t }}</b>
+        <span>{{ tip.t | t }}</span>
+      </li>
+    }
+  </ul>
+
+  <p class="foot">{{ 'castles.g.foot' | t }}</p>
+</section>

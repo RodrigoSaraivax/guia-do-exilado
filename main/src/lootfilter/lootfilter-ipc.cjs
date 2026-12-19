@@ -16,6 +16,10 @@ const { applyIntents, validateIntent, cleanTarget } = require('./filter-intents.
 const { mergeIntents, withoutLook } = require('./filter-changes.cjs');
 const { buildView } = require('./filter-view.cjs');
 const sounds = require('./alert-sounds.cjs');
+const { JsonStore } = require('../host-files/store.cjs');
+const tradeAuth = require('../trade/trade-auth.cjs');
+const authorFilters = require('./author-filters.cjs');
+const authorWindow = require('./author-window.cjs');
 
 const FOCUS_WAIT_MS = 1500;
 const FOCUS_POLL_MS = 50;
@@ -30,10 +34,16 @@ let lastSendAt = 0;
 let lastCheckAt = 0;
 let lastUpdateSent = null;
 
+let lastGameDirLog = undefined;
+
 function gameDir() {
   const saved = lfStore.getData().gameDir;
-  if (saved && fs.existsSync(saved)) return saved;
-  return paths.findGameDir(paths.gameDirCandidates(app.getPath('documents')));
+  const dir = saved && fs.existsSync(saved) ? saved : paths.findGameDir(paths.gameDirCandidates(app.getPath('documents')));
+  if (dir !== lastGameDirLog) {
+    lastGameDirLog = dir;
+    dlog('filtro: pasta do jogo', { encontrada: !!dir, pasta: dir || '' });
+  }
+  return dir;
 }
 
 // By file first (`#name:` changed on the site), else by name (downloaded again under another file).
@@ -219,8 +229,85 @@ function checkForUpdate(force = false) {
   overlays.send(shared.mainWin, 'lootfilter:update', { updateAvailable });
 }
 
+// The author's filters: read from his profile page now and then; the last list is kept for the next start.
+const AUTHOR_FRESH_MS = 30 * 60 * 1000;
+const AUTHOR_RETRY_MS = 2 * 60 * 1000;
+const AUTHOR_MODES = new Set(['cache', 'auto', 'force']);
+let authorStore = null;
+let authorSaved = { filters: [], fetchedAt: null };
+let authorProblem = null;
+let authorTriedAt = 0;
+let authorReading = null;
+
+function authorState(loggedIn) {
+  const dir = gameDir();
+  const online = dir ? paths.listOnlineFilters(dir) : [];
+  return {
+    filters: authorFilters.withFollowing(authorSaved.filters, online),
+    fetchedAt: authorSaved.fetchedAt,
+    // A sign-in made elsewhere (Settings, price check) clears the old "sign in" problem at once.
+    problem: loggedIn && authorProblem === 'login' ? null : authorProblem,
+    loggedIn: !!loggedIn,
+    profileUrl: authorFilters.PROFILE_URL,
+  };
+}
+
+function keepAuthorList(html) {
+  const parsed = authorFilters.parseProfile(html);
+  if (parsed.error) {
+    authorProblem = parsed.error;
+    dlog('filtros do autor: página não lida', { problem: parsed.error });
+    return;
+  }
+  // A list that suddenly comes empty is more likely a new page layout than the author deleting everything.
+  if (!parsed.filters.length && authorSaved.filters.length) {
+    authorProblem = 'shape';
+    dlog('filtros do autor: página sem cartões');
+    return;
+  }
+  authorSaved = { filters: parsed.filters, fetchedAt: Date.now() };
+  authorProblem = null;
+  authorStore?.write(authorSaved);
+}
+
+async function readAuthorList() {
+  authorTriedAt = Date.now();
+  const got = await authorWindow.fetchProfile();
+  if (got.error) authorProblem = got.error;
+  else keepAuthorList(got.html);
+}
+
+async function authorList(mode) {
+  if (!AUTHOR_MODES.has(mode)) return { error: 'invalid' };
+  const login = await tradeAuth.status().catch(() => ({ loggedIn: false }));
+  const stale = !authorSaved.fetchedAt || Date.now() - authorSaved.fetchedAt > AUTHOR_FRESH_MS;
+  // The site only shows the list to signed-in players: without the login, only a click on Refresh tries.
+  if (mode === 'force' || (mode === 'auto' && login.loggedIn && stale && Date.now() - authorTriedAt > AUTHOR_RETRY_MS)) {
+    authorReading ||= readAuthorList().finally(() => (authorReading = null));
+    await authorReading;
+  }
+  return authorState(login.loggedIn);
+}
+
+async function authorCheck() {
+  const got = await authorWindow.checkProfile();
+  if (!got.error) keepAuthorList(got.html);
+  return authorList('cache');
+}
+
+// Only a filter from the read list opens: the address is built here, never taken from the page.
+async function authorOpen(id) {
+  const filter = authorSaved.filters.find((f) => f.id === id);
+  const url = filter ? authorFilters.filterUrl(filter.id) : '';
+  if (!url) return { error: 'invalid' };
+  await authorWindow.openFilter(url);
+  return authorList('cache');
+}
+
 function registerLootfilterIpc() {
   lfStore.initStore(app.getPath('userData'), (p) => dlog('lootfilter: problema no arquivo', { kind: p.kind, code: /^[A-Z_]+$/.test(p.error || '') ? p.error : 'error' }));
+  authorStore = new JsonStore(app.getPath('userData'), 'author-filters', (p) => dlog('filtros do autor: problema no arquivo', { kind: p.kind }));
+  authorSaved = authorFilters.cleanSaved(authorStore.read());
   shared.onGameFocused.push(() => checkForUpdate());
   const call = (fn) => async (_e, ...args) => {
     try {
@@ -288,6 +375,9 @@ function registerLootfilterIpc() {
   );
   ipcMain.handle('lootfilter:apply', call(applyToGame));
   ipcMain.handle('lootfilter:fetch-update', call(fetchUpdate));
+  ipcMain.handle('lootfilter:author-list', call(authorList));
+  ipcMain.handle('lootfilter:author-check', call(authorCheck));
+  ipcMain.handle('lootfilter:author-open', call(authorOpen));
 }
 
 Object.assign(exports, { registerLootfilterIpc });

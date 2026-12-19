@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { TrimmedIconDirective } from './trimmed-icon.directive';
-import { CraftDataService } from './craft-data.service';
 import { CURRENCIES, FLUXES, OMENS, essenceType, maxSockets } from './craft-engine';
 import type { Material, Omen } from './craft-types';
 import { CraftState, Group } from './craft.state';
@@ -18,25 +17,7 @@ type MatTab = 'currencies' | 'essences' | 'desecrate' | 'alloys' | 'fluxes' | 's
   styleUrls: ['./shared.scss', './craft-materials.component.scss'],
 })
 export class CraftMaterialsComponent {
-  protected readonly cd = inject(CraftDataService);
   protected readonly state = inject(CraftState);
-
-  protected toggleSection(id: string): void {
-    this.state.collapsed.update((s) => {
-      const n = new Set(s);
-      if (!n.delete(id)) n.add(id);
-      return n;
-    });
-    try {
-      localStorage.setItem('gde.craft.collapsed', JSON.stringify([...this.state.collapsed()]));
-    } catch {
-      /* no storage: only holds for this session */
-    }
-  }
-
-  protected isCollapsed(id: string): boolean {
-    return !this.state.matQuery().trim() && this.state.collapsed().has(id);
-  }
 
   private groupsOf(tab: MatTab): Group[] {
     switch (tab) {
@@ -70,29 +51,49 @@ export class CraftMaterialsComponent {
     return t;
   });
 
+  // A search looks in every tab; otherwise only the chosen one ('all' shows them all).
   protected readonly sections = computed(() => {
     const q = this.state.matQuery().trim().toLowerCase();
+    const tab = this.state.matTab();
+    const usable = this.state.onlyUsable();
+    const blocked = this.state.blocked();
     const hit = (n: string): boolean => !q || n.toLowerCase().includes(q) || this.state.shown(n).toLowerCase().includes(q);
     const out: { id: MatTab; label: string; icon: string[]; groups: Group[]; omens: Omen[] }[] = [];
     for (const t of this.tabs()) {
+      if (!q && tab !== 'all' && t.id !== tab) continue;
       if (t.id === 'omens') {
         const omens = this.omenList().filter((o) => hit(o.name));
         if (omens.length) out.push({ ...t, groups: [], omens });
         continue;
       }
-      const groups = this.groupsOf(t.id).filter((g) => g.list.some((m) => hit(m.name)));
+      const groups = this.groupsOf(t.id)
+        .map((g) => (usable ? { ...g, list: g.list.filter((m) => !blocked.has(m.id)) } : g))
+        .filter((g) => g.list.length && g.list.some((m) => hit(m.name)));
       if (groups.length) out.push({ ...t, groups, omens: [] });
     }
     return out;
   });
 
-  protected readonly omenList = computed(() => OMENS);
+  protected readonly counts = computed(() => {
+    const blocked = this.state.blocked();
+    const all = this.state.allMats();
+    return { ok: all.filter((m) => !blocked.has(m.id)).length, total: all.length };
+  });
 
-  protected groupIcon(g: Group): string {
-    this.cd.info();
-    const order = [...g.list].sort((a, b) => (a.tier === 'normal' ? -1 : 0) - (b.tier === 'normal' ? -1 : 0));
-    return this.cd.iconAny(order.map((m) => m.name));
+  protected pickTab(id: string): void {
+    this.state.matTab.set(id);
+    this.state.savePref('gde.craft.tab', id);
   }
+
+  protected setUsable(on: boolean): void {
+    this.state.onlyUsable.set(on);
+    this.state.savePref('gde.craft.usable', on ? '1' : '');
+  }
+
+  // The card follows the mouse, then falls back to the material in hand.
+  protected readonly focus = computed(() => this.state.hover() ?? this.state.sel());
+
+  protected readonly omenList = computed(() => OMENS);
 
   protected choose(m: Material, ev?: MouseEvent): void {
     if (ev) {
@@ -100,11 +101,6 @@ export class CraftMaterialsComponent {
       this.state.my = ev.clientY;
     }
     this.state.sel.set(this.state.sel()?.id === m.id ? null : m);
-  }
-
-  protected chooseGroup(g: Group, ev: MouseEvent): void {
-    const keep = this.state.sel() && g.list.some((m) => m.id === this.state.sel()!.id);
-    this.choose(keep ? this.state.sel()! : (g.list.find((m) => m.tier === 'normal') ?? g.list[0]), ev);
   }
 
   // Omens for other currencies and the opposite side (Sinistral x Dextral) are removed.
@@ -130,12 +126,4 @@ export class CraftMaterialsComponent {
     return this.state.tierLabel(m).charAt(0).toUpperCase();
   }
 
-  protected groupSelected(g: Group): boolean {
-    const s = this.state.sel();
-    return !!s && g.list.some((m) => m.id === s.id);
-  }
-
-  protected groupBlocked(g: Group): boolean {
-    return g.list.every((m) => this.state.blocked().has(m.id));
-  }
 }

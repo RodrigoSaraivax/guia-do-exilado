@@ -364,6 +364,95 @@
     "Rakiata's Lesson: 15% of Armour also applies to Elemental Damage, Gain Deflection Rating equal to 12% of Evasion Rating e 12% faster start of Energy Shield Recharge"
    ],
    "warn": "A escolha da Lesson é definitiva."
+  },
+  {
+   "act": 5,
+   "cat": "vitals",
+   "title": "+5% increased maximum Life",
+   "where": "The Cisterns",
+   "area": "g5_3_1",
+   "how": "Destrua os Roach Nests na roda d'água na quest Restoring the Supply. Fale com Elwynian em The Hideaway e use a Mysterious Vial.",
+   "items": [
+    {
+     "item": "Mysterious Vial",
+     "verb": "use"
+    }
+   ]
+  },
+  {
+   "act": 5,
+   "cat": "passive",
+   "title": "+2 pontos passivos",
+   "where": "The Grand Arena",
+   "area": "g5_6",
+   "how": "Entre na área opcional saindo de Plaza of Patrons, derrote Thrax, Cyclops of Trarthus, entregue a quest Dear Veronica na cidade e use o Book of Specialisation.",
+   "items": [
+    {
+     "item": "Book of Specialisation",
+     "verb": "use"
+    }
+   ],
+   "value": 2
+  },
+  {
+   "act": 5,
+   "cat": "spirit",
+   "title": "+40 Spirit",
+   "where": "Blighted Crypt",
+   "area": "g5_8_2",
+   "how": "Entre na área opcional saindo de The Hallowed Tombs, destrua o Heart of the Blight na quest The Blighted e use o Gemcrust Skull.",
+   "items": [
+    {
+     "item": "Gemcrust Skull",
+     "verb": "use"
+    }
+   ],
+   "value": 40
+  },
+  {
+   "act": 5,
+   "cat": "passive",
+   "title": "+2 pontos passivos",
+   "where": "Den of Pleasure",
+   "area": "g5_4",
+   "how": "Entre na área opcional saindo de Fallen Estates, derrote Armando, the Showman na quest Pleasure and Pain e use o Book of Specialisation.",
+   "items": [
+    {
+     "item": "Book of Specialisation",
+     "verb": "use"
+    }
+   ],
+   "value": 2
+  },
+  {
+   "act": 6,
+   "cat": "passive",
+   "title": "+2 pontos passivos",
+   "where": "Oriana's Dream",
+   "area": "g6_5",
+   "how": "Depois dos três sonhos, derrote Oriana, the Fractured, espere o Book of Specialisation cair e use-o antes de sair.",
+   "items": [
+    {
+     "item": "Book of Specialisation",
+     "verb": "use"
+    }
+   ],
+   "value": 2
+  },
+  {
+   "act": 6,
+   "cat": "passive",
+   "title": "+2 pontos passivos",
+   "where": "Nexus of Nightmare",
+   "area": "g6_6_2",
+   "how": "Derrote The Beast, fale com Doryani e use o Book of Specialisation.",
+   "items": [
+    {
+     "item": "Book of Specialisation",
+     "verb": "use"
+    }
+   ],
+   "value": 2
   }
  ]
 }

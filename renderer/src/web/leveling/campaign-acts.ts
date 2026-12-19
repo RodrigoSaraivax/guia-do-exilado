@@ -1,4 +1,4 @@
-// Acts 5 and 6 wait for guide data: an act with no steps is not shown.
+// An act with no steps in the guide is not shown.
 export const CAMPAIGN_ACTS = 6;
 
 // Endgame town's act number in the area data.

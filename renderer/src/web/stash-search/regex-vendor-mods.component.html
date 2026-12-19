@@ -1,10 +1,6 @@
 <section class="col mods">
   <div class="col-head">
     <h2>{{ 'regex.sec.mods' | t }}</h2>
-    <div class="seg pill">
-      <button [class.on]="state.modMode() === 'any'" (click)="state.modMode.set('any')">{{ 'regex.vendor.any' | t }}</button>
-      <button [class.on]="state.modMode() === 'all'" (click)="state.modMode.set('all')">{{ 'regex.vendor.all' | t }}</button>
-    </div>
   </div>
   <input class="pill-search" type="search" [placeholder]="'regex.search.mods' | t" [ngModel]="state.modQuery()" (ngModelChange)="state.modQuery.set($event)" />
   @for (g of modsFiltered(); track g.id) {

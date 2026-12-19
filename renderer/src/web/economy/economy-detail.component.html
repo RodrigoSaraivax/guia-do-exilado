@@ -5,7 +5,7 @@
     }
     <div class="d-title">
       <h3>{{ state.nm(d.name) }}</h3>
-      <span>{{ state.kindLabel(d.kind) }} · {{ state.league() }}</span>
+      <span>@if (d.base) { {{ state.nm(d.base) }} · }{{ state.kindLabel(d.kind) }} · {{ state.league() }}</span>
     </div>
     <button class="star-btn big-star" [class.on]="state.isFav(d)" (click)="state.toggleFav(d)">{{ state.isFav(d) ? '★' : '☆' }}</button>
     <button class="x" (click)="state.selected.set(null)" [title]="'eco.close' | t">×</button>
@@ -14,6 +14,12 @@
     <div><b>{{ state.fmt(d.div) }}</b><span>{{ state.nm('Divine Orb') }}</span></div>
     <div><b>{{ d.ex === null ? '—' : state.fmt(d.ex) }}</b><span>{{ state.nm('Exalted Orb') }}</span></div>
   </div>
+  @if (d.listings !== undefined && d.listings !== null) {
+    <div class="var-line">
+      <span>{{ 'eco.listings' | t }}</span>
+      <b>{{ d.listings }}</b>
+    </div>
+  }
   @if (chart(); as c) {
     <div class="var-line">
       <span>{{ 'eco.variation' | t }}</span>

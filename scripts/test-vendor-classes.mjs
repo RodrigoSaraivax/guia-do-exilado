@@ -32,15 +32,15 @@ assert.ok(!hits(ANY_SHIELD.pattern, line('Crossbows')) && !hits(ANY_SHIELD.patte
 assert.deepEqual(recoverVendorSel('"s: cr"')?.classes, ['crossbows'], 'busca antiga de Bestas');
 assert.deepEqual(recoverVendorSel('"s: ta"')?.classes, ['talismans'], 'busca antiga de Talismãs');
 
-for (const cls of ['Tower Shields', 'Crest Shields', 'Targes']) {
-  assert.equal(CLASS_TO_CATEGORY[canonicalClass(cls)], 'armour.shield', `${cls}: categoria do trade`);
+for (const [cls, category] of [['Tower Shields', 'armour.towershield'], ['Crest Shields', 'armour.crestshield'], ['Targes', 'armour.targe']]) {
+  assert.equal(CLASS_TO_CATEGORY[canonicalClass(cls)], category, `${cls}: categoria do trade`);
   assert.equal(augCategoryOf(cls), 'Shield', `${cls}: categoria de runa`);
   assert.equal(baseRuneSockets(cls), 1, `${cls}: soquetes normais`);
 }
 const shield = (itemClass, labels) => ({ itemClass, base: '', name: '', properties: labels.map((label) => ({ label })) });
-assert.equal(modifiersPage(shield('Targes', ['Armour', 'Evasion Rating'])), 'Shields_str_dex');
-assert.equal(modifiersPage(shield('Crest Shields', ['Armour', 'Energy Shield'])), 'Shields_str_int');
-assert.equal(modifiersPage(shield('Tower Shields', ['Armour'])), 'Shields_str');
+assert.equal(modifiersPage(shield('Targes', ['Armour', 'Evasion Rating'])), 'Targes_str_dex');
+assert.equal(modifiersPage(shield('Crest Shields', ['Armour', 'Energy Shield'])), 'Crest_Shields_str_int');
+assert.equal(modifiersPage(shield('Tower Shields', ['Armour'])), 'Tower_Shields_str');
 assert.equal(modifiersPage(shield('Shields', ['Armour'])), 'Shields_str');
 
 console.log('ok (classes do Vendedor e escudos da 1.0)');

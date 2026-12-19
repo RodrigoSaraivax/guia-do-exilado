@@ -1,32 +1,29 @@
 <div class="live">
-  <header class="top">
-    <div class="ttl">
-      <app-icon name="bell" [size]="20" />
-      <h2>{{ 'live.title' | t }}</h2>
-      <span class="help" [title]="('live.hint' | t) + '\n\n' + ('live.rules' | t: { key: key() })" tabindex="0" [attr.aria-label]="'live.hint' | t">
-        <app-icon name="help" [size]="15" />
-      </span>
-    </div>
-    <div class="acct">
-      @if (authBusy()) {
-        <span class="muted">{{ 'set.price.login.waiting' | t }}</span>
-      } @else if (auth()?.loggedIn) {
-        <span class="good">
-          <app-icon name="check" [size]="14" />
-          {{ auth()?.account ? ('set.price.login.onAs' | t: { name: auth()!.account }) : ('set.price.login.on' | t) }}
-        </span>
-        <button class="btn small ghost" (click)="logout()">{{ 'set.price.login.logout' | t }}</button>
-      } @else {
-        <span class="muted">{{ 'live.account' | t }}</span>
-        <button class="btn small primary" (click)="login()">{{ 'set.price.login.login' | t }}</button>
-      }
-    </div>
-  </header>
-
   <section class="card add">
     <div class="sec-head">
-      <h3><app-icon name="search" [size]="15" /> {{ 'live.addTitle' | t }}</h3>
-      <span class="chip">{{ 'live.count' | t: { n: st().searches.length, max: st().max } }}</span>
+      <div class="ttl">
+        <h3><app-icon name="search" [size]="15" /> {{ 'live.addTitle' | t }}</h3>
+        <span class="help" [title]="('live.hint' | t) + '\n\n' + ('live.rules' | t: { key: key() })" tabindex="0" [attr.aria-label]="'live.hint' | t">
+          <app-icon name="help" [size]="15" />
+        </span>
+      </div>
+      <div class="head-r">
+        <div class="acct">
+          @if (authBusy()) {
+            <span class="muted">{{ 'set.price.login.waiting' | t }}</span>
+          } @else if (auth()?.loggedIn) {
+            <span class="good">
+              <app-icon name="check" [size]="14" />
+              {{ auth()?.account ? ('set.price.login.onAs' | t: { name: auth()!.account }) : ('set.price.login.on' | t) }}
+            </span>
+            <button class="btn small ghost" (click)="logout()">{{ 'set.price.login.logout' | t }}</button>
+          } @else {
+            <span class="muted">{{ 'live.account' | t }}</span>
+            <button class="btn small primary" (click)="login()">{{ 'set.price.login.login' | t }}</button>
+          }
+        </div>
+        <span class="chip">{{ 'live.count' | t: { n: activeN(), max: st().max } }}</span>
+      </div>
     </div>
     <div class="form">
       <input class="link" type="text" [placeholder]="'live.linkPh' | t" [ngModel]="url()" (ngModelChange)="url.set($event)" (keydown.enter)="add()" />
@@ -51,13 +48,24 @@
         @if (activeN()) {
           <span class="on-n"><i></i> {{ 'live.activeN' | t: { n: activeN() } }}</span>
         }
+        @if (offN()) {
+          <button class="btn small ghost start-all" [disabled]="!!busy() || activeN() >= st().max" (click)="startAll()" [title]="'live.turnOnAllHint' | t: { max: st().max }">
+            <app-icon name="play" [size]="13" /> {{ 'live.turnOnAll' | t }}
+          </button>
+        }
       </div>
+      @if (note()?.key === 'all') {
+        <p class="bad small">{{ note()!.text }}</p>
+      }
+      @if (st().saveFailed) {
+        <p class="bad small">{{ 'live.saveFailed' | t }}</p>
+      }
       @for (s of st().searches; track s.id) {
         <article class="srch" [attr.data-status]="s.status" [class.ending]="ending(s)">
           <div class="s-top">
             <span class="dot"></span>
             <b class="s-name">{{ s.name || s.league }}</b>
-            <span class="s-state">{{ (s.status === 'paused' ? 'live.status.paused' : 'live.status.' + s.status) | t }}</span>
+            <span class="s-state">{{ (s.status !== 'paused' ? 'live.status.' + s.status : s.reason === 'saved' ? 'live.status.off' : 'live.status.paused') | t }}</span>
           </div>
           <div class="s-meta">
             <span>
@@ -87,9 +95,15 @@
               <span class="max muted">{{ 'live.noMax' | t }}</span>
             }
             <span class="grow"></span>
-            <button class="btn small" [class.primary]="s.status === 'paused' || ending(s)" [disabled]="busy() === s.id" (click)="renew(s)" [title]="'live.renewHint' | t">
-              <app-icon name="reset" [size]="14" /> {{ 'live.renew' | t }}
-            </button>
+            @if (s.status === 'paused') {
+              <button class="btn small primary" [disabled]="!!busy()" (click)="start(s)" [title]="'live.turnOnHint' | t">
+                <app-icon name="play" [size]="14" /> {{ 'live.turnOn' | t }}
+              </button>
+            } @else {
+              <button class="btn small" [class.primary]="ending(s)" [disabled]="busy() === s.id" (click)="renew(s)" [title]="'live.renewHint' | t">
+                <app-icon name="reset" [size]="14" /> {{ 'live.renew' | t }}
+              </button>
+            }
             <button class="ic" (click)="openSite(s.url)" [title]="'live.site' | t" [attr.aria-label]="'live.site' | t">
               <app-icon name="external" [size]="16" />
             </button>
@@ -126,7 +140,7 @@
       }
       @for (f of shown(); track f.key) {
         <article class="find">
-          <div class="f-top">
+          <div class="f-top" (mouseenter)="showTip(f, $event)" (mouseleave)="hideTip()">
             <span class="thumb" [attr.data-rarity]="f.rarity">
               @if (f.icon) {
                 <img [src]="f.icon" alt="" />
@@ -203,3 +217,9 @@
     </div>
   </section>
 </div>
+
+@if (tipItem(); as ti) {
+  <div #tipEl class="tip-pop" role="tooltip" popover="manual" [style.left.px]="tip()?.left" [style.top.px]="tip()?.top">
+    <app-item-box [tip]="ti" />
+  </div>
+}

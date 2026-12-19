@@ -225,6 +225,8 @@ for (const [label, stored] of [
   const { cfg } = await load({ version: 12, ui: { lang: 'pt-BR' }, hotkeys: { stashPrices: 'Alt+S', next: 'F7' }, regex: { seeded: true, saved: [] } });
   ok(cfg.hotkeys.stashPrices !== 'Alt+S', `v13: Alt+S sai do baú mesmo com F7 ocupado (ficou ${cfg.hotkeys.stashPrices})`);
   same(globalDupes(cfg.hotkeys), [], 'v12→18 com F7 ocupado: sem atalho repetido');
+  // Stash prices on F8 and runes on their F9 default: live search still gets a key.
+  same([cfg.hotkeys.stashPrices, cfg.hotkeys.runeshape, cfg.hotkeys.liveSearch], ['F8', 'F9', 'F10'], 'v17: busca ao vivo vai para F10 com F8 e F9 ocupados');
 }
 {
   const { cfg } = await load({ version: 16, ui: { lang: 'en' }, hotkeys: { liveSearch: 'Alt+W' }, regex: { seeded: true, saved: [] } });
@@ -243,6 +245,27 @@ for (const [label, stored] of [
   ok(cfg.hud.scale >= 0.6 && cfg.hud.scale <= 2, `v16: escala absurda volta para a faixa (${cfg.hud.scale})`);
   const { cfg: c2 } = await load({ version: 15, ui: { lang: 'en' }, hud: { scale: 'grande' }, regex: { seeded: true, saved: [] } });
   same(c2.hud.scale, 1, 'v16: escala que não é número vira 100%');
+}
+
+// v22: "show optionals" became the guide style.
+for (const [label, guide, want] of [
+  ['opcionais desligados', { showOptionals: false, autoAdvance: false }, 'rush'],
+  ['opcionais ligados', { showOptionals: true, autoAdvance: true }, 'complete'],
+  ['sem a opção', { autoAdvance: true }, 'complete'],
+  ['valor estranho', { showOptionals: 'não' }, 'complete'],
+]) {
+  const { cfg, error } = await load({ version: 21, ui: { lang: 'pt-BR' }, guide, regex: { seeded: true, saved: [] } });
+  ok(!error, `v22 ${label}: não quebra`);
+  same(cfg.guide.style, want, `v22 ${label}: estilo ${want}`);
+  ok(!('showOptionals' in cfg.guide), `v22 ${label}: showOptionals sai da config`);
+  same(cfg.guide.autoAdvance, guide.autoAdvance ?? true, `v22 ${label}: avançar sozinho mantido`);
+}
+{
+  const { cfg } = await load({ version: 1, guide: { showOptionals: false } });
+  same(cfg.guide.style, 'rush', 'v1 → v22: opcionais desligados viram Rush');
+  same(DEFAULTS.guide.style, 'complete', 'defaults: estilo do guia Completo');
+  const again = await load({ ...cfg, guide: { ...cfg.guide, showOptionals: true } });
+  same(again.cfg.guide.style, 'rush', 'v22: config já migrada não é migrada de novo');
 }
 
 // Missing sections / missing hotkeys.

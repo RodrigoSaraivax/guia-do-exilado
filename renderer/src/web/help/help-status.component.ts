@@ -76,6 +76,7 @@ interface StatusItem {
         background: rgba(224, 52, 40, 0.22);
         color: #ff8a7c;
         animation: alarm 1.2s ease-in-out infinite;
+        animation-play-state: var(--loop-play, running);
       }
     }
     .mark {
@@ -116,7 +117,7 @@ interface StatusItem {
       min-width: 260px;
       padding: 12px 14px;
       border: 1px solid var(--line-2);
-      border-radius: var(--radius);
+      border-radius: 14px;
       background: var(--panel-2);
       box-shadow: var(--shadow);
     }

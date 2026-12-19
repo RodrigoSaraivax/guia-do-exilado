@@ -38,6 +38,9 @@
   // The screen height from the main process: the window only grows to fit its content, so 100vh alone never limits it.
   max-height: calc(var(--card-max-h, 100vh) - 30px);
   overflow-y: auto;
+  // Like other trade overlays: the item filters stay whole and only the listings table scrolls (.tbl in table.scss).
+  display: flex;
+  flex-direction: column;
   padding: 6px 9px 7px;
 }
 

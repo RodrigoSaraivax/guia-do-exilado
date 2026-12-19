@@ -1,5 +1,4 @@
 <section class="panel item-col">
-  <h3>{{ 'craft.item' | t }}</h3>
   <app-craft-card />
 
   <div class="strip" [class.err]="state.toast()?.kind === 'err'" [class.ok]="state.toast()?.kind === 'ok'">
@@ -23,14 +22,13 @@
     <small>{{ 'craft.repeatHint' | t }}</small>
   </label>
   <div class="acts">
-    <button class="btn ghost" [disabled]="!state.history().length" (click)="state.undo()" [title]="'craft.undo' | t"><app-icon name="reset" [size]="16" /> {{ 'craft.undoBtn' | t }}</button>
-    <button class="btn ghost" (click)="copyItem()"><app-icon name="copy" [size]="16" /> {{ 'craft.copyBtn' | t }}</button>
-    <button class="btn ghost" (click)="state.resetItem()"><app-icon name="reset" [size]="16" /> {{ 'craft.reset' | t }}</button>
+    <button class="btn" [disabled]="!state.history().length" (click)="state.undo()" [title]="'craft.undo' | t"><app-icon name="reset" [size]="16" /> {{ 'craft.undoBtn' | t }}</button>
+    <button class="btn" (click)="copyItem()"><app-icon name="copy" [size]="16" /> {{ 'craft.copyBtn' | t }}</button>
+    <button class="btn" (click)="state.resetItem()"><app-icon name="reset" [size]="16" /> {{ 'craft.reset' | t }}</button>
   </div>
 
   @if (state.openReveal(); as rv) {
     <app-craft-reveal [rv]="rv" />
   }
   <p class="keys">{{ 'craft.keys' | t }}</p>
-  <app-craft-history />
 </section>

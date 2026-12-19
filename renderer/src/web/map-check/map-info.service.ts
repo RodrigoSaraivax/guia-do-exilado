@@ -182,7 +182,7 @@ export class MapInfoService {
   // Client language: the search compares with the text the game shows.
   private readonly tokens = computed(() => buildMapTokens(this.data.mapMods(), this.data.namesMode()));
 
-  searchBy(o: { avoid: boolean; avoidSkulls: number; find: boolean; minStars: number; all: boolean }): MapSearch {
+  searchBy(o: { avoid: boolean; avoidSkulls: number; find: boolean; minStars: number; all: boolean; round?: boolean }): MapSearch {
     const mods = this.data.mapMods().filter((m) => m.id !== '000' && !m.legacy);
     const avoidMin = rankOfSkulls(Math.max(1, o.avoidSkulls));
     const avoid = mods
@@ -195,17 +195,17 @@ export class MapInfoService {
       .map((m) => m.id);
     return buildMapSearch(
       { avoid, want, findMode: o.all ? 'all' : 'any', mins: {}, useAvoid: o.avoid, useFind: o.find },
-      this.searchTokens(),
+      this.searchTokens(!!o.round),
     );
   }
 
   // Starred properties become "value >= minimum" (any positive value without one).
-  private searchTokens(): Map<string, string> {
+  private searchTokens(round: boolean): Map<string, string> {
     const map = new Map(this.tokens());
     const mins = this.cfg.config().mapInfo.mins ?? {};
     for (const p of MAP_PROP_MODS) {
       const prop = MAP_PROPS.find((x) => x.key === p.key);
-      if (prop) map.set(p.id, (this.data.namesMode() === 'pt' ? prop.ptPrefix : prop.prefix) + atLeastNum(Math.max(1, mins[p.key] ?? 0)) + '%');
+      if (prop) map.set(p.id, (this.data.namesMode() === 'pt' ? prop.ptPrefix : prop.prefix) + atLeastNum(Math.max(1, mins[p.key] ?? 0), round) + '%');
     }
     return map;
   }
@@ -313,7 +313,9 @@ export class MapInfoService {
     // Starred properties that reach the minimum count as desired mods in the overlay.
     const mins = this.cfg.config().mapInfo.mins ?? {};
     for (const sm of info.summary) {
-      const key = MAP_PROPS.find((p) => p.label === sm.prop)?.key;
+      // The current client writes "Pack Size"; older and Portuguese copies give "Monster Pack Size".
+      const label = sm.prop === 'Pack Size' ? 'Monster Pack Size' : sm.prop;
+      const key = MAP_PROPS.find((p) => p.label === label)?.key;
       if (!key) continue;
       const id = 'p-' + key;
       const star = this.interest(id);
@@ -329,8 +331,8 @@ export class MapInfoService {
 
 // Interest: 3 stars = priority, 2 = desirable, 1 = interesting. Mod ids: renderer/public/data/map-mods.json.
 export const FARM_PRESETS: { id: string; interest: Record<string, number>; mins: Record<string, number> }[] = [
-  { id: 'currency', interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {} },
+  { id: 'currency', interest: { 'p-rarity': 3, 'p-monsterRarity': 2, 'p-pack': 2 }, mins: {} },
   { id: 'sustain', interest: { 'p-waystones': 3, 'p-pack': 2 }, mins: {} },
-  { id: 'rares', interest: { 'p-monsterRarity': 3, '013': 3, 'p-pack': 2 }, mins: {} },
+  { id: 'rares', interest: { 'p-monsterRarity': 3, 'p-pack': 2 }, mins: {} },
   { id: 'custom', interest: {}, mins: {} },
 ];

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
-const { LiveSearches, parseLink, readMessage, RUN_MS, WARN_MS, RETRY_MS, MAX_RETRIES, MAX_SEARCHES, MAX_FETCH_FAILS } = require('../main/src/trade/trade-live.cjs');
+const { LiveSearches, parseLink, readMessage, readSaved, RUN_MS, WARN_MS, RETRY_MS, MAX_RETRIES, MAX_SEARCHES, MAX_SAVED, MAX_FETCH_FAILS } = require('../main/src/trade/trade-live.cjs');
 
 let checked = 0;
 let errors = 0;
@@ -49,7 +49,7 @@ function fakeClock() {
   };
 }
 
-function setup({ signed = true, fetchNew, canSign } = {}) {
+function setup({ signed = true, fetchNew, canSign, saved } = {}) {
   const clock = fakeClock();
   const sockets = [];
   const found = [];
@@ -76,6 +76,7 @@ function setup({ signed = true, fetchNew, canSign } = {}) {
     canSign: canSign ?? (async () => signed),
     onFound: (id, list) => found.push({ id, list }),
     onWarn: (id) => warned.push(id),
+    onSave: (list) => saved?.push(list),
     now: clock.now,
     timers: clock.timers,
     jitter: () => 0,
@@ -85,8 +86,30 @@ function setup({ signed = true, fetchNew, canSign } = {}) {
 
 const ID = 'a'.repeat(32);
 
+await test('main e tela aceitam os mesmos links de busca', async () => {
+  const { SEARCH_LINK_RE } = require('../main/src/trade/trade-site.cjs');
+  const { TRADE_SEARCH_LINK_RE } = await import('../renderer/src/web/background/trade-site.ts');
+  const links = [
+    ['https://pathofexile2.com/trade/search/poe2/Standard/Ab12', true],
+    ['https://pathofexile2.com/br/trade/search/poe2/Standard/Ab12', true],
+    ['https://www.pathofexile.com/trade2/search/poe2/Standard/Ab12', true],
+    ['https://br.pathofexile.com/trade2/search/poe2/Standard/Ab12', true],
+    ['https://pathofexile2.com.evil.io/trade/search/poe2/Standard/Ab12', false],
+    ['https://evilpathofexile2.com/trade/search/poe2/Standard/Ab12', false],
+    ['http://pathofexile2.com/trade/search/poe2/Standard/Ab12', false],
+    ['https://pathofexile2.com/trade2/search/poe2/Standard/Ab12', false],
+  ];
+  for (const [url, ok] of links) {
+    assert.equal(SEARCH_LINK_RE.test(url), ok, 'main: ' + url);
+    assert.equal(TRADE_SEARCH_LINK_RE.test(url), ok, 'tela: ' + url);
+  }
+});
+
 await test('link do site vira liga e busca', () => {
   assert.deepEqual(parseLink('https://www.pathofexile.com/trade2/search/poe2/Fate%20of%20the%20Vaal/Ab12Cd34Ef'), { league: 'Fate of the Vaal', searchId: 'Ab12Cd34Ef' });
+  assert.deepEqual(parseLink('https://pathofexile2.com/trade/search/poe2/Fate%20of%20the%20Vaal/Ab12Cd34Ef'), { league: 'Fate of the Vaal', searchId: 'Ab12Cd34Ef' });
+  assert.deepEqual(parseLink('https://pathofexile2.com/br/trade/search/poe2/Standard/Ab12Cd34Ef/live'), { league: 'Standard', searchId: 'Ab12Cd34Ef' });
+  assert.equal(parseLink('https://pathofexile2.com.evil.io/trade/search/poe2/Standard/Ab12Cd34Ef'), null);
   assert.deepEqual(parseLink('https://www.pathofexile.com/trade2/search/poe2/Standard/Ab12Cd34Ef/live'), { league: 'Standard', searchId: 'Ab12Cd34Ef' });
   assert.equal(parseLink('https://example.com/trade2/search/poe2/Standard/Ab12Cd34Ef'), null);
   assert.equal(parseLink('https://www.pathofexile.com/trade/search/Standard/Ab12Cd34Ef'), null);
@@ -123,10 +146,10 @@ await test('sem login a busca fica pausada', async () => {
   assert.equal(sockets.length, 0);
 });
 
-await test('conecta, avisa aos 28 min e pausa aos 30', async () => {
+await test('conecta, avisa aos 58 min e pausa aos 60', async () => {
   const { live, clock, sockets, warned } = setup();
   const id = await live.add({ league: 'Standard', searchId: 'Ab12Cd34Ef', name: 'Cajado' });
-  assert.match(sockets[0].url, /^wss:\/\/www\.pathofexile\.com\/api\/trade2\/live\/poe2\/Standard\/Ab12Cd34Ef$/);
+  assert.match(sockets[0].url, /^wss:\/\/pathofexile2\.com\/api\/trade\/live\/poe2\/Standard\/Ab12Cd34Ef$/);
   sockets[0].onopen();
   assert.equal(live.list()[0].status, 'live');
   assert.equal(live.list()[0].expiresAt, clock.now() + RUN_MS);
@@ -141,7 +164,7 @@ await test('conecta, avisa aos 28 min e pausa aos 30', async () => {
   assert.ok(sockets[0].closed);
 });
 
-await test('renovar devolve os 30 min (rodando ou pausada)', async () => {
+await test('renovar devolve a hora (rodando ou pausada)', async () => {
   const { live, clock, sockets } = setup();
   const id = await live.add({ league: 'Standard', searchId: 'Ab12Cd34Ef' });
   sockets[0].onopen();
@@ -328,6 +351,126 @@ await test('se a conferência do login falhar, a busca pausa em vez de ficar pre
   const [s] = live.list();
   assert.equal(s.status, 'paused');
   assert.equal(s.reason, 'failed');
+});
+
+await test('toda busca adicionada fica guardada; apagar tira do arquivo', async () => {
+  const saved = [];
+  const { live, clock } = setup({ saved });
+  await live.add({ league: 'Standard', searchId: 'Ab12Cd34Ef', name: ' Botas ', maxPrice: { amount: 5, currency: 'divine' } });
+  const last = saved.at(-1);
+  assert.equal(last.length, 1);
+  assert.deepEqual(last[0], { league: 'Standard', searchId: 'Ab12Cd34Ef', name: 'Botas', maxPrice: { amount: 5, currency: 'divine' }, savedAt: clock.now(), lastUsedAt: clock.now() });
+  await clock.advance(RUN_MS);
+  assert.equal(live.list()[0].status, 'paused');
+  assert.equal(saved.at(-1).length, 1, 'busca vencida continua guardada');
+  live.pauseAll('game');
+  assert.equal(saved.at(-1).length, 1);
+  live.remove(live.list()[0].id);
+  assert.deepEqual(saved.at(-1), []);
+});
+
+await test('busca guardada volta desligada e não conecta sozinha', async () => {
+  const { live, sockets, clock } = setup();
+  live.restore(readSaved({ searches: [{ league: 'Standard', searchId: 'Ab12Cd34Ef', name: 'A', savedAt: 5, lastUsedAt: 6 }] }));
+  await clock.advance(3 * RUN_MS);
+  const [s] = live.list();
+  assert.equal(s.status, 'paused');
+  assert.equal(s.reason, 'saved');
+  assert.equal(s.expiresAt, 0);
+  assert.equal(sockets.length, 0);
+});
+
+await test('ligar uma busca guardada conecta e marca o uso', async () => {
+  const saved = [];
+  const { live, sockets, clock } = setup({ saved });
+  live.restore(readSaved({ searches: [{ league: 'Standard', searchId: 'Ab12Cd34Ef', savedAt: 5, lastUsedAt: 6 }] }));
+  await clock.advance(1000);
+  await live.renew(live.list()[0].id);
+  assert.equal(sockets.length, 1);
+  sockets[0].onopen();
+  assert.equal(live.list()[0].status, 'live');
+  assert.equal(saved.at(-1)[0].lastUsedAt, clock.now());
+  assert.equal(saved.at(-1)[0].savedAt, 5);
+});
+
+await test('adicionar de novo uma busca guardada liga a mesma', async () => {
+  const { live, sockets } = setup();
+  live.restore(readSaved({ searches: [{ league: 'Standard', searchId: 'Ab12Cd34Ef' }] }));
+  const id = await live.add({ league: 'Standard', searchId: 'Ab12Cd34Ef' });
+  assert.equal(live.list().length, 1);
+  assert.equal(live.list()[0].id, id);
+  assert.equal(sockets.length, 1);
+  await assert.rejects(live.add({ league: 'Standard', searchId: 'Ab12Cd34Ef' }), { code: 'duplicate' });
+});
+
+await test(`no máximo ${MAX_SEARCHES} ligadas; ligar todas para no limite`, async () => {
+  const { live, sockets } = setup();
+  live.restore(readSaved({ searches: Array.from({ length: 14 }, (_, i) => ({ league: 'Standard', searchId: 'Saved' + i })) }));
+  await live.renew(live.list()[0].id);
+  const n = await live.startAll();
+  assert.equal(n, MAX_SEARCHES - 1);
+  assert.equal(live.running(), MAX_SEARCHES);
+  assert.equal(sockets.length, MAX_SEARCHES);
+  const off = live.list().filter((s) => s.status === 'paused');
+  assert.equal(off.length, 4);
+  await assert.rejects(live.renew(off[0].id), { code: 'full' });
+  await assert.rejects(live.add({ league: 'Standard', searchId: 'Nova1234' }), { code: 'full' });
+  assert.equal(await live.startAll(), 0);
+  live.remove(live.list()[0].id);
+  await live.renew(off[0].id);
+  assert.equal(live.running(), MAX_SEARCHES);
+});
+
+await test(`no máximo ${MAX_SAVED} guardadas`, async () => {
+  const { live } = setup();
+  live.restore(readSaved({ searches: Array.from({ length: MAX_SAVED + 5 }, (_, i) => ({ league: 'Standard', searchId: 'Saved' + i })) }));
+  assert.equal(live.list().length, MAX_SAVED);
+  await assert.rejects(live.add({ league: 'Standard', searchId: 'Nova1234' }), { code: 'saved-full' });
+});
+
+await test('arquivo ruim: só entram buscas válidas', () => {
+  assert.deepEqual(readSaved(null), []);
+  assert.deepEqual(readSaved('lixo'), []);
+  assert.deepEqual(readSaved({ searches: 'x' }), []);
+  const out = readSaved(
+    {
+      searches: [
+        null,
+        { league: 'Standard', searchId: '../etc' },
+        { league: 'Liga<script>', searchId: 'Ab12Cd34Ef' },
+        { league: 'Standard', searchId: 123 },
+        { league: 'Standard', searchId: 'Ab12Cd34Ef', name: 'x'.repeat(200), maxPrice: { amount: -1, currency: 'divine' }, savedAt: 'ontem', lastUsedAt: -5 },
+        { league: 'Standard', searchId: 'Ab12Cd34Ef' },
+        { league: 'Fate of the Vaal', searchId: 'Zz99Yy88', maxPrice: { amount: 3, currency: 'mirror' } },
+        { league: 'Fate of the Vaal', searchId: 'Qq11', maxPrice: { amount: '7', currency: 'exalted' }, savedAt: 10, lastUsedAt: 20 },
+      ],
+    },
+    777,
+  );
+  assert.equal(out.length, 3);
+  assert.equal(out[0].name.length, 60);
+  assert.equal(out[0].maxPrice, null);
+  assert.equal(out[0].savedAt, 777);
+  assert.equal(out[0].lastUsedAt, 777);
+  assert.equal(out[1].maxPrice, null);
+  assert.deepEqual(out[2], { league: 'Fate of the Vaal', searchId: 'Qq11', name: '', maxPrice: { amount: 7, currency: 'exalted' }, savedAt: 10, lastUsedAt: 20 });
+});
+
+await test('depois de fechar o app nada grava lista vazia nem liga busca', async () => {
+  const saved = [];
+  const { live, sockets } = setup({ saved });
+  await live.add({ league: 'Standard', searchId: ID });
+  live.restore(readSaved({ searches: [{ league: 'Standard', searchId: 'Saved1234' }] }));
+  const writes = saved.length;
+  live.stopAll();
+  assert.ok(sockets.every((s) => s.closed));
+  await assert.rejects(live.add({ league: 'Standard', searchId: 'Nova1234' }), { code: 'closed' });
+  await assert.rejects(live.renew('s1'), { code: 'closed' });
+  assert.equal(await live.startAll(), 0);
+  live.remove('s1');
+  live.save();
+  assert.equal(saved.length, writes);
+  assert.equal(sockets.length, 1);
 });
 
 console.log(errors ? `\n${errors} de ${checked} teste(s) falharam.` : `busca ao vivo: ${checked} testes OK`);

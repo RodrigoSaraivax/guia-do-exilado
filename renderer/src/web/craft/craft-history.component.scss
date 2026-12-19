@@ -21,7 +21,7 @@
 }
 
 .hist-panel .hlist {
-  max-height: 13rem;
+  max-height: 18rem;
   overflow-y: auto;
 }
 
@@ -49,18 +49,4 @@
   width: 1.8rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-:host-context(.item-col) .hist-panel {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-:host-context(.item-col) .hist-panel h3 {
-  font-size: var(--fs-sm);
-}
-
-:host-context(.item-col) .hist-panel .hlist {
-  max-height: 11rem;
 }

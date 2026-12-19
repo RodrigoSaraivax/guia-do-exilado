@@ -131,6 +131,7 @@ async function clipboardTickInner() {
   if (changed) {
     lastClip = text;
     const isItem = looksLikeItem(text);
+    dlog('clipboard lido', { chars: text.length, item: isItem });
     if (isItem && !priceWindow.hasPendingPrice() && !compareWindow.hasPendingCompare() && noteOwnWrite(clipRestore.takeLateCopy(text))) return;
     // No item copied: a pending price/compare request must not pick up some later copy.
     if (!isItem) {

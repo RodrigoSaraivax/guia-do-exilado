@@ -3,9 +3,10 @@
   display: block;
   min-width: 0;
   padding: var(--space-md);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(36, 32, 28, 0.6), rgba(22, 19, 16, 0.6));
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 10px 28px rgba(0, 0, 0, 0.25);
 }
 
 .bx-h {

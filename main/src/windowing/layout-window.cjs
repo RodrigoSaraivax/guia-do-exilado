@@ -9,6 +9,7 @@ const { applyZoom, kindZoom } = require('./zoom.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const overlayDrag = require('./overlay-drag.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 // Content size in page pixels; the window is this times the zoom.
 const layoutState = { visible: false, booting: false, width: 320, height: 130 };
@@ -25,7 +26,7 @@ function createLayoutWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

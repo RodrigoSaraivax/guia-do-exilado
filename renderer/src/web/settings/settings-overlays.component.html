@@ -347,6 +347,48 @@
   }
 </section>
 
+<!-- slot: castles -->
+<section class="ov-block" [class.open]="isOpen('castles')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.castles }" />
+  @if (isOpen('castles')) {
+    <div class="ov-body">
+      <div class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'castles.account' | t }}</span>
+          <span class="d" [class.warn]="accountBad()">{{ (accountBad() ? 'castles.account.bad' : 'castles.set.account.d') | t }}</span>
+        </div>
+        <div class="set-ctrl">
+          <input type="text" spellcheck="false" autocomplete="off" [placeholder]="castlesAccount()" [style.width.rem]="13" [value]="state.c().castles.account" [attr.aria-label]="'castles.account' | t" [attr.aria-invalid]="accountBad()" (change)="setCastlesAccount($event)" />
+        </div>
+      </div>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'castles.set.card' | t }}</span>
+          <span class="d">{{ 'castles.set.card.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().castles.card" (change)="state.patchBool('castles', 'card', $event)" /></div>
+      </label>
+      <div class="sub" [class.off]="!state.c().castles.card">
+        <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'castles' }" />
+      </div>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'castles.set.notifyAttack' | t }}</span>
+          <span class="d">{{ 'castles.set.notifyAttack.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().castles.notifyAttack" (change)="state.patchBool('castles', 'notifyAttack', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'castles.set.notifyLost' | t }}</span>
+          <span class="d">{{ 'castles.set.notifyLost.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().castles.notifyLost" (change)="state.patchBool('castles', 'notifyLost', $event)" /></div>
+      </label>
+    </div>
+  }
+</section>
+
 <section class="ov-block" [class.open]="isOpen('compare')">
   <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.compare }" />
   @if (isOpen('compare')) {

@@ -69,8 +69,8 @@ function headerKind(words: string): { kind: ModKind; origin: ModOrigin } {
 // Both are "enchant" on the trade site.
 const ENHANCEMENT = /^\{\s*(Corruption Enhancement|Enhancement)\s*(?:—\s*(.+?))?\s*\}$/i;
 
-// "179(170-179)" or, when the roll has a single base value, "50(40)" (same as EE2: max = min).
-const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)(?:[-–](-?\d+(?:\.\d+)?))?\)/g;
+// "179(170-179)" or, when the roll has a single base value, "50(40)" (same as EE2: max = min). Ranges may cross zero: "-29(-40-+40)".
+const RANGE = /([+-]?\d+(?:\.\d+)?)\(([+-]?\d+(?:\.\d+)?)(?:[-–]([+-]?\d+(?:\.\d+)?))?\)/g;
 
 // Ctrl+Alt+C brings the value BEFORE the quality bonus; the game and trade site show it after (28 -> 39). The roll bar stays as it came.
 function scaleByQuality(parts: ModPart[], tags: string | undefined): void {
@@ -117,7 +117,10 @@ function parseLine(line: string): { parts: ModPart[]; rolls: number[] } {
     const min = parseFloat(m[2]);
     const max = m[3] === undefined ? min : parseFloat(m[3]);
     parts.push({ value, min, max, shown: m[1] });
-    if (max !== min) rolls.push(Math.max(0, Math.min(1, (Math.abs(value) - Math.abs(min)) / (Math.abs(max) - Math.abs(min)))));
+    // Ends of opposite signs ("-40-+40", "25--25") roll on the signed scale; same-sign ends by magnitude.
+    const signed = min * max < 0 || Math.abs(min) === Math.abs(max);
+    const q = signed ? (value - min) / (max - min) : (Math.abs(value) - Math.abs(min)) / (Math.abs(max) - Math.abs(min));
+    if (max !== min && Number.isFinite(q)) rolls.push(Math.max(0, Math.min(1, q)));
     last = m.index! + m[0].length;
   }
   if (last < line.length) parts.push({ text: line.slice(last) });
@@ -137,7 +140,8 @@ function dropReminders(lines: string[]): string[] {
   });
 }
 
-const LEGACY_RANGE = /\s*\((?:[^\d()\s]+)-(?:[^\d()\s]+)\)/;
+// Like EE2: textual ranges "(Amethyst-Topaz)", "(...)" and an empty "()" are not part of the mod text.
+const LEGACY_RANGE = /\s*\((?:\.\.\.|[^\d()\s]+-[^\d()\s]+)?\)/;
 
 function cleanSuffix(line: string): { text: string; kind?: ModKind } {
   const m = /\s\((implicit|rune|enchant|desecrated|crafted|fractured)\)$/i.exec(line);
@@ -339,7 +343,7 @@ function magicBase(item: ParsedItem): string {
 }
 
 const DEFENCE_CLASSES = /^(Body Armours|Helmets|Gloves|Boots|Shields|Tower Shields|Crest Shields|Targes)$/;
-// 1.0 shield classes still live on PoE2DB's Shields_<attr> pages.
+// 1.0 shield classes have their own PoE2DB pages (Tower_Shields_<attr>, Targes_<attr>...).
 const SHIELD_CLASSES = /^(Tower Shields|Crest Shields|Targes)$/;
 
 const BASE_PAGES: [RegExp, RegExp][] = [
@@ -362,6 +366,6 @@ export function modifiersPage(item: ParsedItem): string {
     has(/^Evasion/i) ? 'dex' : '',
     has(/^Energy Shield/i) ? 'int' : '',
   ].filter(Boolean);
-  const page = SHIELD_CLASSES.test(cls) ? 'Shields' : cls;
+  const page = SHIELD_CLASSES.test(cls) ? cls.replace(/ /g, '_') : cls;
   return attrs.length ? page + '_' + attrs.join('_') : page;
 }

@@ -302,10 +302,10 @@ local function encode_trade_url(league, query_table)
 	if tradeHelpers and type(tradeHelpers.B64GzipEncode) == "function" then
 		local encoded_q = tradeHelpers.B64GzipEncode(json_str)
 		if encoded_q then
-			return "https://www.pathofexile.com/trade2/search/poe2/" .. encoded_league .. "/" .. encoded_q
+			return "https://pathofexile2.com/trade/search/poe2/" .. encoded_league .. "/" .. encoded_q
 		end
 	end
-	return "https://www.pathofexile.com/trade2/search/poe2/" .. encoded_league .. "?q=" .. url_encode_str(json_str)
+	return "https://pathofexile2.com/trade/search/poe2/" .. encoded_league .. "?q=" .. url_encode_str(json_str)
 end
 
 local function parse_trade_color_tone(line)
@@ -334,6 +334,33 @@ local function build_item_summary(item)
 		raw = item.raw or "",
 	}
 end
+
+-- unique search: begin
+-- Only when the slot's own item is a unique: a rare in the slot has no copy to look for.
+local function unique_search_target(only_unique, item)
+	if only_unique ~= true or not item or item.rarity ~= "UNIQUE" then
+		return nil
+	end
+	if type(item.title) ~= "string" or item.title == "" then
+		return nil
+	end
+	return { name = item.title, type = item.baseName }
+end
+
+local function search_rarity(target)
+	return target and "unique" or "nonunique"
+end
+
+local function apply_unique_target(query, target)
+	if not target or type(query) ~= "table" then
+		return
+	end
+	query.name = target.name
+	if type(target.type) == "string" and target.type ~= "" then
+		query.type = target.type
+	end
+end
+-- unique search: end
 
 local function normalize_ws(s)
 	return tostring(s or ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""):lower()
@@ -892,16 +919,21 @@ function M.generate_query(params)
 		local required_mods = type(params.required_mods) == "table" and params.required_mods or {}
 		local blocked_mods = type(params.blocked_mods) == "table" and params.blocked_mods or {}
 
+		local unique_target = unique_search_target(params.only_unique, active_item)
+
 		local function build_base_filters()
 			local filters = {
 				type_filters = {
 					filters = {
 						category = { option = item_category_q },
-						rarity = { option = "nonunique" },
+						rarity = { option = search_rarity(unique_target) },
 					},
 				},
 			}
 			local budget = 200 - 54 - 4 - 4
+			if unique_target then
+				budget = budget - 4
+			end
 			if params.include_mirrored ~= true then
 				budget = budget - 3
 				filters.misc_filters = {
@@ -1084,6 +1116,9 @@ function M.generate_query(params)
 			}
 			anon_sort = top_sort_id and { ["stat." .. top_sort_id] = "desc" } or { price = "asc" }
 		end
+
+		apply_unique_target(full_query, unique_target)
+		apply_unique_target(anon_query, unique_target)
 
 		local preview_weights = {}
 		local full_limit = #weight_filters
@@ -1636,7 +1671,7 @@ end
 
 function M.parse_url(params)
 	local url = tostring(params.url or ""):gsub("^%s+", ""):gsub("%s+$", "")
-	local subpath = url:match("https?://[^/]+/trade2/search/(.+)$")
+	local subpath = url:match("https?://[^/]+/trade2?/search/(.+)$") or url:match("https?://[^/]+/%a%a/trade/search/(.+)$")
 	if not subpath then
 		error({ code = "INVALID_URL", message = "Invalid PoE2 trade search URL." })
 	end

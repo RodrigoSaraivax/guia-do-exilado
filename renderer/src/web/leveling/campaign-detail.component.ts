@@ -5,10 +5,12 @@ import { LogWatcherService } from '../background/log-watcher.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { GuideTextComponent, RewardLineComponent } from '../ui/guide-text.component';
 import { IconComponent } from '../ui/icon.component';
+import { EmbersComponent } from '../ui/embers.component';
 import { SceneComponent } from '../ui/scene.component';
 import { ENDGAME_ACT } from './campaign-acts';
 import { CampaignState } from './campaign.state';
 import { GuideEngine } from './guide-engine.service';
+import { guideStyleOf, showsLeague, visibleOptionals } from './guide-style';
 import { RewardsService } from './rewards.service';
 import { TimerService } from './timer.service';
 import { normalizeAreaId } from './zone-layouts';
@@ -18,7 +20,7 @@ import { ZoneLayoutsIndexService } from './zone-layouts-index.service';
 @Component({
   selector: 'app-campaign-detail',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent, GuideTextComponent, RewardLineComponent, SceneComponent, ZoneLayoutsDialogComponent],
+  imports: [TPipe, IconComponent, GuideTextComponent, RewardLineComponent, SceneComponent, ZoneLayoutsDialogComponent, EmbersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign-detail.component.html',
   styleUrl: './campaign-detail.component.scss',
@@ -35,6 +37,13 @@ export class CampaignDetailComponent {
   protected readonly state = inject(CampaignState);
 
   protected readonly step = this.guide.current;
+
+  private readonly guideStyle = computed(() => guideStyleOf(this.cfg.config().guide.style));
+  protected readonly optionals = computed(() => visibleOptionals(this.step(), this.guideStyle()));
+  protected readonly leagueLines = computed(() => {
+    const s = this.step();
+    return s && showsLeague(this.guideStyle()) ? this.rewards.leagueLinesOf(s, this.optionals()) : [];
+  });
 
   protected readonly hasLayouts = computed(() => !!this.layouts.of(normalizeAreaId(this.step()?.area)));
   // Resets only when the step moves to another area: the step is rebuilt on every config save.

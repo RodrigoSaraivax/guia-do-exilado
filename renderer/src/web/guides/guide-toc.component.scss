@@ -17,6 +17,8 @@
 }
 
 .toc button {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 12px;
   padding: 11px 12px;
@@ -27,6 +29,9 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast);
 }
 
 .toc button i {
@@ -40,9 +45,13 @@
 }
 
 .toc button.on {
-  background: rgba(194, 122, 67, 0.24);
   color: #f4ebde;
 }
+
+.toc button.on:hover {
+  background: transparent;
+}
+
 
 .toc button.on i {
   color: #e6c690;

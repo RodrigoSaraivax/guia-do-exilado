@@ -5,26 +5,16 @@
   padding: var(--space-lg) var(--page-x) var(--space-xl);
 }
 
-.hdr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+// The four views and the PoB2 status card share one row.
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(14rem, 1fr);
+  gap: var(--space-md);
+}
 
-  h1 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    font-family: var(--font-title);
-    font-size: var(--fs-2xl);
-    font-weight: 600;
-    color: var(--title);
-
-    app-icon {
-      color: var(--copper-2);
-    }
+@media (max-width: 1100px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -39,9 +29,10 @@
     align-items: center;
     gap: 4px;
     padding: var(--space-md) var(--space-sm);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--panel);
+    border: 1px solid var(--glass-line);
+    border-radius: 14px;
+    background: var(--glass);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04);
     color: var(--text-2);
     font: inherit;
     cursor: pointer;
@@ -69,8 +60,8 @@
     }
 
     &.on {
-      border-color: var(--copper);
-      background: linear-gradient(180deg, rgba(194, 122, 67, 0.2), rgba(194, 122, 67, 0.06)), var(--panel);
+      border-color: rgba(201, 138, 82, 0.6);
+      background: linear-gradient(180deg, rgba(194, 122, 67, 0.2), rgba(194, 122, 67, 0.06)), var(--glass);
 
       app-icon,
       b {
@@ -82,13 +73,30 @@
 
 .install {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
-  padding: 5px 6px 5px 14px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--panel);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04);
+  text-align: center;
+
+  .in-t {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    b {
+      font-size: var(--fs-md);
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+  }
 
   .dot {
     flex: none;
@@ -98,27 +106,18 @@
     background: var(--muted);
   }
 
-  .in-t {
+  small {
+    max-width: 100%;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .in-act {
     display: flex;
-    flex-direction: column;
-    min-width: 0;
-    margin-right: 4px;
-    line-height: 1.25;
-
-    b {
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      color: #f4ebde;
-      white-space: nowrap;
-    }
-
-    small {
-      color: var(--muted);
-      font-size: var(--fs-xs);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    gap: 2px;
   }
 
   &.st-ok .dot {
@@ -126,7 +125,9 @@
     box-shadow: 0 0 8px rgba(127, 209, 139, 0.6);
   }
 
-  &.st-bad {
+  // Missing or wrong folder: red, so it reads as something to fix.
+  &.st-bad,
+  &.st-missing {
     border-color: rgba(236, 106, 90, 0.45);
 
     .dot {
@@ -136,14 +137,6 @@
 
     small {
       color: #f7b3aa;
-    }
-  }
-
-  &.st-missing {
-    border-color: rgba(232, 180, 90, 0.45);
-
-    .dot {
-      background: var(--warn);
     }
   }
 }
@@ -209,9 +202,6 @@
   gap: 12px;
   min-width: 0;
   padding: 14px 16px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
 }
 
 h2 {
@@ -533,6 +523,7 @@ h2 {
   border-top-color: var(--copper-2);
   border-radius: 50%;
   animation: rot 0.8s linear infinite;
+  animation-play-state: var(--loop-play, running);
 }
 
 @keyframes rot {

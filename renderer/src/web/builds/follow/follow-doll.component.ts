@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, linkedSignal, viewChild } from '@angular/core';
 import type { FollowItem, FollowStage } from '../../../../../ipc/models';
 import { NgTemplateOutlet } from '@angular/common';
 import { TPipe } from '../../i18n/i18n';
@@ -6,6 +6,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { FollowArtService } from './follow-art.service';
 import { FollowItemTips, followRarity } from './follow-item-tip.service';
 import { ItemBoxComponent } from '../../price-check/trade/item-box.component';
+import { changedSlots, DOLL_AREA, FLASK_SLOTS, fallbackIcon, labelOf, slotKind } from './follow-doll-layout';
 
 interface SlotView {
   slot: string;
@@ -18,12 +19,14 @@ interface SlotView {
   // Game-language name, or "Rare item" and the like when the source gave none.
   name: string;
   isNew: boolean;
+  charm: boolean;
 }
 
 interface EmptySlot {
   slot: string;
   area: string;
   label: string;
+  charm: boolean;
 }
 
 interface TipView {
@@ -38,61 +41,6 @@ const TIP_GAP = 10;
 const SCREEN_MARGIN = 8;
 
 type DollSlot = { empty: false; view: SlotView } | ({ empty: true } & EmptySlot);
-
-const AREA: Record<string, string> = {
-  weapon: 'wpn',
-  offhand: 'off',
-  helmet: 'helm',
-  body: 'body',
-  gloves: 'glv',
-  boots: 'boot',
-  amulet: 'amu',
-  ring1: 'rg1',
-  ring2: 'rg2',
-  belt: 'belt',
-};
-
-const SLOT_ICON: Record<string, string> = {
-  weapon: 'swords',
-  offhand: 'shield',
-  helmet: 'helmet',
-  body: 'armour',
-  gloves: 'glove',
-  boots: 'boot',
-  amulet: 'amuletIc',
-  ring1: 'ringIc',
-  ring2: 'ringIc',
-  ring3: 'ringIc',
-  belt: 'belt',
-  flask: 'drop',
-  charm: 'diamond',
-};
-
-// Checked in order: "Crossbow" before "Bow", "Quarterstaff" before "Staff".
-const BASE_ICON: readonly [RegExp, string][] = [
-  [/crossbow/i, 'crossbow'],
-  [/bow/i, 'bow'],
-  [/quarterstaff/i, 'qstaff'],
-  [/staff/i, 'staff'],
-  [/quiver/i, 'quiver'],
-  [/wand/i, 'wand'],
-  [/sceptre/i, 'sceptre'],
-  [/spear/i, 'spear'],
-  [/flail/i, 'flail'],
-  [/mace|hammer|maul/i, 'mace'],
-  [/axe|cleaver/i, 'axe'],
-  [/claw/i, 'claw'],
-  [/dagger|knife/i, 'dagger'],
-  [/focus/i, 'focus'],
-  [/buckler/i, 'buckler'],
-  [/talisman/i, 'talisman'],
-];
-
-// Unnamed items are told apart by their mods when spotting what changed between stages.
-const itemKey = (i: FollowItem) => i.name || i.mods.join('|');
-
-const kindOf = (slot: string) => slot.replace(/\d+$/, '').replace(/^ring$/, 'ring1');
-const labelOf = (kind: string) => `follow.slot.${kind.startsWith('ring') ? 'ring' : kind}`;
 
 @Component({
   selector: 'app-follow-doll',
@@ -109,7 +57,11 @@ export class FollowDollComponent {
   readonly prev = input<FollowStage | null>(null);
   readonly title = input('');
   // Like the game: the item box shows while the mouse (or keyboard focus) is on the slot.
-  protected readonly tip = signal<TipView | null>(null);
+  // A stage without that slot drops it: the removed slot never gets its mouseleave.
+  protected readonly tip = linkedSignal<FollowStage, TipView | null>({
+    source: this.stage,
+    computation: (stage, prev) => (prev?.value && stage.items.some((i) => i.slot === prev.value?.slot) ? prev.value : null),
+  });
   // Drawn by the same box as the price check eye.
   protected readonly tipItem = computed(() => {
     // Looked up in the current stage, so a stage change under the mouse never shows the old item.
@@ -119,21 +71,20 @@ export class FollowDollComponent {
   });
 
   private readonly views = computed<SlotView[]>(() => {
-    const before = new Map((this.prev()?.items ?? []).map((i) => [i.slot, itemKey(i)]));
-    const hasPrev = !!this.prev();
+    const changed = changedSlots(this.prev(), this.stage());
     return this.stage().items.map((item) => {
-      const kind = kindOf(item.slot);
-      const shown = followRarity(item);
+      const kind = slotKind(item.slot);
       return {
         slot: item.slot,
-        area: AREA[item.slot] ?? '',
+        area: DOLL_AREA[item.slot] ?? '',
         label: labelOf(kind),
-        icon: this.art.itemIcon(item.name, item.base),
-        fallback: this.fallbackIcon(item, kind),
+        icon: this.art.itemIcon(item),
+        fallback: fallbackIcon(item, kind),
         item,
-        rarity: shown,
+        rarity: followRarity(item),
         name: this.tips.name(item),
-        isNew: hasPrev && before.get(item.slot) !== itemKey(item),
+        isNew: changed.has(item.slot),
+        charm: kind === 'charm',
       };
     });
   });
@@ -141,12 +92,29 @@ export class FollowDollComponent {
   // Every equipment slot keeps its place, like the game inventory; missing ones show empty.
   protected readonly doll = computed<DollSlot[]>(() => {
     const bySlot = new Map(this.views().map((v) => [v.slot, v]));
-    return Object.entries(AREA).map(([slot, area]): DollSlot => {
+    return Object.entries(DOLL_AREA).map(([slot, area]): DollSlot => {
       const view = bySlot.get(slot);
-      return view ? { empty: false, view } : { empty: true, slot, area, label: labelOf(slot) };
+      return view ? { empty: false, view } : { empty: true, slot, area, label: labelOf(slot), charm: false };
     });
   });
-  protected readonly extras = computed(() => this.views().filter((v) => !v.area));
+
+  // Flasks always show their two places; charms and anything else only when the build has them.
+  protected readonly belt = computed<DollSlot[]>(() => {
+    const rest = this.views().filter((v) => !v.area);
+    const flasks = FLASK_SLOTS.map((slot): DollSlot => {
+      const view = rest.find((v) => v.slot === slot);
+      return view ? { empty: false, view } : { empty: true, slot, area: '', label: labelOf('flask'), charm: false };
+    });
+    const others = rest.filter((v) => !FLASK_SLOTS.includes(v.slot)).map((view): DollSlot => ({ empty: false, view }));
+    return [...flasks, ...others];
+  });
+
+  // Gear first, in the doll order, then flasks and charms.
+  protected readonly list = computed(() => {
+    const order = Object.keys(DOLL_AREA);
+    const rank = (s: string) => (order.includes(s) ? order.indexOf(s) : order.length);
+    return [...this.views()].sort((a, b) => rank(a.slot) - rank(b.slot));
+  });
   protected readonly newCount = computed(() => this.views().filter((v) => v.isNew).length);
 
   constructor() {
@@ -174,13 +142,5 @@ export class FollowDollComponent {
 
   protected hideTip(): void {
     this.tip.set(null);
-  }
-
-  private fallbackIcon(item: FollowItem, kind: string): string {
-    if (kind === 'weapon' || kind === 'offhand') {
-      const hit = BASE_ICON.find(([re]) => re.test(item.base) || re.test(item.name));
-      if (hit) return hit[1];
-    }
-    return SLOT_ICON[kind] ?? 'bag';
   }
 }

@@ -107,7 +107,7 @@ export function createStatFilters(item: ParsedItem, data: PriceDataService, rang
       hit.type === 'fractured' ? 'fractured' : hit.type === 'crafted' ? 'crafted' : hit.type === 'desecrated' ? 'desecrated' : hit.type === 'enchant' && mod.origin === 'corrupted' ? 'corrupted' : undefined;
     const altHit = origin === 'fractured' || origin === 'crafted' || origin === 'desecrated' ? data.statId(key, ['explicit'], ctx) : null;
     const alt = altHit?.id;
-    // On a waystone the mods (monster extra damage etc.) do not set the price: they stay hidden and unchecked.
+    // On a waystone the mods (monster extra damage etc.) do not set the price: hidden and unchecked; desecrated ones stay visible (EE2).
     const filter: StatFilter = {
       key,
       kind: 'stat',
@@ -120,7 +120,7 @@ export function createStatFilters(item: ParsedItem, data: PriceDataService, rang
       enabled: false,
       min: r.min,
       max: r.max,
-      hidden: isWaystone || undefined,
+      hidden: (isWaystone && mod.origin !== 'desecrated' && mod.kind !== 'desecrated') || undefined,
       origin,
       alt: alt && alt !== hit.id ? alt : undefined,
       localId: data.localOf(hit.id),

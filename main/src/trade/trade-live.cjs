@@ -1,11 +1,15 @@
 'use strict';
 const zlib = require('node:zlib');
+const { SITE, LIVE_ORIGIN, LIVE_PATH, SEARCH_LINK_PREFIX } = require('./trade-site.cjs');
 // Trade site live search: the same socket a browser tab opens with "Live". It only warns; buying is always a player click.
 // Each search pauses after RUN_MS (warned WARN_MS before) and only a click renews it, so nothing stays open unattended.
+// Every search is kept on disk, but one read back at start-up stays off until the player turns it on.
 
-const LIVE_URL = 'wss://www.pathofexile.com/api/trade2/live/poe2/';
-const MAX_SEARCHES = 3;
-const RUN_MS = 30 * 60 * 1000;
+const LIVE_URL = `${LIVE_ORIGIN}${LIVE_PATH}poe2/`;
+// Running at the same time (GGG rule in POLITICAS_GGG_INTERNO); MAX_SAVED counts the turned-off ones too.
+const MAX_SEARCHES = 10;
+const MAX_SAVED = 30;
+const RUN_MS = 60 * 60 * 1000;
 const WARN_MS = 2 * 60 * 1000;
 const RETRY_MS = [5_000, 15_000, 30_000, 60_000];
 const MAX_RETRIES = 6;
@@ -17,7 +21,7 @@ const MAX_PUSH_IDS = 30;
 // Failed fetches in a row before the search pauses (the site restricts access after many errors).
 const MAX_FETCH_FAILS = 3;
 const NAME_MAX = 60;
-const LINK_RE = /^https:\/\/(?:www\.|br\.)?pathofexile\.com\/trade2\/search\/poe2\/([^/?#]{1,80})(?:\/([A-Za-z0-9_-]{4,16000}={0,2}))?(?:\/live)?\/?(?:\?([^#]*))?(?:#.*)?$/i;
+const LINK_RE = new RegExp(`^${SEARCH_LINK_PREFIX}poe2\\/([^/?#]{1,80})(?:\\/([A-Za-z0-9_-]{4,16000}={0,2}))?(?:\\/live)?\\/?(?:\\?([^#]*))?(?:#.*)?$`, 'i');
 // The site's search ids are now the gzipped query itself, so big searches give ids of thousands of characters.
 const SEARCH_ID_RE = /^[A-Za-z0-9_-]{4,16000}$/;
 // Links made by PoB and the site's share button carry the whole query, gzipped and base64url-encoded ("H4sI" is the gzip header).
@@ -25,6 +29,8 @@ const PACKED_PREFIX = 'H4sI';
 const QUERY_MAX_CHARS = 50_000;
 const ITEM_ID_RE = /^[a-f0-9]{16,128}$/i;
 const TOKEN_RE = /^[A-Za-z0-9._-]{16,4096}$/;
+const LEAGUE_RE = /^[\w .'()-]{1,80}$/;
+const CURRENCIES = new Set(['exalted', 'divine', 'chaos']);
 
 class LiveError extends Error {
   constructor(code) {
@@ -62,8 +68,30 @@ function withQuery(league, obj) {
   return JSON.stringify(body).length <= QUERY_MAX_CHARS ? { league, query: body } : null;
 }
 
+function validPrice(p) {
+  const amount = Number(p?.amount);
+  return amount > 0 && amount < 1e7 && CURRENCIES.has(p?.currency) ? { amount, currency: p.currency } : null;
+}
+
+const validTime = (t, fallback) => (Number.isFinite(t) && t > 0 ? t : fallback);
+
+// The saved file is read back with the same rules as a new search; anything else is dropped.
+function readSaved(data, now = Date.now()) {
+  const list = Array.isArray(data?.searches) ? data.searches : [];
+  const out = [];
+  for (const e of list) {
+    if (out.length >= MAX_SAVED) break;
+    if (!e || typeof e !== 'object' || typeof e.league !== 'string' || typeof e.searchId !== 'string') continue;
+    if (!LEAGUE_RE.test(e.league) || !SEARCH_ID_RE.test(e.searchId)) continue;
+    if (out.some((x) => x.league === e.league && x.searchId === e.searchId)) continue;
+    const savedAt = validTime(e.savedAt, now);
+    out.push({ league: e.league, searchId: e.searchId, name: typeof e.name === 'string' ? e.name.trim().slice(0, NAME_MAX) : '', maxPrice: e.maxPrice == null ? null : validPrice(e.maxPrice), savedAt, lastUsedAt: validTime(e.lastUsedAt, savedAt) });
+  }
+  return out;
+}
+
 function searchUrl(league, searchId) {
-  return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${searchId}`;
+  return `${SITE}/trade/search/poe2/${encodeURIComponent(league)}/${searchId}`;
 }
 
 // What a socket message asks for: listing ids to fetch, a signed batch token, or a refused login.
@@ -86,10 +114,12 @@ function readMessage(data) {
 
 class LiveSearches {
   // fetchNew(search, { ids } | { token }) returns the site's listings; openSocket(url) returns a WebSocket.
-  constructor({ openSocket, fetchNew, canSign, onChange = () => {}, onFound = () => {}, onWarn = () => {}, log = () => {}, now = Date.now, timers = { set: setTimeout, clear: clearTimeout }, jitter = () => Math.random() }) {
-    Object.assign(this, { openSocket, fetchNew, canSign, onChange, onFound, onWarn, log, now, timers, jitter });
+  // onSave(entries) gets the list to keep on disk whenever it changes.
+  constructor({ openSocket, fetchNew, canSign, onChange = () => {}, onFound = () => {}, onWarn = () => {}, onSave = () => {}, log = () => {}, now = Date.now, timers = { set: setTimeout, clear: clearTimeout }, jitter = () => Math.random() }) {
+    Object.assign(this, { openSocket, fetchNew, canSign, onChange, onFound, onWarn, onSave, log, now, timers, jitter });
     this.searches = new Map();
     this.seq = 0;
+    this.closed = false;
   }
 
   list() {
@@ -111,29 +141,86 @@ class LiveSearches {
     return this.searches.get(id) ?? null;
   }
 
+  running() {
+    return [...this.searches.values()].filter((s) => s.status !== 'paused').length;
+  }
+
+  // Throws before the site is asked for a new search id that could not be used.
+  checkRoom() {
+    if (this.searches.size >= MAX_SAVED) throw new LiveError('saved-full');
+    if (this.running() >= MAX_SEARCHES) throw new LiveError('full');
+  }
+
+  find(league, searchId) {
+    return [...this.searches.values()].find((s) => s.searchId === searchId && s.league === league) ?? null;
+  }
+
   // maxPrice: { amount, currency } when the search came from the price check (shown only, the site filters by it).
   async add({ league, searchId, name = '', maxPrice = null }) {
+    if (this.closed) throw new LiveError('closed');
     if (!league || !SEARCH_ID_RE.test(String(searchId))) throw new LiveError('invalid');
-    if (this.searches.size >= MAX_SEARCHES) throw new LiveError('full');
-    if ([...this.searches.values()].some((s) => s.searchId === searchId && s.league === league)) throw new LiveError('duplicate');
-    const id = `s${++this.seq}`;
-    const s = { id, league: String(league), searchId: String(searchId), name: String(name).trim().slice(0, NAME_MAX), maxPrice, status: 'connecting', reason: '', expiresAt: 0, found: 0, socket: null, retryTimer: null, endTimer: null, warnTimer: null, retries: 0, openedAt: 0, seen: new Set(), inflight: new Set(), fails: 0, gen: 0 };
-    this.searches.set(id, s);
+    const same = this.find(String(league), String(searchId));
+    if (same && same.status !== 'paused') throw new LiveError('duplicate');
+    // Already saved but off: adding it again turns it on.
+    if (same) {
+      await this.renew(same.id);
+      return same.id;
+    }
+    this.checkRoom();
+    const s = this.entry({ league, searchId, name, maxPrice, savedAt: this.now(), lastUsedAt: this.now() });
+    s.status = 'connecting';
+    this.save();
     await this.start(s);
-    return id;
+    return s.id;
+  }
+
+  // Searches read from disk come back off: nothing connects without a click.
+  restore(entries) {
+    if (this.closed) return;
+    for (const e of entries) {
+      if (this.searches.size >= MAX_SAVED || this.find(e.league, e.searchId)) continue;
+      this.entry(e);
+    }
+    this.changed();
+  }
+
+  entry({ league, searchId, name = '', maxPrice = null, savedAt, lastUsedAt }) {
+    const id = `s${++this.seq}`;
+    const s = { id, league: String(league), searchId: String(searchId), name: String(name).trim().slice(0, NAME_MAX), maxPrice, savedAt, lastUsedAt, status: 'paused', reason: 'saved', expiresAt: 0, found: 0, socket: null, retryTimer: null, endTimer: null, warnTimer: null, retries: 0, openedAt: 0, seen: new Set(), inflight: new Set(), fails: 0, gen: 0 };
+    this.searches.set(id, s);
+    return s;
   }
 
   async renew(id) {
+    if (this.closed) throw new LiveError('closed');
     const s = this.searches.get(id);
     if (!s) throw new LiveError('missing');
     if (s.status !== 'paused') {
-      // A running search only gets its 30 minutes back.
+      // A running search only gets its full hour back.
       this.arm(s);
       return this.changed();
     }
+    if (this.running() >= MAX_SEARCHES) throw new LiveError('full');
     s.retries = 0;
     s.fails = 0;
+    s.lastUsedAt = this.now();
+    this.save();
     await this.start(s);
+  }
+
+  // Turns on the stopped ones in list order until MAX_SEARCHES run; returns how many started.
+  async startAll() {
+    if (this.closed) return 0;
+    const off = [...this.searches.values()].filter((s) => s.status === 'paused').slice(0, Math.max(0, MAX_SEARCHES - this.running()));
+    if (!off.length) return 0;
+    for (const s of off) {
+      s.retries = 0;
+      s.fails = 0;
+      s.lastUsedAt = this.now();
+    }
+    this.save();
+    await Promise.all(off.map((s) => this.start(s)));
+    return off.length;
   }
 
   remove(id) {
@@ -141,7 +228,14 @@ class LiveSearches {
     if (!s) return;
     this.halt(s);
     this.searches.delete(id);
+    this.save();
     this.changed();
+  }
+
+  // After stopAll the list is empty on purpose: writing it would wipe the saved file.
+  save() {
+    if (this.closed) return;
+    this.onSave([...this.searches.values()].map((s) => ({ league: s.league, searchId: s.searchId, name: s.name, maxPrice: s.maxPrice, savedAt: s.savedAt, lastUsedAt: s.lastUsedAt })));
   }
 
   // The game closed: every running search stops until the player renews it.
@@ -156,11 +250,13 @@ class LiveSearches {
   }
 
   stopAll() {
+    this.closed = true;
     for (const s of this.searches.values()) this.halt(s);
     this.searches.clear();
   }
 
   async start(s) {
+    if (this.closed) return;
     this.halt(s);
     s.status = 'connecting';
     s.reason = '';
@@ -341,4 +437,4 @@ function closeQuietly(socket) {
   }
 }
 
-module.exports = { LiveSearches, LiveError, parseLink, readMessage, MAX_SEARCHES, RUN_MS, WARN_MS, RETRY_MS, MAX_RETRIES, MAX_FETCH_FAILS };
+module.exports = { LiveSearches, LiveError, parseLink, readMessage, readSaved, validPrice, LEAGUE_RE, MAX_SEARCHES, MAX_SAVED, RUN_MS, WARN_MS, RETRY_MS, MAX_RETRIES, MAX_FETCH_FAILS };

@@ -11,6 +11,7 @@ const { gameBounds } = require('./game-place.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const { PAN_IDLE, panStep } = require('./tree-pan.cjs');
+const { overlayFocusable } = require('./overlay-show.cjs');
 
 // away: pinned tree hidden while the game is not in front.
 const treeState = { visible: false, away: false, booting: false, rects: [], hit: false, hitTimer: null, saveTimer: null, lastGame: '', boundsAt: 0, stopKeys: null, pan: PAN_IDLE };
@@ -63,7 +64,7 @@ function createTreeWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

@@ -91,6 +91,7 @@ export interface CraftItem {
   rarity: Rarity;
   mods: CraftMod[];
   corrupted?: boolean;
+  sanctified?: boolean;
   sockets: number;
   socketed: CraftSocket[];
   /** Rare prefixes/suffixes per side before implicits and runes (3; jewels 2). */
@@ -115,7 +116,7 @@ export interface Material {
 export interface Omen {
   id: string;
   name: string;
-  effect: 'sinistral' | 'dextral' | 'whittling' | 'greater' | 'light' | 'homogenising' | 'putrefaction' | 'echoes' | 'kurgal' | 'amanamu' | 'ulaman';
+  effect: 'sinistral' | 'dextral' | 'whittling' | 'greater' | 'light' | 'homogenising' | 'putrefaction' | 'echoes' | 'kurgal' | 'amanamu' | 'ulaman' | 'sanctify';
   // 'reveal' = when revealing desecrated.
   actions: (Action | 'reveal')[];
 }

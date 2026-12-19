@@ -1,0 +1,230 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: 40px 16px;
+  background: rgba(10, 9, 8, 0.7);
+  animation: svc-fade var(--dur) var(--ease-out);
+}
+
+.modal {
+  width: min(56rem, 100%);
+  gap: 14px;
+  padding: 20px 22px;
+  border-color: var(--line-2);
+  background: var(--panel);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+.m-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  h2 {
+    margin: 0;
+    color: var(--title);
+    font-family: var(--font-title);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+  }
+}
+
+.x {
+  display: inline-block;
+  width: 18px;
+  font-size: var(--fs-xl);
+  line-height: 18px;
+}
+
+.kinds {
+  align-self: flex-start;
+  .cnt {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    &.full {
+      background: rgba(240, 160, 75, 0.16);
+      color: var(--warn);
+    }
+  }
+}
+
+.limit {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(240, 160, 75, 0.35);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, rgba(240, 160, 75, 0.12), rgba(240, 160, 75, 0.03));
+  > app-icon {
+    margin-top: 1px;
+    color: var(--warn);
+  }
+  b {
+    display: block;
+    color: var(--title);
+    font-weight: 700;
+  }
+  span {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--copper-2);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+}
+
+.grid2.faded {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+@media (max-width: 640px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.f {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  &.full {
+    grid-column: 1 / -1;
+  }
+  .lbl {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+  input,
+  textarea {
+    padding: 8px 11px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--bg-2);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+    &:focus {
+      outline: none;
+      border-color: var(--copper-dim);
+    }
+  }
+  textarea {
+    min-height: 4.5rem;
+    resize: vertical;
+  }
+  app-select {
+    align-self: stretch;
+  }
+}
+
+.cur,
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--bg-2);
+    color: var(--text-2);
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+    transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+    &:hover {
+      border-color: var(--copper-dim);
+    }
+    &.on {
+      border-color: var(--copper);
+      background: #2e231a;
+      color: var(--copper-2);
+    }
+  }
+}
+
+.cur button {
+  padding: 4px 10px;
+  img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+}
+
+.days button {
+  min-width: 3rem;
+  padding: 6px 0;
+}
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  input {
+    color-scheme: dark;
+  }
+}
+
+.sum {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: rgba(24, 22, 19, 0.5);
+  .mid {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .end {
+    text-align: right;
+  }
+}
+
+.m-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+@keyframes svc-fade {
+  from {
+    opacity: 0;
+  }
+}

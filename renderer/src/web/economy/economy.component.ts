@@ -51,7 +51,7 @@ export class EconomyComponent implements OnInit {
 
   protected readonly navItems = computed<SideNavItem[]>(() => [
     { id: 'fav', icon: 'star', label: 'eco.favorites', count: this.state.favs().length },
-    ...KINDS.map((k) => ({ id: k.id, icon: k.icon, label: k.label })),
+    ...KINDS.map((k) => ({ id: k.id, icon: k.icon, label: k.label, section: k.section, image: k.image })),
   ]);
 
   protected readonly title = computed(() => (this.state.mode() === 'currency' && this.state.searching() ? this.i18n.t('eco.results') : ''));

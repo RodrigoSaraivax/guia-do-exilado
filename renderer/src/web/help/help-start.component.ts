@@ -7,13 +7,14 @@ import { isLayoutKey } from '../ui/key-label';
 import { assignHotkey } from '../ui/hotkey-swap';
 import { hotkeyState, type HotkeyId } from '../ui/hotkey-state';
 import { IconComponent } from '../ui/icon.component';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 import { HOTKEY_MOMENTS, TOP_HOTKEYS, hasConflict } from './help-hotkeys';
 
 const RESET_CONFIRM_MS = 4000;
 
 @Component({
   selector: 'app-help-start',
-  imports: [TPipe, IconComponent, HotkeyFieldComponent],
+  imports: [TPipe, IconComponent, HotkeyFieldComponent, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './help-start.component.html',
   styleUrl: './help-start.component.scss',

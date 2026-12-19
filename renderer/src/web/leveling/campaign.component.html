@@ -1,6 +1,6 @@
 <div class="page">
   <header class="top">
-    <nav class="tabs-line">
+    <nav class="tabs-line" appSlideInd=".on">
       @for (v of views; track v) {
         <button [class.on]="state.view() === v" (click)="state.view.set(v)">
           <app-icon [name]="viewIcon[v]" [size]="16" [stroke]="1.8" />

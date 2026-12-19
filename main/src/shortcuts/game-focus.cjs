@@ -44,6 +44,9 @@ const noticeWindow = require('../windowing/notice-window.cjs');
 // --- slot: live ---
 const liveWindow = require('../windowing/live-window.cjs');
 
+// --- slot: castles ---
+const castlesWindow = require('../windowing/castles-window.cjs');
+
 const widgets = require('../windowing/widgets.cjs');
 const { showOverlay, hideOverlay } = require('../windowing/overlay-show.cjs');
 
@@ -290,6 +293,9 @@ function pollEnv() {
 
   // --- slot: live ---
   if (!process.env.GDE_SNAPSHOT_DIR) liveWindow.setLiveGameFocus(!!fg.poeFocused);
+
+  // --- slot: castles ---
+  if (!process.env.GDE_SNAPSHOT_DIR) castlesWindow.setCastlesGameFocus(!!fg.poeFocused);
 
   updateGameElevated(fg);
   updateGameMissing(fg);

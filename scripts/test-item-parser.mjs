@@ -69,6 +69,13 @@ test('Breach Ring: cabeçalho, requisitos, ilvl e os 6 mods com tier e nome', ()
   assert.deepEqual([it.prefixes, it.suffixes, it.maxAffixes, it.advanced, it.corrupted], [2, 3, 3, true, false]);
 });
 
+test('Ventor\'s Gamble: faixas que cruzam o zero ("-29(-40-+40)", "25(25--25)") viram valor, mínimo e máximo', () => {
+  const it = parseItem(byName('items/ventors-gamble-foil-reduced.txt'));
+  const vals = it.mods.flatMap((m) => m.lines.flatMap((l) => l.filter((p) => p.value !== undefined).map((p) => [p.value, p.min, p.max])));
+  assert.deepEqual(vals, [[15, 6, 15], [12, 0, 80], [5, 0, 20], [25, 25, -25], [3, -40, 40], [-9, -40, 40], [-29, -40, 40]]);
+  assert.ok(it.mods.every((m) => m.roll === undefined || Number.isFinite(m.roll)), 'qualidade do roll NaN');
+});
+
 test('Breach Ring: valores, faixas e qualidade do roll', () => {
   const it = parseItem(byName('items/breach-ring.txt'));
   const adds = it.mods[1].lines[0];

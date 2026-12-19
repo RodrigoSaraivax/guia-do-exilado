@@ -99,6 +99,8 @@ function frequency(d, ilvl, n = 20000) {
   }
   let worst = 0;
   for (const g of expected) {
+    // Families PoE2DB has no weight for (placeholder 1) are too rare for a normal-approximation check.
+    if (g.chance * n < 5) continue;
     const got = (seen.get(g.fam + '|' + g.gen) ?? 0) / n;
     const sd = Math.sqrt((g.chance * (1 - g.chance)) / n) || 1;
     worst = Math.max(worst, Math.abs(got - g.chance) / sd);

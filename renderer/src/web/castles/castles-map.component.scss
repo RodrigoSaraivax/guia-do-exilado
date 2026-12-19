@@ -1,0 +1,422 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.mapbox {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1c160f;
+}
+
+.tools {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  border: 1px solid #4a3c2c;
+  border-radius: 10px;
+  background: rgba(20, 16, 12, 0.86);
+  button {
+    padding: 5px 11px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    cursor: pointer;
+    &:hover {
+      color: var(--text);
+    }
+    &.on {
+      background: rgba(201, 138, 82, 0.2);
+      color: #ffe9d2;
+    }
+    &.aim {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      &.on {
+        background: rgba(255, 155, 74, 0.2);
+        color: #ffd2a6;
+      }
+    }
+  }
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border: 1px solid #4a3c2c;
+  border-radius: 10px;
+  background: rgba(20, 16, 12, 0.86);
+  color: var(--muted);
+  &:focus-within {
+    border-color: var(--copper-dim);
+  }
+  input {
+    width: 13rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--fs-xs);
+    outline: none;
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+  .found {
+    color: var(--copper-2);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  .x {
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    cursor: pointer;
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
+.war {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: grab;
+  user-select: none;
+  &.grabbing {
+    cursor: grabbing;
+  }
+}
+
+.paint {
+  transition: opacity var(--dur, 0.3s);
+  &.faded {
+    opacity: 0.22;
+  }
+}
+
+// EB Garamond italic 400 is the bundled italic; sizes are em of this token.
+.labels {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: var(--fs-sm);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  pointer-events: none;
+  text {
+    fill: #f0e2c4;
+    fill-opacity: 0.72;
+    stroke: #1a140e;
+    stroke-opacity: 0.7;
+    paint-order: stroke;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    &.faded {
+      fill-opacity: 0.2;
+    }
+  }
+}
+
+.compass text {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: var(--fs-xs);
+  font-style: italic;
+}
+
+.roads {
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+  .dim {
+    opacity: 0.25;
+  }
+  .under {
+    stroke: #140d08;
+    stroke-width: 3;
+    stroke-opacity: 0.45;
+  }
+  .front-under {
+    stroke-width: 3.2;
+    stroke-opacity: 0.5;
+  }
+  .same {
+    stroke-width: 1.2;
+    stroke-opacity: 0.6;
+  }
+  .front {
+    stroke: #ff7a4a;
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    stroke-opacity: 0.9;
+  }
+  .hot {
+    stroke: #fff1d6;
+    stroke-width: 2.2;
+    stroke-dasharray: 6 4;
+  }
+  .route-under {
+    stroke: #2a1006;
+    stroke-width: 5;
+    stroke-opacity: 0.7;
+  }
+  .route {
+    stroke: #ffb25a;
+    stroke-width: 2.4;
+    stroke-dasharray: 8 3;
+    animation: cw-flow 1.2s linear infinite;
+    animation-play-state: var(--loop-play, running);
+  }
+}
+
+.reticle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cw-spin 14s linear infinite;
+  animation-play-state: var(--loop-play, running);
+}
+
+@keyframes cw-flow {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+@keyframes cw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.k {
+  cursor: pointer;
+  transition: opacity 0.2s;
+  &.dim {
+    opacity: 0.35;
+  }
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--title);
+  }
+}
+
+// Only a gentle pulse, and only with full motion (MotionService pauses it; Windows "reduce motion" stops it).
+.siege-ring {
+  animation: cw-siege 1.2s ease-in-out infinite alternate;
+  animation-play-state: var(--loop-play, running);
+}
+
+@keyframes cw-siege {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .siege-ring,
+  .roads .route,
+  .reticle {
+    animation: none;
+  }
+}
+
+.tags {
+  pointer-events: none;
+  > g {
+    transition: opacity 0.2s;
+  }
+  .dim {
+    opacity: 0.45;
+  }
+  foreignObject {
+    overflow: visible;
+  }
+}
+
+.tagbox {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  &.left {
+    justify-content: flex-end;
+  }
+}
+
+// Attack and blood moon pill, on the map and in the legend.
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: 99px;
+  background: #b3261e;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  &.moon {
+    background: #6e1020;
+    color: #ffd9de;
+  }
+  .glyph {
+    flex: none;
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  max-width: calc(100% - 80px);
+  padding: 5px 12px;
+  border: 1px solid #4a3c2c;
+  border-radius: 10px;
+  background: rgba(20, 16, 12, 0.86);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  > .tag {
+    gap: 4px;
+  }
+  .lg-shield {
+    width: 22px;
+    height: 26px;
+  }
+}
+
+.zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #4a3c2c;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(20, 16, 12, 0.86);
+  button {
+    width: 34px;
+    height: 32px;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font-size: var(--fs-lg);
+    line-height: 1;
+    cursor: pointer;
+    &:hover,
+    &:focus-visible {
+      color: var(--title);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    & + button {
+      border-top: 1px solid #4a3c2c;
+    }
+    &.fit {
+      font-size: var(--fs-sm);
+    }
+  }
+}
+
+.tip {
+  position: absolute;
+  z-index: 5;
+  min-width: 15rem;
+  padding: 10px 12px;
+  border: 1px solid var(--copper-dim);
+  border-radius: 10px;
+  background: rgba(24, 21, 18, 0.97);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+  .tt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: var(--title);
+    font-family: var(--font-title);
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    color: var(--muted);
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+}
+
+.pill.red {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(236, 106, 90, 0.18);
+  color: #ff9a8c;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.sbar {
+  height: 5px;
+  margin: 6px 0 4px;
+  border-radius: 9px;
+  background: #3a322a;
+  overflow: hidden;
+  span {
+    display: block;
+    height: 100%;
+  }
+}

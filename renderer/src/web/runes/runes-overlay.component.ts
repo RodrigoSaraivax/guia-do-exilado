@@ -24,10 +24,11 @@ import {
   type RewardDef,
   type RewardRow,
 } from './runes-logic';
+import { ninjaImage } from '../ui/ninja-image';
 
-const CDN = 'https://web.poecdn.com';
 const CORE_NAMES: Record<string, string> = { exalted: 'Exalted Orb', chaos: 'Chaos Orb', divine: 'Divine Orb' };
 const MAX_ROWS = 80;
+const EXTRA_TYPES = ['Ritual', 'Verisium'];
 
 interface PriceView {
   text: string;
@@ -135,7 +136,8 @@ export class RunesOverlayComponent implements AfterViewInit, OnDestroy {
       const league = wanted && l.data.list.some((x) => x.id === wanted) ? wanted : l.data.suggested;
       this.league.set(l.data.list.find((x) => x.id === league)?.text ?? league);
       await this.waitDefs();
-      const cats = [...new Set(['Currency', ...this.defs().map((d) => d.cat)])];
+      // Ritual and Verisium: poe.ninja lists the Sagas and Alloys there.
+      const cats = [...new Set(['Currency', ...this.defs().map((d) => d.cat), ...EXTRA_TYPES])];
       const answers = await Promise.all(cats.map((cat) => bridge.price.ninja(league, cat).then((r) => ({ cat, r }))));
       if (my !== this.loadSeq) return;
       const lines: PriceLine[] = [];
@@ -147,7 +149,7 @@ export class RunesOverlayComponent implements AfterViewInit, OnDestroy {
         }
         if (!r.data) continue;
         if (cat === 'Currency' || !Object.keys(this.rates()).length) this.rates.set(r.data.rates);
-        for (const l of Object.values(r.data.lines)) lines.push({ name: l.name, cat, div: l.value, image: l.image ? CDN + l.image : '' });
+        for (const l of Object.values(r.data.lines)) lines.push({ name: l.name, cat, div: l.value, image: ninjaImage(l.image ?? '') });
       }
       this.lines.set(lines);
       if (!lines.length && failed) this.error.set(failed);

@@ -1,19 +1,20 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, effect, inject, signal, viewChild } from '@angular/core';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { CraftDataService } from './craft-data.service';
 import { firstUnrevealed } from './craft-engine';
+import { CraftHistoryComponent } from './craft-history.component';
 import { CraftItemComponent } from './craft-item.component';
 import { CraftMaterialsComponent } from './craft-materials.component';
 import { CraftPoolComponent } from './craft-pool.component';
 import { CraftSetupComponent } from './craft-setup.component';
 import { CraftSpendingComponent } from './craft-spending.component';
-import type { CraftSocket, Material, Omen } from './craft-types';
+import type { Material, Omen } from './craft-types';
 import { CraftState, DEFAULT_SLUG } from './craft.state';
 
 @Component({
   selector: 'app-craft',
-  imports: [TPipe, IconComponent, CraftMaterialsComponent, CraftSetupComponent, CraftItemComponent, CraftPoolComponent, CraftSpendingComponent],
+  imports: [TPipe, IconComponent, CraftMaterialsComponent, CraftSetupComponent, CraftItemComponent, CraftPoolComponent, CraftSpendingComponent, CraftHistoryComponent],
   providers: [CraftState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './craft.component.html',
@@ -27,7 +28,16 @@ export class CraftComponent implements OnInit {
   protected readonly cursorEl = viewChild<ElementRef<HTMLElement>>('cursor');
   protected readonly tipEl = viewChild<ElementRef<HTMLElement>>('tip');
 
+  private readonly ready = signal(false);
+
   constructor() {
+    effect(() => {
+      const raw = this.cd.pendingImport();
+      if (!raw || !this.ready()) return;
+      this.cd.pendingImport.set(null);
+      // A failed import must not leave the screen without a class.
+      void this.state.importText(raw).then((ok) => (ok || this.state.data() ? undefined : this.state.pickClass(DEFAULT_SLUG)));
+    });
     effect(() => {
       const item = this.state.item();
       const session = {
@@ -68,44 +78,30 @@ export class CraftComponent implements OnInit {
         this.state.keepOmens.set(s.keepOmens);
         this.state.repeat.set(s.repeat);
       } catch {
-        this.state.failed.set(true);
+        // A saved class that no longer exists (renamed in a patch) opens the default one.
+        await this.state.pickClass(DEFAULT_SLUG);
       } finally {
         this.state.loading.set(false);
         this.state.restored = true;
+        this.ready.set(true);
       }
       return;
     }
     this.state.restored = true;
-    await this.state.pickClass(DEFAULT_SLUG);
+    if (!this.cd.pendingImport()) await this.state.pickClass(DEFAULT_SLUG);
+    this.ready.set(true);
   }
 
   protected desc(m: Material): string {
-    const lang = this.state.lang();
-    switch (m.action) {
-      case 'essence': {
-        const key = m.tier === 'alloy' ? 'craft.desc.alloy' : m.tier === 'perfect' || m.tier === 'corrupted' ? 'craft.desc.essencePerfect' : 'craft.desc.essence';
-        return this.i18n.t(key) + (m.row ? ' ' + this.state.rowText(m.row) : '');
-      }
-      case 'desecrate':
-        return this.i18n.t(m.altered ? 'craft.desc.altered' : 'craft.desc.desecrate') + (m.maxIlvl ? ' ' + this.i18n.t('craft.maxIlvl', { n: m.maxIlvl }) : '');
-      case 'flux':
-        return this.i18n.t('craft.desc.' + m.id.replace(':', '.'));
-      case 'socket': {
-        const s = m.socket as CraftSocket;
-        return this.i18n.t('craft.desc.socket') + ' ' + (lang === 'pt' && s.pt ? s.pt : s.en);
-      }
-      default:
-        return this.i18n.t('craft.desc.' + m.action);
-    }
+    return this.state.matDesc(m);
   }
 
   protected omenDesc(o: Omen): string {
-    return this.i18n.t('craft.desc.omen', { effect: this.i18n.t('craft.omenFx.' + o.effect) });
+    return this.state.omenDesc(o);
   }
 
   protected priceOf(name: string): string {
-    const ex = this.cd.info1(name)?.ex;
-    return ex == null ? this.i18n.t('craft.noPrice') : this.state.fmt(ex) + ' ex';
+    return this.state.priceOf(name);
   }
 
   protected firstUnrevealedUi(): boolean {

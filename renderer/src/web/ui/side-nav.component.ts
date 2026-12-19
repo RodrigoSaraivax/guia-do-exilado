@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from './icon.component';
+import { SlideIndicatorDirective } from './slide-indicator.directive';
 
 export interface SideNavItem {
   id: string;
@@ -9,6 +10,8 @@ export interface SideNavItem {
   count?: number;
   section?: string;
   image?: string;
+  /** Copper highlight, for an entry that stands apart from the list (the author's filters). */
+  accent?: boolean;
 }
 
 const COLLAPSED_KEY = 'gde.sidenav.collapsed';
@@ -26,7 +29,7 @@ const collapsedState = signal(savedCollapsed());
 
 @Component({
   selector: 'app-side-nav',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './side-nav.component.html',
   styleUrl: './side-nav.component.scss',

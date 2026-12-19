@@ -124,4 +124,4 @@ function registerAnointsIpc() {
   clipboardWatch.registerItemRoute('emotion', takeEmotionStack, emotionRouteEnabled);
 }
 
-Object.assign(exports, { registerAnointsIpc, searchInGame, staleStock });
+Object.assign(exports, { registerAnointsIpc, searchInGame, staleStock, bringGame });

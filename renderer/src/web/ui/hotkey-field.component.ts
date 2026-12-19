@@ -5,6 +5,7 @@ import { TPipe } from '../i18n/i18n';
 import type { AppConfig } from '../background/models';
 import { isLayoutKey, singleKeyName } from './key-label';
 import { assignHotkey } from './hotkey-swap';
+import { isOverlayKey } from './overlay-keys';
 
 export type HotkeyName = keyof AppConfig['hotkeys'];
 
@@ -32,10 +33,23 @@ const ELECTRON_KEY = /^([A-Z0-9]|F([1-9]|1\d|2[0-4])|Space|Tab|Capslock|NumLock|
     (keydown)="capture($event)"
     [title]="'settings.hk.hint' | t"
     [attr.aria-label]="label() || null"
-  />`,
+  />
+  @if (overlayClash()) {
+    <small class="warn" role="note">{{ 'settings.hk.overlay' | t }}</small>
+  }`,
   styles: `
     :host {
-      display: inline-block;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .warn {
+      max-width: 220px;
+      color: var(--warn);
+      font-size: var(--fs-xs);
+      line-height: 1.3;
+      text-align: center;
     }
     .hk {
       width: 150px;
@@ -95,6 +109,8 @@ export class HotkeyFieldComponent implements OnDestroy {
     bridge.env.keyCapture(on);
   }
   protected readonly value = computed(() => this.cfg.config().hotkeys[this.name()]);
+  // Keys inside an open overlay are read by that window, so the graphics card overlay cannot take them.
+  protected readonly overlayClash = computed(() => !this.single() && !this.waiting() && isOverlayKey(this.value()));
 
   protected capture(ev: KeyboardEvent): void {
     if (ev.key === 'Tab') return; // Tab / Shift+Tab move between fields (never captured)

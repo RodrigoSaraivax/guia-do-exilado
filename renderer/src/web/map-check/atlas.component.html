@@ -5,7 +5,7 @@
       <input type="checkbox" [checked]="follow()" (change)="follow.set($any($event.target).checked)" />
       {{ 'atlas.follow' | t }}
     </label>
-    <div class="rows">
+    <div class="rows" appSlideInd=".row.on" slideAxis="y">
       @for (m of list(); track m.id) {
         <button class="row" [class.on]="selected()?.id === m.id" (click)="pick(m.id)">
           <span class="n">{{ m.name }}</span>
@@ -37,6 +37,7 @@
         }
       </div>
 
+      <div class="orn-rule"></div>
       <div class="stats-head">
         <h3>{{ 'atlas.yours' | t }}</h3>
         <label>

@@ -40,9 +40,11 @@ same(bd.parseSkillSets('<PathOfBuilding2></PathOfBuilding2>'), [], 'build sem ge
 const specs = bd.parseTreeSpecs(xml);
 same(specs, [
   { id: 1, title: 'Leveling', active: false, treeVersion: '0_4', classId: 2, ascendClassId: 1, nodes: [100, 200, 300] },
-  { id: 2, title: '', active: true, treeVersion: '0_5', classId: 2, ascendClassId: 2, nodes: [100, 200, 300, 400, 500], set1: [400] },
+  { id: 2, title: '', active: true, treeVersion: '0_5', classId: 2, ascendClassId: 2, nodes: [100, 200, 300, 400, 500], set1: [400], str: [200, 500], int: [300] },
 ], 'árvores');
 same(bd.parseTreeSpecs('<PathOfBuilding2/>'), [], 'build sem árvore');
+const real = bd.parseTreeSpecs(fs.readFileSync(path.join(root, 'scripts/fixtures/follow/pob-zahduk.xml'), 'utf8')).find((s) => s.str);
+same(real && [real.str.length, real.dex.length, real.int.length], [11, 6, 23], 'atributo escolhido nos pontos (AttributeOverride)');
 
 same(bd.parseBuildMeta(xml), { className: 'Ranger', ascendClassName: 'Pathfinder', level: 90, targetVersion: '0_1' }, 'cabeçalho');
 same(Object.keys(bd.parseBuildData(xml)), ['meta', 'skillSets', 'treeSpecs'], 'parseBuildData');

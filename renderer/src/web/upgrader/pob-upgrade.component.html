@@ -170,6 +170,9 @@
           <div class="checks">
             <label class="check"><input type="checkbox" [ngModel]="includeCorrupted()" (ngModelChange)="includeCorrupted.set($event)" /> {{ 'pob.up.o.corrupted' | t }}</label>
             <label class="check"><input type="checkbox" [ngModel]="includeMirrored()" (ngModelChange)="includeMirrored.set($event)" /> {{ 'pob.up.o.mirrored' | t }}</label>
+            @if (slotUnique()) {
+              <label class="check" [title]="itemName(slotUnique())"><input type="checkbox" [ngModel]="onlyUnique()" (ngModelChange)="onlyUnique.set($event)" /> {{ 'pob.up.o.onlyUnique' | t }}</label>
+            }
           </div>
         </div>
 
@@ -205,7 +208,7 @@
         <div class="box wide url">
           <h3>{{ 'pob.up.url.title' | t }}</h3>
           <p class="box-sub">{{ 'pob.up.url.sub' | t }}</p>
-          <input type="url" placeholder="https://www.pathofexile.com/trade2/search/..." [ngModel]="pasteUrl()" (ngModelChange)="pasteUrl.set($event)" [attr.aria-label]="'pob.up.url.title' | t" />
+          <input type="url" placeholder="https://pathofexile2.com/trade/search/..." [ngModel]="pasteUrl()" (ngModelChange)="pasteUrl.set($event)" [attr.aria-label]="'pob.up.url.title' | t" />
           <div class="acts-end">
             <button class="btn small primary" [disabled]="searching() || !pasteUrl().trim()" (click)="runUrlSearch()">{{ 'pob.up.url.run' | t }}</button>
           </div>
@@ -258,7 +261,7 @@
         <p class="empty">{{ 'pob.up.r.empty' | t }}</p>
       } @else {
         <div class="split">
-          <div class="list" role="listbox" [attr.aria-label]="'pob.up.r.title' | t">
+          <div class="list" role="listbox" appSlideInd=".row.on" slideAxis="y" [attr.aria-label]="'pob.up.r.title' | t">
             @for (it of items(); track it.id; let i = $index) {
               <button class="row" role="option" [class.on]="active()?.id === it.id" [attr.aria-selected]="active()?.id === it.id" (click)="selectedId.set(it.id)">
                 <span class="rank">{{ i + 1 }}</span>

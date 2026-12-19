@@ -1,6 +1,6 @@
 {
   "name": "guia-do-exilado",
-  "version": "0.9.3",
+  "version": "0.12.0",
   "scripts": {
     "ng": "ng",
     "test": "node scripts/run-tests.mjs",
@@ -10,18 +10,29 @@
     "check:ipc": "node scripts/check-ipc.mjs",
     "test:craft": "node --no-warnings scripts/test-craft-engine.mjs",
     "test:craft-classes": "node --no-warnings scripts/test-craft-classes.mjs",
+    "test:craft-import": "node --no-warnings scripts/test-craft-import.mjs",
+    "test:craft-matrix": "node --no-warnings scripts/test-craft-matrix.mjs",
+    "test:craft-tactics": "node --no-warnings scripts/test-craft-tactics.mjs",
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
+    "test:map-regex": "node --no-warnings scripts/test-map-regex.mjs",
     "test:vendor": "node --no-warnings scripts/test-vendor-classes.mjs",
     "test:lang": "node --no-warnings scripts/test-item-lang.mjs",
     "test:stat-match": "node --no-warnings scripts/test-stat-match.mjs",
     "test:trade": "node --no-warnings scripts/test-waystone-trade.mjs",
-    "test:tablets": "node --no-warnings scripts/test-tablet-trade.mjs",
+    "test:mod-search": "node --no-warnings scripts/test-mod-search.mjs",
+    "test:mod-trade": "node --no-warnings scripts/test-mod-trade.mjs",
     "test:upgrade": "node --no-warnings scripts/test-upgrade-search.mjs",
     "test:rate-gate": "node --no-warnings scripts/test-rate-gate.mjs",
     "test:travel": "node --no-warnings scripts/test-hideout-travel.mjs",
     "test:live": "node --no-warnings scripts/test-live-search.mjs",
+    "test:castles": "node --no-warnings scripts/test-castles.mjs",
+    "test:patrimony": "node --no-warnings scripts/test-patrimony.mjs",
+    "test:patrimony-view": "node --no-warnings scripts/test-patrimony-view.mjs",
+    "test:services": "node --no-warnings scripts/test-services.mjs",
+    "test:services-worker": "node --no-warnings scripts/test-services-worker.mjs",
     "test:timer": "node --no-warnings scripts/test-timer-reset.mjs",
     "test:character": "node --no-warnings scripts/test-character-pick.mjs",
+    "test:character-diff": "node --no-warnings scripts/test-character-diff.mjs",
     "test:item-log": "node --no-warnings scripts/test-item-log.mjs",
     "test:progress-export": "node --no-warnings scripts/test-progress-export.mjs",
     "test:focus": "node --no-warnings scripts/test-drop-focusable.mjs",
@@ -29,7 +40,9 @@
     "test:clip-restore": "node --no-warnings scripts/test-clipboard-restore.mjs",
     "test:verdict": "node --no-warnings scripts/test-pob-verdict.mjs",
     "test:card-tiers": "node --no-warnings scripts/test-card-tiers.mjs",
+    "test:unique-search": "node --no-warnings scripts/test-unique-search.mjs",
     "test:lootfilter": "node --no-warnings scripts/test-lootfilter.mjs",
+    "test:author-filters": "node --no-warnings scripts/test-author-filters.mjs",
     "test:tree": "node --no-warnings scripts/test-tree-geometry.mjs",
     "test:keys": "node --no-warnings scripts/test-one-press.mjs",
     "test:stash": "node --no-warnings scripts/test-stash-layout.mjs",
@@ -40,6 +53,7 @@
     "test:gems": "node --no-warnings scripts/test-gems.mjs",
     "test:follow": "node --no-warnings scripts/test-follow.mjs",
     "test:follow-import": "node --no-warnings scripts/test-follow-import.mjs",
+    "test:follow-art": "node --no-warnings scripts/test-follow-art.mjs",
     "test:worker": "node --no-warnings scripts/test-pob-worker.mjs",
     "test:obs": "node --no-warnings scripts/test-obs-server.mjs",
     "test:runes": "node --no-warnings scripts/test-runes.mjs",
@@ -63,8 +77,13 @@
     "test:lootfilter-text": "node --no-warnings scripts/test-lootfilter-text.mjs",
     "test:compare-text": "node --no-warnings scripts/test-compare-text.mjs",
     "test:follow-payloads": "node --no-warnings scripts/test-follow-payloads.mjs",
+    "test:character-import": "node --no-warnings scripts/test-character-import.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
+    "test:linux-paths": "node --no-warnings scripts/test-linux-paths.mjs",
+    "test:linux-x11": "node --no-warnings scripts/test-linux-x11.mjs",
     "test:div-rate": "node --no-warnings scripts/test-div-rate.mjs",
+    "test:ninja-uniques": "node --no-warnings scripts/test-ninja-uniques.mjs",
+    "test:dataparser-safety": "node --no-warnings scripts/test-dataparser-safety.mjs",
     "runes:data": "node dataParser/import-poe2db-runeshape.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
     "craft:data": "node dataParser/import-poe2db-craft.mjs",
@@ -76,11 +95,14 @@
     "items:catalog": "node dataParser/build-item-catalog.mjs",
     "icons:bases": "node dataParser/build-base-icons.mjs",
     "icons:equipment": "node dataParser/build-equipment-icons.mjs",
+    "icons:uniques": "node dataParser/build-unique-icons.mjs",
     "icons:quest": "node dataParser/import-quest-icons.mjs",
+    "icons:castles": "node dataParser/import-castles-art.mjs",
     "electron": "electron .",
     "app": "npm run build && electron .",
     "dev": "npm run content && concurrently -k -n ng,electron \"ng serve --port 4300\" \"wait-on http-get://localhost:4300 && node scripts/dev-electron.mjs\"",
     "dist": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux AppImage",
     "dist:dir": "npm run build && electron-builder --win --dir",
     "dist:teste": "npm run build && electron-builder --win portable --config.directories.output=release-teste",
     "icon": "electron scripts/make-icon.cjs"
@@ -123,6 +145,7 @@
     "@parcel/watcher": false
   },
   "description": "Guia do Exilado — Act Tracker e Regex para Path of Exile 2 (pt-BR)",
+  "desktopName": "guia-do-exilado.desktop",
   "license": "MIT",
   "author": "Guia do Exilado",
   "main": "main/src/main.cjs",
@@ -179,6 +202,29 @@
     },
     "portable": {
       "artifactName": "${productName}-${version}-portatil.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "syncDesktopName": true,
+      "artifactName": "${productName}-${version}-linux.${ext}",
+      "synopsis": "Guia do Exilado para Path of Exile 2"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "appImage": {
+      "executableArgs": [
+        "--ozone-platform=x11"
+      ]
     },
     "compression": "maximum",
     "electronLanguages": [

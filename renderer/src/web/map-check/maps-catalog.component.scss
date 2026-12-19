@@ -39,27 +39,6 @@
   color: var(--text-2);
 }
 
-.tabs {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.tabs button {
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  cursor: pointer;
-}
-
-.tabs button.on {
-  border-color: var(--copper);
-  color: var(--copper-2);
-}
-
 .cat-list {
   max-height: 420px;
   overflow-y: auto;
@@ -86,7 +65,7 @@
   z-index: 1;
   padding: 10px 2px;
   border-bottom: 1px solid var(--line);
-  background: #130f0b;
+  background: var(--glass-solid);
   color: var(--text-2);
   font-size: var(--fs-xs);
   letter-spacing: 0.08em;

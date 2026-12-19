@@ -23,7 +23,7 @@ const LINE_TAG = /\s*\((implicit|rune|enchant|crafted|fractured|desecrated)\)$/i
 // Same test as the item parser: a block without mod headers is mods only if every line has a number or a tag; else it is lore.
 const isLore = (b: string[]) => !b.some((l) => MOD_HEADER.test(l)) && !b.every((l) => /\d/.test(l) || LINE_TAG.test(l));
 // The range is for crafters; the card shows the rolled value.
-const VALUE_RANGE = /(\d)\(-?[\d.]+(?:--?[\d.]+)?\)/g;
+const VALUE_RANGE = /(\d)\([+-]?\d+(?:\.\d+)?(?:[-–][+-]?\d+(?:\.\d+)?)?\)/g;
 const FLAG_LINE = /^(Corrupted|Sanctified|Mirrored|Unidentified|Fractured Item|Split|Corrompido|Santificado|Espelhado|N[ãa]o Identificado|Item Fraturado|Item Rompido|Dividido)$/i;
 // Order matters: "quarterstaff" before "staff", "crossbow" before "bow".
 const WEAPON_WORDS = ['crossbow', 'bow', 'wand', 'sceptre', 'quarterstaff', 'staff', 'mace', 'axe', 'spear', 'claw', 'dagger', 'flail', 'quiver', 'focus', 'buckler', 'shield', 'targe'];

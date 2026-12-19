@@ -15,7 +15,7 @@
 </app-page-head>
 
 <div class="diary">
-  <aside class="side">
+  <aside class="side" appSlideInd=".nrow.on" slideAxis="y">
     <input class="search" type="text" [placeholder]="'notes.search' | t" [ngModel]="search()" (ngModelChange)="search.set($event)" />
 
     @if (pinned().length) {

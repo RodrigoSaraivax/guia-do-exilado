@@ -73,6 +73,12 @@ same(qm('divine'), 'Divine Orb', 'enter: item fora da lista, único');
 same(qm('3x'), null, 'enter: só quantidade');
 const two = rn.buildRows([{ name: 'Rune of Reach', cat: 'Runes', qty: [1] }], [{ name: 'Rune of Reach', cat: 'Runes', div: 1, image: '' }, { name: 'Greater Rune of Reach', cat: 'Runes', div: 2, image: '' }]);
 same(rn.quickMatch(two, 'reach')?.name ?? null, 'Rune of Reach', 'enter: só uma conhecida entre as achadas');
+// poe.ninja lists Sagas in Ritual and Alloys in Verisium: the reward keeps its category and still gets the price.
+const moved = rn.buildRows(
+  [{ name: "Vorana's Saga", cat: 'Expedition', qty: [1] }, { name: 'Adaptive Alloy', cat: 'Currency', qty: [1] }],
+  [{ name: "Vorana's Saga", cat: 'Ritual', div: 0.12, image: '' }, { name: 'Adaptive Alloy', cat: 'Verisium', div: 0.3, image: '' }, { name: 'Omen of Light', cat: 'Ritual', div: 1, image: '' }],
+);
+same(moved.map((r) => [r.name, r.cat, r.div, r.known]), [["Vorana's Saga", 'Expedition', 0.12, true], ['Adaptive Alloy', 'Currency', 0.3, true]], 'preço: saga e liga em outra página do poe.ninja');
 
 let picks = rn.addPick([], 'Greater Orb of Augmentation', 3);
 picks = rn.addPick(picks, 'Warding Rune of Reinforcement', 1);

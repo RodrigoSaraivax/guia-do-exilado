@@ -222,25 +222,60 @@ export function numberAtLeast(n: number): string {
 // Exactly one whole number on the line.
 export const hasMin = (l: StatLine): boolean => l.en.split('#').length === 2 && l.max >= 2;
 
-export type ModMode = 'any' | 'all' | 'affix';
+export type ModMode = 'any' | 'all' | 'affix' | 'atleast';
 
 export interface ModSearchInput {
   // Each already an "a|b" group.
   required: string[];
   picked: { key: string; gen: number; min: number }[];
   mode: ModMode;
+  // Keys the item must not have.
+  avoid?: string[];
 }
 
-export function buildModSearch(input: ModSearchInput, tokens: ModTokens): { text: string; over: boolean } {
-  const terms = input.required.filter(Boolean);
-  const of = (list: ModSearchInput['picked']) => list.map((p) => tokens.term(p.key, p.min)).filter(Boolean);
-  if (input.mode === 'all') terms.push(...of(input.picked));
-  else if (input.mode === 'affix') {
-    terms.push(of(input.picked.filter((p) => p.gen === 1)).join('|'), of(input.picked.filter((p) => p.gen === 2)).join('|'));
-  } else terms.push(of(input.picked).join('|'));
-  const text = terms
+export interface ModSearch {
+  text: string;
+  // Even the required terms pass the game limit.
+  over: boolean;
+  // Wanted or avoided keys left out (no token, or past the limit).
+  cut: string[];
+}
+
+const quote = (terms: string[]) =>
+  terms
     .filter(Boolean)
     .map((t) => `"${t}"`)
     .join(' ');
-  return { text, over: text.length > SEARCH_LIMIT };
+
+// Over the limit: required terms stay, then wanted mods in pick order, then avoided ones; whatever does not fit goes to `cut`.
+export function buildModSearch(input: ModSearchInput, tokens: ModTokens): ModSearch {
+  const required = input.required.filter(Boolean);
+  const cut: string[] = [];
+  const tokenOf = (key: string, min = 0) => {
+    const t = tokens.term(key, min);
+    if (!t) cut.push(key);
+    return t;
+  };
+  const want = input.picked.map((p) => ({ gen: p.gen, key: p.key, t: tokenOf(p.key, p.min) })).filter((p) => p.t);
+  // Not yet confirmed in game: "!" before a term hides items that match it (one term per avoided mod).
+  const avoid = (input.avoid ?? []).filter((k) => !input.picked.some((p) => p.key === k)).map((key) => ({ key, t: tokenOf(key) })).filter((a) => a.t);
+  const wantTerms = (list: typeof want): string[] => {
+    if (input.mode === 'all') return list.map((w) => w.t);
+    if (input.mode === 'affix') return [1, 2].map((g) => list.filter((w) => w.gen === g).map((w) => w.t).join('|'));
+    return [list.map((w) => w.t).join('|')];
+  };
+  const compose = (w: typeof want, a: typeof avoid) => quote([...required, ...wantTerms(w), ...a.map((x) => '!' + x.t)]);
+  const base = quote(required);
+  if (base.length > SEARCH_LIMIT) return { text: base, over: true, cut: [...cut, ...want.map((w) => w.key), ...avoid.map((a) => a.key)] };
+  const kept: typeof want = [];
+  for (const w of want) {
+    if (compose([...kept, w], []).length > SEARCH_LIMIT) cut.push(w.key);
+    else kept.push(w);
+  }
+  const keptAvoid: typeof avoid = [];
+  for (const a of avoid) {
+    if (compose(kept, [...keptAvoid, a]).length > SEARCH_LIMIT) cut.push(a.key);
+    else keptAvoid.push(a);
+  }
+  return { text: compose(kept, keptAvoid), over: false, cut };
 }

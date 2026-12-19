@@ -37,10 +37,19 @@ if (Test-Path -LiteralPath $unpacked) {
 
 # The tag goes on the commit that was built: clean tree, already pushed.
 if (git status --porcelain --untracked-files=no) { throw 'Ha mudancas sem commit: o pacote nao bate com o que vai para o GitHub.' }
+# electron-builder packs new files too (main/src/**): one outside git would ship without being in the tagged commit.
+$untracked = @(git ls-files --others --exclude-standard)
+if ($LASTEXITCODE -ne 0) { throw 'Nao deu para listar os arquivos fora do git (git ls-files falhou).' }
+if ($untracked.Count) { throw ('Arquivos novos fora do git (adicione ou ignore): ' + (($untracked | Select-Object -First 10) -join ', ')) }
 git fetch -q origin main
+if ($LASTEXITCODE -ne 0) { throw 'Nao deu para buscar o main do GitHub (git fetch falhou).' }
 $head = (git rev-parse HEAD).Trim()
 if ($head -ne (git rev-parse origin/main).Trim()) { throw 'O commit atual nao esta no GitHub (faca o push antes).' }
-if (git ls-remote --tags origin "refs/tags/$Tag") { throw "A tag $Tag ja existe no GitHub." }
+# --exit-code: 0 = the tag exists, 2 = absent, anything else = git could not ask GitHub.
+git ls-remote --exit-code --tags origin "refs/tags/$Tag" | Out-Null
+$tagCheck = $LASTEXITCODE
+if ($tagCheck -eq 0) { throw "A tag $Tag ja existe no GitHub." }
+if ($tagCheck -ne 2) { throw 'Nao deu para conferir as tags no GitHub (git ls-remote falhou).' }
 
 # git credential requires LF; the PowerShell pipe sends CRLF, so it goes through a file.
 $inFile = Join-Path $env:TEMP ('gde-cred-' + [guid]::NewGuid() + '.txt')
@@ -49,6 +58,9 @@ try { $cred = cmd /c "git credential fill < `"$inFile`"" } finally { Remove-Item
 $token = ($cred | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
 if (-not $token) { throw 'Sem credencial do GitHub. Faca um git push antes para logar.' }
 $h = @{ Authorization = "Bearer $token"; 'User-Agent' = 'guia-do-exilado-release'; Accept = 'application/vnd.github+json' }
+# A draft left by a failed run has no tag yet: two drafts of the same version could be published by mistake.
+$old = Invoke-RestMethod -Headers $h -Uri "https://api.github.com/repos/$Repo/releases?per_page=100" | Where-Object { $_.tag_name -eq $Tag }
+if ($old) { throw "Ja existe uma Release (talvez rascunho) com a tag $Tag; apague no GitHub antes." }
 
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 # Everything is checked before touching GitHub: the app updater must never see a release without its files.
@@ -61,29 +73,34 @@ $asarTime = (Get-Item -LiteralPath $asarPath).LastWriteTime
 # Last commit that changed what goes into the package (scripts, data importers and docs stay out of it).
 $appTime = [DateTimeOffset]::FromUnixTimeSeconds([long](git log -1 --format=%ct HEAD -- . ':!scripts' ':!dataParser' ':!docs' ':!.github' ':!*.md')).LocalDateTime
 if ($asarTime -lt $appTime) { throw 'O pacote e mais antigo que o ultimo commit do app: rode npm run dist de novo.' }
-foreach ($f in $files) {
-  if (-not (Test-Path -LiteralPath $f.Path)) { throw "Arquivo nao encontrado: $($f.Path)" }
-  $item = Get-Item -LiteralPath $f.Path
-  # The EXEs come out of the same npm run dist as the scanned app.asar, a few minutes after it.
-  $gap = ($item.LastWriteTime - $asarTime).TotalMinutes
-  if ($gap -lt 0 -or $gap -gt 30) { throw "$($f.Name) nao e do mesmo build que o app.asar conferido: rode npm run dist de novo." }
-  # The copy is what gets hashed and sent: the portable EXE may be open (being tested) and locked for reading.
-  $f.Tmp = Join-Path $env:TEMP ('gde-up-' + $f.Name)
-  Copy-Item -LiteralPath $f.Path -Destination $f.Tmp -Force
-  $f.Size = (Get-Item -LiteralPath $f.Tmp).Length
-  $f.Sha = (Get-FileHash -LiteralPath $f.Tmp -Algorithm SHA256).Hash.ToLower()
-}
-$notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile))
-Assert-NoPrivate $notes 'notas da versao'
-$body = @{ tag_name = $Tag; target_commitish = $head; name = "Guia do Exilado $Tag"; body = $notes; draft = $true; prerelease = $false } | ConvertTo-Json
-$rel = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$Repo/releases" -Headers $h -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8'
+# Every temp copy is deleted even when a check, the draft or an upload fails halfway.
+try {
+  foreach ($f in $files) {
+    if (-not (Test-Path -LiteralPath $f.Path)) { throw "Arquivo nao encontrado: $($f.Path)" }
+    $item = Get-Item -LiteralPath $f.Path
+    # The EXEs come out of the same npm run dist as the scanned app.asar, a few minutes after it.
+    $gap = ($item.LastWriteTime - $asarTime).TotalMinutes
+    if ($gap -lt 0 -or $gap -gt 30) { throw "$($f.Name) nao e do mesmo build que o app.asar conferido: rode npm run dist de novo." }
+    # The copy is what gets hashed and sent: the portable EXE may be open (being tested) and locked for reading.
+    $f.Tmp = Join-Path $env:TEMP ('gde-up-' + $f.Name)
+    Copy-Item -LiteralPath $f.Path -Destination $f.Tmp -Force
+    $f.Size = (Get-Item -LiteralPath $f.Tmp).Length
+    $f.Sha = (Get-FileHash -LiteralPath $f.Tmp -Algorithm SHA256).Hash.ToLower()
+  }
+  $notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile))
+  Assert-NoPrivate $notes 'notas da versao'
+  $body = @{ tag_name = $Tag; target_commitish = $head; name = "Guia do Exilado $Tag"; body = $notes; draft = $true; prerelease = $false } | ConvertTo-Json
+  $rel = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$Repo/releases" -Headers $h -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8'
 
-# The release stays a draft until both files are up; if an upload fails, delete the draft on GitHub and run again.
-foreach ($f in $files) {
-  $uri = ($rel.upload_url -replace '\{.*\}', '') + '?name=' + [Uri]::EscapeDataString($f.Name)
-  try { $asset = Invoke-RestMethod -Method Post -Uri $uri -Headers $h -InFile $f.Tmp -ContentType 'application/octet-stream' -TimeoutSec 1800 } finally { Remove-Item -LiteralPath $f.Tmp -Force -ErrorAction SilentlyContinue }
-  if ($asset.state -ne 'uploaded' -or [long]$asset.size -ne $f.Size) { throw "Envio incompleto de $($f.Name): apague o rascunho no GitHub e rode de novo." }
-  "enviado: $($f.Name)"
+  # The release stays a draft until both files are up; if an upload fails, delete the draft on GitHub and run again.
+  foreach ($f in $files) {
+    $uri = ($rel.upload_url -replace '\{.*\}', '') + '?name=' + [Uri]::EscapeDataString($f.Name)
+    $asset = Invoke-RestMethod -Method Post -Uri $uri -Headers $h -InFile $f.Tmp -ContentType 'application/octet-stream' -TimeoutSec 1800
+    if ($asset.state -ne 'uploaded' -or [long]$asset.size -ne $f.Size) { throw "Envio incompleto de $($f.Name): apague o rascunho no GitHub e rode de novo." }
+    "enviado: $($f.Name)"
+  }
+} finally {
+  foreach ($f in $files) { if ($f.Tmp) { Remove-Item -LiteralPath $f.Tmp -Force -ErrorAction SilentlyContinue } }
 }
 # The app updater refuses a file without the SHA-256 GitHub reports, or with a different one: checked before publishing.
 # GitHub fills the digest a moment after the upload.

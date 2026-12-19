@@ -31,7 +31,9 @@ function createPressGuard(deps) {
         return;
       }
       // A key whose state cannot be read (punctuation, other layouts) stays locked while Windows keeps repeating it.
-      const quietMs = opts.fakesRelease || !vk ? deps.repeatDelayMs() + REPEAT_MARGIN_MS : 0;
+      // blindRepeatMs: Linux cannot see the physical key (X keymap stays empty), so a repeat would look like a new press.
+      const blind = !opts.fakesRelease && vk && deps.blindRepeatMs ? deps.blindRepeatMs() : 0;
+      const quietMs = opts.fakesRelease || !vk ? deps.repeatDelayMs() + REPEAT_MARGIN_MS : blind;
       const entry = { lastEvent: now(), timer: null };
       entry.timer = every(() => {
         if ((vk && deps.isKeyDown(vk)) || now() - entry.lastEvent < quietMs) return;

@@ -1,93 +1,180 @@
-.doll {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(3.6rem, auto));
-  gap: 6px;
-  grid-template-areas:
-    'wpn .   helm .   off'
-    'wpn .   helm amu off'
-    'wpn rg1 body rg2 off'
-    'glv .   body .   boot'
-    'glv .   belt .   boot';
+:host {
+  container-type: inline-size;
+  --cell: 52px;
 }
 
-.extras {
+.eq {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+// Narrow panel: smaller slots and the list below the grid.
+@container (max-width: 46rem) {
+  .eq {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .side {
+    justify-self: stretch;
+  }
+}
+@container (max-width: 30rem) {
+  :host {
+    --cell: 36px;
+  }
+}
+
+.inv {
+  padding: 18px 20px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 235, 210, 0.07);
+  background:
+    radial-gradient(420px 300px at 50% 40%, rgba(201, 138, 82, 0.06), transparent 70%),
+    linear-gradient(#13110f, #0d0c0a);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+
+.doll {
+  display: grid;
+  grid-template-columns: repeat(8, var(--cell));
+  grid-template-rows: repeat(6, var(--cell));
   gap: 6px;
-  margin-top: 6px;
+}
+
+.belt {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  .slot {
+    width: calc(var(--cell) * 0.78);
+    height: calc(var(--cell) * 1.3);
+    &.charm {
+      height: calc(var(--cell) * 0.78);
+    }
+  }
 }
 
 .slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  position: relative;
+  display: grid;
+  place-items: center;
   min-width: 0;
-  padding: 6px 4px;
-  text-align: center;
-  border: 1px solid #3b3026;
-  border-radius: 8px;
-  background: rgba(10, 9, 8, 0.45);
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid #3a3129;
+  background: radial-gradient(circle at 50% 45%, rgba(60, 52, 44, 0.55), rgba(8, 7, 6, 0.9));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 18px rgba(0, 0, 0, 0.8);
+  color: var(--muted);
   cursor: pointer;
-  overflow: hidden;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color var(--dur);
+  // Percent max-height does not resolve in an auto grid track, so tall art (wands, staves) spilled out.
+  img {
+    position: absolute;
+    inset: 4%;
+    width: 92%;
+    height: 92%;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+  }
+  &.r-magic {
+    border-color: #3d4a7a;
+  }
+  &.r-rare {
+    border-color: #6b5a2c;
+  }
+  &.r-unique {
+    border-color: #7a4a24;
+  }
   &:not(.empty):hover,
-  &:focus-visible {
-    border-color: var(--copper-dim);
+  &:focus-visible,
+  &.on {
+    z-index: 2;
+    border-color: var(--copper);
     outline: none;
   }
   &.empty {
     cursor: default;
-    border-style: dashed;
-    border-color: #2e2720;
-    background: rgba(10, 9, 8, 0.2);
-    .sn {
-      color: #5b5247;
+    opacity: 0.4;
+  }
+  // Item that changes in this stage.
+  &.new::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 6px;
+    border: 1px solid rgba(127, 209, 139, 0.55);
+    pointer-events: none;
+  }
+}
+
+.lb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: #7d7264;
+  text-transform: lowercase;
+}
+
+.swap {
+  position: absolute;
+  top: -9px;
+  right: -6px;
+  z-index: 1;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--ok);
+  color: #0f1a10;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 2px 14px;
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    padding: 3px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 4px;
+    font-size: var(--fs-xs);
+    &.on {
+      background: rgba(201, 138, 82, 0.1);
     }
   }
-  &.new {
-    border-color: var(--copper);
-    box-shadow: inset 0 0 0 1px rgba(201, 138, 82, 0.25);
+  .k {
+    flex: none;
+    min-width: 4.6rem;
+    color: var(--muted);
+    em {
+      color: var(--ok);
+      font-style: normal;
+    }
   }
-  &.on {
-    border-color: var(--copper-2);
-    background: rgba(201, 138, 82, 0.14);
+  b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
   }
-}
-
-.art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 2.6rem;
-  color: var(--muted);
-  // Absolute so the picture follows the slot size (the body spans two rows) instead of its own.
-  img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-}
-
-.sn {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  line-height: 1.1;
-}
-
-.in {
-  max-width: 100%;
-  font-size: var(--fs-xs);
-  line-height: 1.15;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .r-normal {

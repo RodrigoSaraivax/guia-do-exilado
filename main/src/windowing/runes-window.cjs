@@ -10,7 +10,7 @@ const { placeOnGame, gameBounds } = require('./game-place.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const overlayDrag = require('./overlay-drag.cjs');
-const { dropFocusable } = require('./overlay-show.cjs');
+const { dropFocusable, overlayFocusable } = require('./overlay-show.cjs');
 
 // The game's runeshape window as fractions of the game height (x = h/8, y = 11h/80, width = 17h/45).
 const REGION_RIGHT = 1 / 8 + 17 / 45;
@@ -38,7 +38,7 @@ function createRunesWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: overlayFocusable(),
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

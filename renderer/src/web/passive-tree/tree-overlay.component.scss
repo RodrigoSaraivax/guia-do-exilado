@@ -201,6 +201,28 @@
       background: #45d483;
       box-shadow: 0 0 5px rgba(69, 212, 131, 0.6);
     }
+    // The letter badge replaces the line.
+    &.attr::before {
+      content: none;
+    }
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--attr-plate);
+      border: 1px solid currentColor;
+      font-size: var(--fs-xs);
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1;
+      @each $a in str, dex, int {
+        &.#{$a} {
+          color: var(--attr-#{$a});
+        }
+      }
+    }
     .n {
       margin-left: -2px;
       color: var(--muted);

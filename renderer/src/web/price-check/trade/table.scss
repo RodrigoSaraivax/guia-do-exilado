@@ -53,9 +53,21 @@
   font-size: 16px;
 }
 
+// The only part of the card that scrolls: it shrinks to the room left under the filters.
+.tbl {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+// A few rows stay visible when the filters are tall; a short list keeps its own height.
+.tbl:has(> .tr ~ .tr ~ .tr ~ .tr) {
+  min-height: 7rem;
+}
+
 .th {
   position: sticky;
-  top: -6px;
+  top: 0;
   z-index: 1;
   background: #1f1b17;
   display: grid;
