@@ -8,29 +8,6 @@
   gap: 12px;
 }
 
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.ttl {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--copper);
-  h2 {
-    margin: 0;
-    font-family: var(--font-title);
-    font-size: var(--fs-xl);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--title);
-  }
-}
-
 .help {
   display: inline-flex;
   color: var(--muted);
@@ -39,6 +16,20 @@
   &:focus-visible {
     color: var(--copper-2);
   }
+}
+
+.ttl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.head-r {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
 }
 
 .acct {
@@ -92,7 +83,7 @@
     min-width: 0;
     padding: 8px 12px;
     border: 1px solid var(--line-2);
-    border-radius: 8px;
+    border-radius: 10px;
     background: #110e0b;
     color: var(--text);
     font-size: var(--fs-sm);
@@ -131,15 +122,20 @@
   }
 }
 
+.start-all {
+  margin-left: auto;
+}
+
 // One search, as a small panel.
 .srch {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid #3b3026;
-  border-radius: 10px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
   background: rgba(10, 9, 8, 0.45);
+  transition: border-color var(--dur);
   &.ending {
     border-color: rgba(240, 160, 75, 0.45);
   }
@@ -260,7 +256,7 @@
 
 .ic {
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   background: none;
   color: var(--muted);
   padding: 5px;
@@ -284,7 +280,7 @@
     min-width: 0;
     padding: 7px 10px;
     border: 1px solid var(--line-2);
-    border-radius: 8px;
+    border-radius: 10px;
     background: #110e0b;
     color: var(--text);
     font-size: var(--fs-sm);
@@ -297,8 +293,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid #3b3026;
-  border-radius: 10px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
   background: rgba(10, 9, 8, 0.45);
 }
 
@@ -351,7 +347,7 @@
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid #2e251c;
+  border-top: 1px solid var(--glass-line);
   .timer {
     opacity: 0.8;
     font-variant-numeric: tabular-nums;
@@ -490,4 +486,18 @@ p.small {
     width: 22px;
     height: 22px;
   }
+}
+
+// Item box on hover (top layer, so no panel covers it).
+.tip-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  width: max-content;
+  max-width: min(30rem, calc(100vw - 16px));
+  pointer-events: none;
 }

@@ -1,27 +1,26 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CraftDataService } from '../craft/craft-data.service';
 import { ToolsService } from './tools.service';
-import { SideNavComponent, SideNavItem } from '../ui/side-nav.component';
-import { ComingSoonComponent } from './coming-soon.component';
 import { MacrosComponent } from '../macros/macros.component';
 import { AlarmsComponent } from '../alarms/alarms.component';
 import { CraftComponent } from '../craft/craft.component';
 import { NotesComponent } from '../notes/notes.component';
-import { TradesComponent } from './trades.component';
 // --- slot: anoints --- (import the Anoints tab component here and add it to `imports`)
 import { AnointsComponent } from '../anoints/anoints.component';
 // --- slot: live ---
 import { LiveSearchComponent } from '../live-search/live-search.component';
+import { PageHeadComponent, PageHeadTab } from '../ui/page-head.component';
+import { TOOLS_PAGE_TABS } from '../shell/nav-groups';
 
 // --- slot: anoints --- (add 'anoints' to Tab and TAB_IDS)
-type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'anoints' | 'profit' | 'live';
-const TAB_IDS: Tab[] = ['macros', 'craft', 'anoints', 'live', 'profit', 'alarm', 'notes', 'trades'];
+type Tab = 'alarm' | 'notes' | 'macros' | 'craft' | 'anoints' | 'live';
+const TAB_IDS: Tab[] = ['macros', 'craft', 'anoints', 'live', 'alarm', 'notes'];
 
 @Component({
   selector: 'app-tools',
-  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent, AnointsComponent, LiveSearchComponent],
+  imports: [AlarmsComponent, CraftComponent, NotesComponent, MacrosComponent, AnointsComponent, LiveSearchComponent, PageHeadComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
@@ -31,25 +30,17 @@ export class ToolsComponent {
   protected tools = inject(ToolsService);
 
   protected readonly tab = signal<Tab>('macros');
-  protected readonly tabs: readonly (SideNavItem & { id: Tab })[] = [
-    { id: 'macros', icon: 'chat', label: 'tools.tab.macros' },
-    { id: 'craft', icon: 'hammer', label: 'tools.tab.craft' },
-    // --- slot: anoints --- ({ id: 'anoints', icon: ..., label: 'anoints.title' })
-    { id: 'anoints', icon: 'drop', label: 'anoints.title' },
-    // --- slot: live ---
-    { id: 'live', icon: 'bell', label: 'live.title' },
-    { id: 'profit', icon: 'spark', label: 'tools.tab.profit' },
-    { id: 'alarm', icon: 'timer', label: 'tools.tab.alarm' },
-    { id: 'notes', icon: 'book', label: 'tools.tab.notes' },
-    { id: 'trades', icon: 'swap', label: 'tools.tab.trades' },
-  ];
+  // Macros, Alarms and Notes share one menu entry, so they get tabs here.
+  protected readonly pageTabs: readonly PageHeadTab[] = TOOLS_PAGE_TABS.map((id) => ({ id, label: 'tools.tab.' + id }));
+  protected readonly showTabs = computed(() => TOOLS_PAGE_TABS.includes(this.tab()));
+  private readonly router = inject(Router);
 
-  protected open(id: string): void {
-    if (TAB_IDS.includes(id as Tab)) this.tab.set(id as Tab);
+  protected selectTab(id: string): void {
+    void this.router.navigate([], { queryParams: { tab: id }, queryParamsHandling: 'merge' });
   }
 
   constructor() {
-    const router = inject(Router);
+    const router = this.router;
     // Craft icons and prices start loading here (Craft is usually the next tab).
     inject(CraftDataService).loadPrices();
     inject(ActivatedRoute)
@@ -62,7 +53,8 @@ export class ToolsComponent {
           void router.navigate(['/upgrader'], { queryParams: sub ? { sub } : {}, replaceUrl: true });
           return;
         }
-        if (t && TAB_IDS.includes(t as Tab)) this.tab.set(t as Tab);
+        // No ?tab= is Macros, the same screen the side menu marks.
+        this.tab.set(t && TAB_IDS.includes(t as Tab) ? (t as Tab) : 'macros');
       });
   }
 }

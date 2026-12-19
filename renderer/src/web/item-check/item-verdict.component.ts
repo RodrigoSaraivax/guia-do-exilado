@@ -20,7 +20,8 @@ const STAT_TILES: [prop: string, term: string][] = [
   ['Pack Size', 'stat.pack'],
 ];
 const MAX_TILES = 4;
-const SKULL_SLOTS = [1, 2, 3];
+// Segment 1 is always lit for listed mods, so 3 skulls fill all 4.
+const METER_SLOTS = [1, 2, 3, 4];
 
 const STATE_CHIPS: { key: 'corrupted' | 'sanctified'; icon: string }[] = [
   { key: 'corrupted', icon: 'Vaal Orb' },
@@ -43,7 +44,7 @@ export class ItemVerdictComponent {
   protected readonly state = inject(ItemInfoState);
   @Input({ required: true }) mp!: MapInfo;
 
-  protected readonly skullSlots = SKULL_SLOTS;
+  protected readonly meterSlots = METER_SLOTS;
 
   constructor() {
     void this.icons.load();

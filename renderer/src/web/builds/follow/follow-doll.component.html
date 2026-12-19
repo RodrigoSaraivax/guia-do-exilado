@@ -1,59 +1,80 @@
 <div class="bx-h">
-  <h3>{{ 'follow.items.title' | t: { stage: title() } }}</h3>
-  @if (newCount()) {
-    <span>{{ (newCount() === 1 ? 'follow.items.new.one' : 'follow.items.new') | t: { n: newCount() } }}</span>
-  }
+  <h3>{{ 'follow.items.title' | t }}</h3>
+  <span>
+    {{ title() }}
+    @if (newCount()) {
+      · {{ (newCount() === 1 ? 'follow.items.new.one' : 'follow.items.new') | t: { n: newCount() } }}
+    }
+  </span>
 </div>
 
-<ng-template #slotTpl let-v>
-  <button
-    type="button"
-    class="slot"
-    [class.new]="v.isNew"
-    [class.on]="tip()?.slot === v.slot"
-    [style.grid-area]="v.area || null"
-    [attr.aria-describedby]="tip()?.slot === v.slot ? 'follow-item-tip' : null"
-    (mouseenter)="showTip(v, $event)"
-    (mouseleave)="hideTip()"
-    (focus)="showTip(v, $event)"
-    (blur)="hideTip()"
-    (keydown.escape)="hideTip()"
-  >
-    <span class="art" aria-hidden="true">
-      @if (v.icon) {
-        <img [src]="v.icon" alt="" loading="lazy" />
+<ng-template #slotTpl let-d>
+  @if (d.empty) {
+    <div class="slot empty" [class.charm]="d.charm" [style.grid-area]="d.area || null">
+      <span class="lb">{{ d.label | t }}</span>
+    </div>
+  } @else {
+    <button
+      type="button"
+      [class]="'slot r-' + d.view.rarity"
+      [class.charm]="d.view.charm"
+      [class.new]="d.view.isNew"
+      [class.on]="tip()?.slot === d.view.slot"
+      [style.grid-area]="d.view.area || null"
+      [attr.aria-label]="(d.view.label | t) + ': ' + d.view.name"
+      [attr.aria-describedby]="tip()?.slot === d.view.slot ? 'follow-item-tip' : null"
+      (mouseenter)="showTip(d.view, $event)"
+      (mouseleave)="hideTip()"
+      (focus)="showTip(d.view, $event)"
+      (blur)="hideTip()"
+      (keydown.escape)="hideTip()"
+    >
+      @if (d.view.icon) {
+        <img [src]="d.view.icon" alt="" loading="lazy" />
       } @else {
-        <app-icon [name]="v.fallback" [size]="26" [stroke]="1.3" />
+        <app-icon [name]="d.view.fallback" [size]="24" [stroke]="1.3" />
       }
-    </span>
-    <span class="sn">{{ v.label | t }}</span>
-    <span class="in" [class]="'in r-' + v.rarity">{{ v.name }}</span>
-  </button>
+      @if (d.view.isNew) {
+        <span class="swap">{{ 'follow.items.swap' | t }}</span>
+      }
+    </button>
+  }
 </ng-template>
 
-<div class="doll">
-  @for (d of doll(); track d.empty ? d.slot : d.view.slot) {
-    @if (d.empty) {
-      <div class="slot empty" [style.grid-area]="d.area">
-        <span class="art" aria-hidden="true"></span>
-        <span class="sn">{{ d.label | t }}</span>
-      </div>
-    } @else {
-      <ng-container *ngTemplateOutlet="slotTpl; context: { $implicit: d.view }" />
-    }
-  }
-</div>
-@if (extras().length) {
-  <div class="extras">
-    @for (v of extras(); track v.slot) {
-      <ng-container *ngTemplateOutlet="slotTpl; context: { $implicit: v }" />
-    }
+<div class="eq">
+  <div class="inv">
+    <div class="doll">
+      @for (d of doll(); track d.empty ? d.slot : d.view.slot) {
+        <ng-container *ngTemplateOutlet="slotTpl; context: { $implicit: d }" />
+      }
+    </div>
+    <div class="belt">
+      @for (d of belt(); track d.empty ? d.slot : d.view.slot) {
+        <ng-container *ngTemplateOutlet="slotTpl; context: { $implicit: d }" />
+      }
+    </div>
   </div>
-}
+
+  <div class="side">
+    <ul class="list">
+      @for (v of list(); track v.slot) {
+        <li [class.on]="tip()?.slot === v.slot" (mouseenter)="showTip(v, $event)" (mouseleave)="hideTip()">
+          <span class="k">
+            {{ v.label | t }}
+            @if (v.isNew) {
+              <em>· {{ 'follow.items.swap' | t }}</em>
+            }
+          </span>
+          <b [class]="'r-' + v.rarity" [title]="v.name">{{ v.name }}</b>
+        </li>
+      }
+    </ul>
+    <p class="hint">{{ 'follow.items.hint' | t }}</p>
+  </div>
+</div>
 
 @if (tipItem(); as ti) {
   <div #tipEl id="follow-item-tip" class="tip-pop" role="tooltip" popover="manual" [style.left.px]="tip()?.left" [style.top.px]="tip()?.top">
     <app-item-box [tip]="ti" />
   </div>
 }
-<p class="hint">{{ 'follow.items.hint' | t }}</p>

@@ -56,7 +56,7 @@ Thumbs.db
 /.claude/settings.local.json
 /scripts/.privacy-patterns.txt
 /.claude/
-dataParser/.cache-poe2db/
+dataParser/.cache-poe2db*/
 
 # Internal documentation: only the public GGG rules, security and privacy pages stay on GitHub
 docs/*
@@ -66,3 +66,5 @@ docs/*
 !docs/LINUX.md
 claude.md
 cloudflare/twitch-status/README.md
+cloudflare/servicos/README.md
+cloudflare/servicos/API.md

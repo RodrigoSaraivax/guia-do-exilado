@@ -102,6 +102,14 @@ export function createItemPlan(item: ParsedItem, data: PriceDataService, base: P
   } else if (/^(Charms|Relics|Tablets)$/.test(item.itemClass) || /Flasks$/.test(item.itemClass)) {
     // Like EE2: charm, flask and tablet bases have their own implicit and relic bases differ in shape, so the base is the default.
     plan.filters.byBase = true;
+  } else if (rarity === 'Magic' && plan.category && !isWaystone) {
+    // The author asked: a magic item is priced like a normal one, by its base (its mods come checked in the preset).
+    // Only a base the site knows: a plain copy keeps the affix names in the base and would find nothing.
+    const known = plan.baseType && data.hasType(plan.baseType) ? plan.baseType : knownType(item, data);
+    if (known && data.hasType(known)) {
+      plan.filters.byBase = true;
+      plan.baseType = known;
+    }
   }
   // Like EE2's exact preset: normal, unidentified and relics compare by item level (flasks and charms do not).
   const ilvlCounts = (rarity === 'Normal' || item.unidentified || item.itemClass === 'Relics') && !isUnique && !/^(Charms)$|Flasks$/.test(item.itemClass) && !ilvlIrrelevant(item.itemClass);

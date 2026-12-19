@@ -17,7 +17,7 @@
           } @else {
             <i class="ph"></i>
           }
-          <span class="nm">{{ state.nm(r.name) }}@if (searching()) { <small class="kd">{{ state.kindLabel(r.kind) }}</small> }</span>
+          <span class="nm">{{ state.nm(r.name) }}@if (r.base || searching()) { <small class="kd">{{ r.base ? state.nm(r.base) : '' }}{{ r.base && searching() ? ' · ' : '' }}{{ searching() ? state.kindLabel(r.kind) : '' }}</small> }</span>
         </span>
         <span class="num gold" [title]="r.noPrice ? ('eco.noPrice' | t) : ''">{{ r.noPrice ? '—' : state.fmt(r.div) }}</span>
         <span class="num">{{ r.ex === null ? '—' : state.fmt(r.ex) }}</span>

@@ -18,6 +18,7 @@
               <button class="btn primary" (click)="state.pickFolder()" [disabled]="state.busy()"><app-icon name="folder" [size]="16" /> {{ 'lf.pickFolder' | t }}</button>
             </div>
           </section>
+          <app-lootfilter-author />
         } @else if (state.status(); as st) {
           @if (!st.online.length) {
             <section class="card setup">
@@ -28,6 +29,7 @@
                 <button class="btn" (click)="state.pickFolder()" [disabled]="state.busy()"><app-icon name="folder" [size]="16" /> {{ 'lf.otherFolder' | t }}</button>
               </div>
             </section>
+            <app-lootfilter-author />
           } @else if (!st.active) {
             <section class="card setup">
               <h2>{{ 'lf.choose.title' | t }}</h2>
@@ -46,6 +48,7 @@
                 }
               </div>
             </section>
+            <app-lootfilter-author />
           } @else {
             <app-page-head>
               <input class="head-search" type="search" [value]="state.query()" (input)="onSearch($any($event.target).value)" [placeholder]="'lf.search' | t" [attr.aria-label]="'lf.search' | t" />
@@ -83,6 +86,8 @@
                 </section>
               } @else if (state.searching()) {
                 <app-lootfilter-search />
+              } @else if (state.open() === AUTHOR) {
+                <app-lootfilter-author />
               } @else if (state.open() === HELP) {
                 <app-lootfilter-help />
               } @else if (state.open() === CHANGES) {

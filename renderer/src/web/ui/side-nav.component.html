@@ -1,4 +1,4 @@
-<nav class="side" [attr.aria-label]="title() | t">
+<nav class="side" [attr.aria-label]="title() | t" appSlideInd=".side-item.on:not(.accent)" slideAxis="y">
   <div class="side-head">
     @if (!collapsed()) {
       <span class="side-title">{{ title() | t }}</span>
@@ -15,7 +15,7 @@
         <span class="side-section">{{ it.section! | t }}</span>
       }
     }
-    <button class="side-item" [class.on]="active() === it.id" [class.one-line]="oneLine()" [attr.aria-current]="active() === it.id ? 'page' : null" [title]="collapsed() || oneLine() ? (it.label | t) : ''" [attr.aria-label]="it.label | t" (click)="select.emit(it.id)">
+    <button class="side-item" [class.accent]="!!it.accent" [class.on]="active() === it.id" [class.one-line]="oneLine()" [attr.aria-current]="active() === it.id ? 'page' : null" [title]="collapsed() || oneLine() ? (it.label | t) : ''" [attr.aria-label]="it.label | t" (click)="select.emit(it.id)">
       @if (it.image) {
         <img class="side-img" [src]="it.image" alt="" />
       } @else {

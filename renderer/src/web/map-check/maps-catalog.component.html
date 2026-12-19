@@ -3,7 +3,7 @@
     <input type="search" [placeholder]="'map.filter' | t" [value]="state.filter()" (input)="state.filter.set($any($event.target).value)" />
     <label class="switch" [title]="'map.legacyHint' | t"><input type="checkbox" [checked]="state.showLegacy()" (change)="state.showLegacy.set($any($event.target).checked)" /> {{ 'map.legacy' | t }}</label>
   </div>
-  <div class="tabs">
+  <div class="tabs-line" appSlideInd=".on">
     <button [class.on]="state.tab() === 'all'" (click)="state.tab.set('all')">{{ 'map.all' | t }}</button>
     @for (t of types; track t) {
       <button [class.on]="state.tab() === t" (click)="state.tab.set(t)">{{ state.typeLabel(t) }}</button>

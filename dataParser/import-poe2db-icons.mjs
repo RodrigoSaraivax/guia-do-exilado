@@ -40,7 +40,7 @@ for (const name of todo) {
     if (!m) throw new Error('sem imagem');
     const file = slug(name) + path.extname(m[0]);
     const dest = path.join(miscDir, file);
-    if (!fs.existsSync(dest)) fs.writeFileSync(dest, Buffer.from(await (await get(m[0])).arrayBuffer()));
+    if (!fs.existsSync(dest) || fs.statSync(dest).size < 100) fs.writeFileSync(dest, Buffer.from(await (await get(m[0])).arrayBuffer()));
     extra[name.toLowerCase()] = 'icons/misc/' + file;
     console.log('ok  ', name, '->', m[0].split('/').slice(-2).join('/'));
   } catch (e) {

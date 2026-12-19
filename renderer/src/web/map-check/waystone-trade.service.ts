@@ -61,7 +61,8 @@ const FALLBACK_CURRENCIES: TradeCurrency[] = [
 const FILTERS_KEY = 'gde.waystonetrade.v2';
 
 // Item Quantity has no filter on the site.
-const PROP_FILTER: Record<string, 'itemRarity' | 'packSize' | 'dropChance' | 'monsterRarity' | 'effectiveness'> = {
+type PropOption = 'itemRarity' | 'packSize' | 'dropChance' | 'monsterRarity' | 'effectiveness';
+const PROP_FILTER: Record<string, PropOption> = {
   'p-rarity': 'itemRarity',
   'p-pack': 'packSize',
   'p-waystones': 'dropChance',

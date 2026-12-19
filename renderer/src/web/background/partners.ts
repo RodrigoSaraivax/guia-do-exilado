@@ -26,4 +26,11 @@ export const PARTNERS: readonly Partner[] = [
       { kind: 'youtube', url: 'https://www.youtube.com/@bjotao' },
     ],
   },
+  {
+    name: 'Bording',
+    links: [
+      { kind: 'twitch', url: 'https://www.twitch.tv/bordinng' },
+      { kind: 'youtube', url: 'https://www.youtube.com/@BordingPOE' },
+    ],
+  },
 ];

@@ -1,0 +1,124 @@
+<div class="page">
+  <section class="card box">
+    <header class="head">
+      <app-icon name="hood" [size]="22" />
+      <h2>{{ 'nav.myCharacter' | t }}</h2>
+    </header>
+    <p class="intro">{{ 'character.intro' | t }}</p>
+
+    @if (character.active()) {
+      <div class="now">
+        <div class="who">
+          <b>{{ classLine() }}</b>
+          <small>{{ 'character.pastedAt' | t: { date: character.pastedDate() } }}</small>
+        </div>
+        @if (confirmRemove()) {
+          <span class="ask">{{ 'character.removeAsk' | t }}</span>
+          <button class="btn small danger" (click)="remove()">{{ 'character.remove' | t }}</button>
+          <button class="btn small ghost" (click)="confirmRemove.set(false)">{{ 'character.keep' | t }}</button>
+        } @else {
+          <button class="btn small ghost danger" [disabled]="pob.busy()" (click)="confirmRemove.set(true)">
+            <app-icon name="trash" [size]="14" /> {{ 'character.remove' | t }}
+          </button>
+        }
+      </div>
+      @if (character.stale(); as st) {
+        <p class="warn"><app-icon name="info" [size]="15" /> {{ 'character.stale' | t: { now: st.now, code: st.code } }}</p>
+      }
+    }
+
+    <label class="lbl" for="char-code">{{ (character.active() ? 'character.pasteAgain' : 'character.paste') | t }}</label>
+    <textarea id="char-code" rows="3" [ngModel]="code()" (ngModelChange)="code.set($event)" [placeholder]="'character.placeholder' | t"></textarea>
+    @if (error()) {
+      <p class="err" role="alert">{{ error() }}</p>
+    }
+    <div class="acts">
+      <button class="btn primary" [disabled]="saving() || !code().trim()" (click)="save()">
+        @if (saving()) {
+          <span class="spin"></span>
+        }
+        {{ 'character.save' | t }}
+      </button>
+    </div>
+  </section>
+
+  @if (character.active()) {
+    <section class="card box">
+      <header class="head">
+        <app-icon name="swap" [size]="20" />
+        <h2>{{ 'character.diff.title' | t }}</h2>
+      </header>
+
+      @if (!follow.build()) {
+        <p class="muted">
+          {{ 'character.diff.noBuild' | t }}
+          <a routerLink="/minha-build">{{ 'nav.myBuild' | t }}</a>
+        </p>
+      } @else if (diffLoading() && !diff()) {
+        <p class="muted"><span class="spin"></span> {{ 'character.diff.loading' | t }}</p>
+      } @else if (diff(); as d) {
+        @if (d.partial) {
+          <p class="note"><app-icon name="info" [size]="15" /> {{ 'character.diff.partial' | t }}</p>
+        }
+        @if (diffEmpty()) {
+          <p class="ok"><app-icon name="circleCheck" [size]="16" /> {{ 'character.diff.none' | t }}</p>
+        } @else {
+          <div class="cols">
+            @if (d.missingSkills.length || d.missingSupports.length) {
+              <div class="col">
+                <h3>{{ 'character.diff.gems' | t }}</h3>
+                @if (d.missingSkills.length) {
+                  <ul class="chips">
+                    @for (s of d.missingSkills; track s) {
+                      <li class="chip">{{ s }}</li>
+                    }
+                  </ul>
+                }
+                @if (d.missingSupports.length) {
+                  <h4>{{ 'character.diff.supports' | t }}</h4>
+                  <ul class="rows">
+                    @for (r of d.missingSupports; track r.skill) {
+                      <li>
+                        <b>{{ r.skill }}</b>
+                        <span>{{ r.supports.join(', ') }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+            @if (d.hasTree && (d.missingNotables.length || d.extraNotables.length || d.missingSmall || d.extraSmall)) {
+              <div class="col">
+                <h3>{{ 'character.diff.tree' | t }}</h3>
+                @if (d.missingNotables.length || d.missingSmall) {
+                  <h4>{{ 'character.diff.treeMissing' | t }}</h4>
+                  <ul class="chips">
+                    @for (n of d.missingNotables; track n) {
+                      <li class="chip">{{ n }}</li>
+                    }
+                  </ul>
+                  @if (d.missingSmall) {
+                    <p class="muted">{{ 'character.diff.small' | t: { n: d.missingSmall } }}</p>
+                  }
+                }
+                @if (d.extraNotables.length || d.extraSmall) {
+                  <h4>{{ 'character.diff.treeExtra' | t }}</h4>
+                  <ul class="chips extra">
+                    @for (n of d.extraNotables; track n) {
+                      <li class="chip">{{ n }}</li>
+                    }
+                  </ul>
+                  @if (d.extraSmall) {
+                    <p class="muted">{{ 'character.diff.small' | t: { n: d.extraSmall } }}</p>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        <p class="muted">{{ 'character.diff.failed' | t }}</p>
+      }
+    </section>
+  }
+</div>

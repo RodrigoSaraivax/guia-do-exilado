@@ -82,6 +82,7 @@ export const FIXED_STATS = new Map<string, [string, number]>([
   ["hits ignore enemy monster physical damage reduction", ["hits have #% chance to ignore enemy monster physical damage reduction", 100]],
   ["hits treat enemy monster elemental resistance values as inverted", ["hits have #% chance to treat enemy monster elemental resistance values as inverted", 100]],
   ["hits with empowered attacks impale", ["hits with empowered attacks impale # times", 1]],
+  ["hits with this weapon impale", ["hits with this weapon impale # times", 1]],
   ["hits with this weapon impale frozen enemies", ["hits with this weapon impale frozen enemies # times", 1]],
   ["inactive ammunition skills overload a bolt every second", ["inactive ammunition skills overload a bolt every # seconds", 1000]],
   ["inflict cold exposure on hit", ["inflict cold exposure on hit, lowering total cold resistance by #%", 10]],
@@ -146,5 +147,4 @@ export const LOCAL_TWINS = new Map<string, string>([
   ["stat_1953229354", "stat_586872261"],
   ["stat_2524254339", "stat_1574531783"],
   ["stat_3336230913", "stat_774059442"],
-  ["stat_587431675", "stat_2375316951"],
 ]);

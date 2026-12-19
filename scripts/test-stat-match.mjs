@@ -84,7 +84,9 @@ if (!fs.existsSync(dataFile)) {
     return m && { id: m.hit.id, twins: m.hit.twins ?? [], values: m.values };
   };
   const spell = pick('16% more Spell Damage', 'Foci');
-  same([spell?.id, [...(spell?.twins ?? [])].sort(), spell?.values], ['explicit.stat_3217704906', ['explicit.stat_2886964002', 'explicit.stat_586295982'], [16]], 'Focus: "more Spell Damage" busca os 3 ids (Focus, cajado e varinha)');
+  same([spell?.id, spell?.twins, spell?.values], ['explicit.stat_3217704906', [], [16]], 'Focus: "more Spell Damage" busca só o id do Focus');
+  same(pick('16% more Spell Damage', 'Staves')?.id, 'explicit.stat_2886964002', 'cajado: "more Spell Damage" do cajado');
+  same(pick('16% more Spell Damage', 'Wands')?.id, 'explicit.stat_586295982', 'varinha: "more Spell Damage" da varinha');
   same(pick('10% less Spell Damage', 'Staves')?.values, [-10], '"less Spell Damage" vira valor negativo');
   const slow = data.matchStat('10% reduced Movement Speed', ['explicit'], { itemClass: 'Boots', rarity: 'Rare', name: '' });
   same([slow?.key, slow?.values], ['#% increased movement speed', [-10]], '"reduced Movement Speed": texto do site e valor negativo (pseudo de velocidade)');
@@ -93,8 +95,8 @@ if (!fs.existsSync(dataFile)) {
   const { buildPlan } = await import('../renderer/src/web/price-check/filters/create-plan.ts');
   const focus = buildPlan(parseItem(fs.readFileSync(path.join(root, 'scripts', 'fixtures', 'items', 'oracular-focus-more-spell-damage.txt'), 'utf8')), data, 10);
   focus.stats = focus.stats.map((s) => ({ ...s, enabled: /more Spell Damage/.test(s.text) }));
-  const groups = buildSearchQuery(focus, 'online', undefined, true).query.stats.filter((g) => g.type === 'count');
-  same(groups.map((g) => g.filters.map((f) => f.id).sort()), [[spell.id, ...spell.twins].sort()], 'busca simplificada mantém os 3 ids do "more Spell Damage"');
+  const ids = buildSearchQuery(focus, 'online', undefined, true).query.stats.flatMap((g) => g.filters.map((f) => f.id));
+  same(ids, [spell.id], 'busca simplificada leva o "more Spell Damage" do Focus');
   same([es?.hit.id, data.localOf(es?.hit.id)], ['explicit.stat_3489782002', 'explicit.stat_4052037485'], 'armadura: ES global com a versão (Local) junto, como antes');
   same(pick('Has 2 Charm Slots', 'Belts')?.id, 'explicit.stat_2582079000', 'cinto: Charm Slots do cinto');
   same(pick('+12 to all Attributes', 'Sceptres')?.id, 'explicit.stat_2897413282', 'arma: all Attributes da arma');

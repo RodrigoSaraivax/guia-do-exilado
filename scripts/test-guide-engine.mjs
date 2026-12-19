@@ -1,7 +1,11 @@
 // Usage: node --no-warnings scripts/test-guide-engine.mjs
 // Campaign guide (GuideEngine) driven by log events, with the real guide.json/areas.json and some small made-up guides.
 import assert from 'node:assert/strict';
-import { createApp, clock, defaultConfig } from './leveling-harness.mjs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createApp, clock, defaultConfig, realGuide } from './leveling-harness.mjs';
+
+const { guideStyleOf, optionalShown, showsLeague, visibleOptionals } = await import(pathToFileURL(path.resolve('renderer/src/web/leveling/guide-style.ts')).href);
 
 let checked = 0;
 let errors = 0;
@@ -56,13 +60,15 @@ test('saved id that is not a step at all falls back to the first step', () => {
 
 test('acts list comes from the guide in order; acts with no steps have no steps to show', () => {
   const { e } = open();
-  assert.deepEqual(e.acts(), [1, 2, 3, 4]);
-  assert.equal(e.stepsOfAct(5).length, 0);
+  assert.deepEqual(e.acts(), [1, 2, 3, 4, 5, 6]);
+  assert.equal(e.stepsOfAct(7).length, 0);
   assert.equal(e.stepsOfAct(1)[0].id, 'a1-01');
+  assert.equal(e.stepsOfAct(5)[0].id, 'a5-01');
+  assert.equal(e.stepsOfAct(6)[0].id, 'a6-01');
 });
 
 test('saved "finished" only shows as finished on the last step', () => {
-  assert.equal(open({ step: 'a4-22', finished: true }).e.finished(), true);
+  assert.equal(open({ step: 'a6-05', finished: true }).e.finished(), true);
   assert.equal(open({ step: 'a2-01', finished: true }).e.finished(), false);
 });
 
@@ -106,7 +112,28 @@ test('Act 3 optional areas (g3_4, g3_7, g3_9) never take the place of the main s
   }
 });
 
-test('end of Act 1 goes into Act 2, end of Act 3 into Act 4', () => {
+test('Act 5 optional side areas (g5_6, g5_8_2, g5_4) never take the place of the main step', () => {
+  for (const [step, area, side] of [['a5-05', 'g5_5', 'g5_6'], ['a5-07', 'g5_8_1', 'g5_8_2'], ['a5-09', 'g5_10', 'g5_4']]) {
+    const { go, id } = open({ step, initial: area });
+    go(side);
+    assert.equal(id(), step, side);
+  }
+});
+
+test('Act 6 dreams in any order stay on the dreams step until Oriana\'s Dream', () => {
+  for (const order of [['g6_2', 'g6_3', 'g6_4'], ['g6_4', 'g6_3', 'g6_2'], ['g6_3', 'g6_2', 'g6_4']]) {
+    const { go, id } = open({ step: 'a6-01', initial: 'g6_town' });
+    go('g6_1');
+    for (const dream of order) {
+      go(dream, 'g6_1');
+      assert.equal(id(), 'a6-02', order.join(' '));
+    }
+    go('g6_town', 'g6_1', 'g6_5');
+    assert.equal(id(), 'a6-03', order.join(' '));
+  }
+});
+
+test('end of Act 1 goes into Act 2, end of Act 3 into Act 4, Act 4 into Act 5, Act 5 into Act 6', () => {
   let s = open({ step: 'a1-23', initial: 'g1_15' });
   s.go('g2_1');
   assert.equal(s.id(), 'a2-01');
@@ -114,57 +141,65 @@ test('end of Act 1 goes into Act 2, end of Act 3 into Act 4', () => {
   s.go('g4_town');
   assert.equal(s.id(), 'a4-01');
   assert.equal(s.e.currentAct(), 4);
+  s = open({ step: 'a4-22', initial: 'g4_11_2' });
+  s.go('g4_town', 'g5_1');
+  assert.equal(s.id(), 'a5-01');
+  assert.equal(s.e.currentAct(), 5);
+  s = open({ step: 'a5-15', initial: 'g5_16' });
+  s.go('g5_town', 'g5_16', 'g6_town');
+  assert.equal(s.id(), 'a6-01');
+  assert.equal(s.e.currentAct(), 6);
 });
 
-test('Act 4 to the end, then the endgame town finishes the campaign', () => {
-  const { app, e, go, id } = open({ step: 'a4-19', initial: 'g4_8b' });
-  go('g4_10', 'g4_11_1b', 'g4_11_2');
-  assert.equal(id(), 'a4-22');
+test('Act 6 to the end, then the endgame town finishes the campaign', () => {
+  const { app, e, go, id } = open({ step: 'a6-02', initial: 'g6_1' });
+  go('g6_5', 'g6_6_1', 'g6_6_2');
+  assert.equal(id(), 'a6-05');
   assert.equal(e.isLast(), true);
   assert.equal(e.finished(), false);
   go('g_endgame_town');
   assert.equal(e.finished(), true);
   assert.equal(app.state.get().guide.finished, true);
-  assert.equal(id(), 'a4-22');
+  assert.equal(id(), 'a6-05');
 });
 
-test('on the last step, an Act 5 area also ends the campaign (no guide for it yet)', () => {
-  const { e, go } = open({ step: 'a4-22', initial: 'g4_11_2' });
-  go('g5_1');
+test('on the last step, an area past the campaign acts also ends it', () => {
+  const { e, go } = open({ step: 'a6-05', initial: 'g6_6_2' });
+  go('mapcreek', 'g_endgame_town');
   assert.equal(e.finished(), true);
 });
 
 test('on the last step, a waypoint back to an old act does not end it', () => {
-  const { e, go } = open({ step: 'a4-22', initial: 'g4_11_2' });
-  go('g4_town', 'g1_town', 'g2_3');
+  const { e, go } = open({ step: 'a6-05', initial: 'g6_6_2' });
+  go('g6_town', 'g1_town', 'g2_3');
   assert.equal(e.finished(), false);
 });
 
 test('next() on the last step marks it finished; going back clears it', () => {
-  const { e } = open({ step: 'a4-22' });
+  const { e } = open({ step: 'a6-05' });
   e.next();
   assert.equal(e.finished(), true);
   e.prev();
   assert.equal(e.finished(), false);
-  assert.equal(e.current().id, 'a4-21');
+  assert.equal(e.current().id, 'a6-04');
 });
 
-test('mid Act 4, an Act 5 area does nothing (no Act 5 steps)', () => {
-  const { e, go, id } = open({ step: 'a4-10', initial: 'g4_town' });
-  go('g5_1');
-  assert.equal(id(), 'a4-10');
+test('mid Act 5, an unknown area does nothing', () => {
+  const { e, go, id } = open({ step: 'a5-05', initial: 'g5_5' });
+  go('g9_1');
+  assert.equal(id(), 'a5-05');
   assert.equal(e.finished(), false);
 });
 
-test('app opened in the endgame town with the guide still in Act 4: campaign is over', () => {
-  const { e, id } = open({ step: 'a4-15', initial: 'g_endgame_town' });
-  assert.ok(e.finished() || id() === 'a4-22', `step ${id()}, finished ${e.finished()}`);
+test('app opened in the endgame town with the guide still in Act 6: campaign is over', () => {
+  const { e, id } = open({ step: 'a6-03', initial: 'g_endgame_town' });
+  assert.ok(e.finished() || id() === 'a6-05', `step ${id()}, finished ${e.finished()}`);
 });
 
-test('mid Act 4, walking into the endgame town ends the campaign on the last step', () => {
-  const { e, go, id } = open({ step: 'a4-10', initial: 'g4_town' });
+test('mid Act 6, walking into the endgame town ends the campaign on the last step', () => {
+  const { e, go, id } = open({ step: 'a6-02', initial: 'g6_1' });
   go('g_endgame_town');
-  assert.equal(id(), 'a4-22');
+  assert.equal(id(), 'a6-05');
   assert.equal(e.finished(), true);
 });
 
@@ -331,7 +366,11 @@ test('goTo, goToAct, reset and prev at the first step', () => {
   e.goToAct(4);
   assert.equal(id(), 'a4-01');
   e.goToAct(5);
-  assert.equal(id(), 'a4-01');
+  assert.equal(id(), 'a5-01');
+  e.goToAct(6);
+  assert.equal(id(), 'a6-01');
+  e.goToAct(7);
+  assert.equal(id(), 'a6-01');
   e.reset();
   assert.equal(id(), 'a1-01');
   e.prev();
@@ -385,7 +424,12 @@ const tagged = {
     { act: 2, steps: [{ id: 'a2-01', area: 'g2_1', kind: 'quest', title: '' }] },
   ],
 };
-const optionalsOff = defaultConfig({ guide: { showOptionals: false } });
+const optionalsOff = defaultConfig({ guide: { style: 'rush' } });
+
+test('optional-tagged steps are hidden in Basic too (no style tag = Complete only)', () => {
+  const { e } = open({ guide: tagged, areas: AREAS, config: defaultConfig({ guide: { style: 'basic' } }) });
+  assert.deepEqual(e.steps().map((s) => s.id), ['a1-01', 'a1-02', 'a1-04', 'a1-05', 'a2-01']);
+});
 
 test('optional-tagged steps are hidden when optionals are off', () => {
   const { e } = open({ guide: tagged, areas: AREAS, config: optionalsOff });
@@ -432,6 +476,49 @@ test('guide not loaded yet: no current step and area events do nothing', () => {
   assert.equal(e.index(), -1);
   go('g1_town', 'g2_1');
   assert.equal(e.current(), null);
+});
+
+// ---------- guide style: which optionals of the real guide show ----------
+
+const realSteps = realGuide.acts.flatMap((a) => a.steps.map((s) => ({ ...s, act: a.act, draft: false })));
+const shownEn = (style) => realSteps.flatMap((s) => visibleOptionals(s, style).map((o) => `${s.id} ${typeof o === 'string' ? o : o.en}`));
+const RUSH = ['a5-04 Restoring the Supply', 'a5-05 Thrax, Cyclops of Trarthus (The Grand Arena)', 'a5-07 Heart of the Blight (Blighted Crypt)', 'a5-09 Armando, the Showman (Den of Pleasure)'];
+const BASIC_ONLY = [
+  'a1-05 The Devourer (Mud Burrow)', 'a1-05 Mysterious Camp', "a1-06 The Brambleghast (arena)", "a1-06 Witch's Hut", 'a1-11 The Rotten Druid', 'a1-13 Tomb treasure',
+  'a1-15 Forgotten Riches', 'a1-18 Extra ritual', 'a1-20 Crop Circle', 'a2-01 Raided Camp', 'a2-17 Tomb', 'a3-01 Rootdredge (arena)',
+  'a3-17 Treasures of Utzaal (optional quest)', 'a4-09 Whakapanu Island quest', 'a4-12 Abandoned Prison quest', 'a5-10 Gemling Apparatus', 'a5-11 Rescue Rafe in the Makeshift Prison',
+];
+const total = realSteps.reduce((n, s) => n + (s.optionals?.length ?? 0), 0);
+const startsWithAny = (list) => (x) => list.some((p) => x.startsWith(p));
+
+test('style Complete: every optional of the guide shows', () => {
+  assert.equal(shownEn('complete').length, total);
+});
+
+test('style Rush: only the four permanent-bonus optionals', () => {
+  const got = shownEn('rush');
+  assert.equal(got.length, RUSH.length);
+  assert.ok(got.every(startsWithAny(RUSH)), got.join(' | '));
+});
+
+test('style Basic: the Rush ones plus the gem/bonus extras', () => {
+  const got = shownEn('basic');
+  assert.equal(got.length, RUSH.length + BASIC_ONLY.length);
+  assert.ok(got.every(startsWithAny([...RUSH, ...BASIC_ONLY])), got.join(' | '));
+  assert.ok(!got.some((x) => /Refined Arms|Venom Crypts|Fair Marylene|Profane Colossus|Discarded Prototype/.test(x)));
+});
+
+test('style: untagged optionals and plain strings show only in Complete', () => {
+  assert.equal(optionalShown('Some text', 'complete'), true);
+  assert.equal(optionalShown('Some text', 'basic'), false);
+  assert.equal(optionalShown({ text: 'x' }, 'rush'), false);
+  assert.equal(optionalShown({ text: 'x', style: 'basic' }, 'rush'), false);
+  assert.equal(optionalShown({ text: 'x', style: 'rush' }, 'basic'), true);
+});
+
+test('style: league rewards hidden only in Rush; unknown values act as Complete', () => {
+  assert.deepEqual(['complete', 'basic', 'rush'].map(showsLeague), [true, true, false]);
+  assert.deepEqual([guideStyleOf('rush'), guideStyleOf('fast'), guideStyleOf(undefined), guideStyleOf(true)], ['rush', 'complete', 'complete', 'complete']);
 });
 
 console.log(errors ? `\n${errors} de ${checked} testes falharam.` : `guia da campanha: ${checked} testes OK`);

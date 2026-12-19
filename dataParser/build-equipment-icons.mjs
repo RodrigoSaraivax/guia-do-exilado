@@ -32,6 +32,9 @@ const SLUGS = [
   'One_Hand_Axes',
   'Two_Hand_Axes',
   'Traps',
+  'Life_Flasks',
+  'Mana_Flasks',
+  'Charms',
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

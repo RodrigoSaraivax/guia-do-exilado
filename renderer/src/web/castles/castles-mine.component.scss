@@ -1,0 +1,36 @@
+.mine {
+  border-color: rgba(255, 207, 110, 0.4);
+  background: linear-gradient(180deg, rgba(255, 182, 64, 0.08), transparent 60%), var(--panel);
+  &.alert {
+    border-color: rgba(255, 74, 54, 0.6);
+  }
+}
+
+.li > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.d {
+  margin: 0 0 10px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.acct {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  input {
+    flex: 1;
+    min-width: 9rem;
+  }
+}
+
+.err {
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: var(--fs-xs);
+}

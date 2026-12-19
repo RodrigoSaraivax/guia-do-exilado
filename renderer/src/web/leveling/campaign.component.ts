@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/cor
 import { LogWatcherService } from '../background/log-watcher.service';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 import { CampaignDetailComponent } from './campaign-detail.component';
 import { CampaignPerfComponent } from './campaign-perf.component';
 import { CampaignRewardsComponent } from './campaign-rewards.component';
@@ -13,7 +14,7 @@ import { LevelService } from './level.service';
 
 @Component({
   selector: 'app-campaign',
-  imports: [TPipe, IconComponent, CampaignRewardsComponent, CampaignRouteComponent, CampaignDetailComponent, CampaignStripComponent, CampaignPerfComponent],
+  imports: [TPipe, IconComponent, CampaignRewardsComponent, CampaignRouteComponent, CampaignDetailComponent, CampaignStripComponent, CampaignPerfComponent, SlideIndicatorDirective],
   providers: [CampaignState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign.component.html',

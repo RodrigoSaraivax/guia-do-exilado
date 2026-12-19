@@ -182,6 +182,10 @@ class Updater {
       if (!this.release) await this.check();
       // A failed check already shows its own error (offline, GitHub down).
       if (!this.release) return;
+      if (!isNewer(String(this.release.tag_name || '').replace(/^v/i, ''), this.current)) {
+        this.set({ state: 'none' });
+        return;
+      }
       const asset = this.pickAsset();
       if (!asset) {
         this.set({ state: 'error', error: tr('A release não tem o EXE esperado.', 'The release does not have the expected EXE.') });

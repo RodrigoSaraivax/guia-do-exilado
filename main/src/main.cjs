@@ -15,7 +15,7 @@ const { TradeClient } = require('./trade/trade.cjs');
 const { Updater } = require('./app/updater.cjs');
 const { ChannelWatcher } = require('./app/channel.cjs');
 const shared = require('./app/shared.cjs');
-const { dlog } = require('./app/debug-log.cjs');
+const { dlog, logUrl } = require('./app/debug-log.cjs');
 const security = require('./app/security.cjs');
 const tradeCheck = require('./trade/trade-check-window.cjs');
 const { RENDERER_DIR } = require('./app/constants.cjs');
@@ -28,6 +28,7 @@ const gameFocus = require('./shortcuts/game-focus.cjs');
 const hotkeys = require('./shortcuts/hotkeys.cjs');
 const pobIpc = require('./pob/pob-ipc.cjs');
 const lootfilterIpc = require('./lootfilter/lootfilter-ipc.cjs');
+const authorWindow = require('./lootfilter/author-window.cjs');
 const tradeIpc = require('./trade/trade-ipc.cjs');
 const tradeAuth = require('./trade/trade-auth.cjs');
 const compareWindow = require('./windowing/compare-window.cjs');
@@ -65,10 +66,20 @@ const runesWindow = require('./windowing/runes-window.cjs');
 const followWindow = require('./windowing/follow-window.cjs');
 const noticeWindow = require('./windowing/notice-window.cjs');
 const followIpc = require('./follow/follow-ipc.cjs');
+const characterIpc = require('./character/character-ipc.cjs');
 const followPages = require('./follow/page-window.cjs');
 
 // --- slot: live ---
 const tradeLiveIpc = require('./trade/trade-live-ipc.cjs');
+
+// --- slot: castles ---
+const castlesIpc = require('./castles/castles-ipc.cjs');
+
+// --- slot: services ---
+const servicesIpc = require('./services/services-ipc.cjs');
+
+// --- slot: patrimony ---
+const patrimonyIpc = require('./patrimony/patrimony-ipc.cjs');
 
 // Test-only switches that loosen the focus and clipboard checks never apply to a release build.
 if (app.isPackaged) security.stripTestEnv(process.env);
@@ -134,11 +145,21 @@ function registerIpc() {
 
   // --- slot: follow ---
   followIpc.registerFollowIpc();
+  characterIpc.registerCharacterIpc();
   followWindow.registerFollowWindowIpc();
   noticeWindow.registerNoticeIpc();
 
   // --- slot: live ---
   tradeLiveIpc.registerTradeLiveIpc();
+
+  // --- slot: castles ---
+  castlesIpc.registerCastlesIpc();
+
+  // --- slot: services ---
+  servicesIpc.registerServicesIpc();
+
+  // --- slot: patrimony ---
+  patrimonyIpc.registerPatrimonyIpc();
 }
 
 app.on('second-instance', () => mainWindow.showMain());
@@ -148,10 +169,10 @@ const navRules = { packaged: app.isPackaged, rendererDir: RENDERER_DIR };
 app.on('web-contents-created', (_e, wc) => {
   const guard = (ev, url) => {
     // These load outside sites, have no preload and keep their own navigation rules.
-    if (tradeAuth.isLoginContents(wc) || tradeCheck.isCheckContents(wc) || followPages.isPageContents(wc)) return;
+    if (tradeAuth.isLoginContents(wc) || tradeCheck.isCheckContents(wc) || followPages.isPageContents(wc) || authorWindow.isAuthorContents(wc) || servicesIpc.isLoginContents(wc)) return;
     if (security.isAllowedNavigation(url, navRules)) return;
     ev.preventDefault();
-    dlog('navegação bloqueada', { url: String(url).slice(0, 80) });
+    dlog('navegação bloqueada', { url: logUrl(url) });
   };
   wc.on('will-navigate', guard);
   wc.on('will-redirect', guard);
@@ -189,7 +210,7 @@ app.whenReady().then(() => {
   shared.configStore = new JsonStore(dataDir, 'config', storeProblem.report);
   shared.stateStore = new JsonStore(dataDir, 'state', storeProblem.report);
   widgets.loadWidgetPositions(dataDir);
-  shared.config = shared.configStore.read() || {};
+  shared.config = security.sanitizeStoredConfig(shared.configStore.read());
   trayMenu.applyLang();
   storeProblem.ready();
   const ozone = process.argv.find((a) => a.startsWith('--ozone-platform')) || app.commandLine.getSwitchValue('ozone-platform') || '';
@@ -211,6 +232,8 @@ app.whenReady().then(() => {
   shared.trade = new TradeClient(dlog);
   if (shared.config?.price?.enabled !== false) setTimeout(() => shared.trade.warmUp(shared.config?.price?.league || '', shared.config?.ui?.gameNames === 'pt').catch((err) => dlog('preço: aquecimento falhou', { msg: err.message })), 4000);
   hotkeys.registerHotkeys();
+  // --- slot: castles ---
+  castlesIpc.startCastles();
 
   shared.updater = new Updater((st) => overlays.send(shared.mainWin, 'update:status', st), dlog);
   const autoCheck = () => {
@@ -242,6 +265,7 @@ app.on('will-quit', () => {
   shared.obs?.stop();
   obsMirror.stopObsMirror();
   tradeLiveIpc.stopTradeLive();
+  castlesIpc.stopCastles();
   logSession.stopWatcher();
 });
 

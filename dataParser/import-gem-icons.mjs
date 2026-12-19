@@ -1,6 +1,7 @@
 // Usage: npm run icons:gems (two list pages, then each picture once; files already saved are skipped)
 import fs from 'node:fs';
 import path from 'node:path';
+import { downloadImage } from './lib/safe-download.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const gemDir = path.join(root, 'renderer', 'public', 'icons', 'gems');
@@ -30,6 +31,25 @@ for (const page of PAGES) {
   await sleep(1200);
 }
 
+// Gems the lists leave out (ascendancy and item skills): their own page shows the skill art first.
+const catalogFile = path.join(root, 'renderer', 'public', 'data', 'gem-catalog.json');
+const catalog = fs.existsSync(catalogFile) ? Object.keys(JSON.parse(fs.readFileSync(catalogFile, 'utf8')).gems ?? {}) : [];
+const listed = new Set([...slugByName.keys()].map((n) => n.toLowerCase()));
+for (const name of catalog.filter((n) => !listed.has(n.toLowerCase()) && !/[{}[\]]/.test(n))) {
+  const slug = name.replace(/['’]/g, '').replace(/\s+/g, '_');
+  try {
+    const html = await (await get(`https://poe2db.tw/us/${encodeURIComponent(slug)}`)).text();
+    const art = /src="(https:\/\/cdn\.poe2db\.tw\/image\/[^"]*skillicons[^"]*\.webp)"/i.exec(html)?.[1];
+    if (art) {
+      picBySlug.set(slug, art);
+      slugByName.set(name, slug);
+    }
+  } catch {
+    // Not on poe2db (removed from the game): the gem keeps its colour only.
+  }
+  await sleep(1200);
+}
+
 // Same file name in two folders gets the folder in front.
 const urls = [...new Set([...slugByName.values()].map((s) => picBySlug.get(s)).filter(Boolean))];
 const baseCount = new Map();
@@ -46,9 +66,9 @@ const fileOf = (u) => {
 const failed = [];
 for (const u of urls) {
   const dest = path.join(gemDir, fileOf(u));
-  if (fs.existsSync(dest)) continue;
+  if (fs.existsSync(dest) && fs.statSync(dest).size >= 100) continue;
   try {
-    fs.writeFileSync(dest, Buffer.from(await (await get(u)).arrayBuffer()));
+    fs.writeFileSync(dest, await downloadImage(u, { hosts: ['poe2db.tw'], headers: { 'User-Agent': UA } }));
   } catch (e) {
     failed.push(u);
     console.log('FALHOU', e.message);
@@ -56,13 +76,15 @@ for (const u of urls) {
   await sleep(PAUSE_MS);
 }
 
-const names = {};
+// Earlier entries (gems:1.0, gems poe2db dropped) stay unless replaced.
+const previous = fs.existsSync(out) ? (JSON.parse(fs.readFileSync(out, 'utf8')).names ?? {}) : {};
+const names = Object.fromEntries(Object.entries(previous).filter(([, f]) => fs.existsSync(path.join(root, 'renderer', 'public', f))));
 for (const [name, slug] of [...slugByName].sort(([a], [b]) => a.localeCompare(b))) {
   const u = picBySlug.get(slug);
   if (u && fs.existsSync(path.join(gemDir, fileOf(u)))) names[name.toLowerCase()] = 'icons/gems/' + fileOf(u);
 }
 fs.writeFileSync(
   out,
-  JSON.stringify({ _source: 'Imagens das gemas (poe2db.tw), em icons/gems/. Gerado por dataParser/import-gem-icons.mjs.', generated: new Date().toISOString().slice(0, 10), names }) + '\n',
+  JSON.stringify({ _source: 'Imagens das gemas (poe2db.tw), em icons/gems/. Gerado por dataParser/import-gem-icons.mjs.', generated: new Date().toISOString().slice(0, 10), names: Object.fromEntries(Object.entries(names).sort(([a], [b]) => a.localeCompare(b))) }) + '\n',
 );
 console.log(`gem-icons.json: ${Object.keys(names).length} gemas, ${urls.length} imagens, ${failed.length} falharam`);

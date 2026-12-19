@@ -121,7 +121,9 @@ export class StashOverlayComponent implements OnDestroy {
     );
     window.addEventListener('resize', this.onResize);
     // Prices come from memory; the main process only downloads when they are old.
+    // data() is tracked too: an F7 that beats stash-tabs.json would otherwise stay 'offline'.
     effect(() => {
+      this.data();
       this.tab();
       if (this.frame()) untracked(() => void this.loadPrices());
     });

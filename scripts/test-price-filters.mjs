@@ -2,6 +2,7 @@
 // The part that matches mods needs the trade lists the app saved (open one price check before running); without them it is skipped.
 // Usage: node --no-warnings scripts/test-price-filters.mjs
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { EMPTY_DATA, fixtureText, loadFixtures, loadTradeData, makePriceData, ptTranslator, runner } from './item-fixtures.mjs';
 
 const { parseItem } = await import('../renderer/src/parser/item-parser.ts');
@@ -36,7 +37,9 @@ function checkRanges(label, plan, range) {
     assert.ok(s.min <= s.value + 1e-9, `${label}: ${s.text} min ${s.min} > valor ${s.value}`);
     const fixed = plan.fixedRange || range === EXACT;
     if (fixed) assert.ok(s.value - s.min < 0.011, `${label}: exato mas ${s.text} min ${s.min} != ${s.value}`);
-    else assert.ok(s.min >= (s.value >= 0 ? s.value * 0.9 : s.value * 1.1) - 1.01, `${label}: amplo demais em ${s.text}: ${s.min}`);
+    // Uniques widen by a share of the roll range (EE2), not of the value.
+    const spread = plan.rarity === 'Unique' && s.kind === 'stat' && s.hi > s.lo ? Math.max(s.lo, s.value - (s.hi - s.lo) * 0.1) : s.value >= 0 ? s.value * 0.9 : s.value * 1.1;
+    if (!fixed) assert.ok(s.min >= spread - 1.01, `${label}: amplo demais em ${s.text}: ${s.min}`);
   }
   for (const n of ['ilvl', 'quality', 'gemLevel', 'tier', 'sockets', 'gemSockets']) {
     const f = plan.filters[n];
@@ -222,6 +225,19 @@ test('raridade do item já vem marcada: raro, mágico e normal (anel real; mági
   }
 });
 
+// No magic equipment was copied from the game yet: two mods of the real Breach Ring on a magic one.
+const MAGIC_RING = 'Item Class: Rings\nRarity: Magic\nGentian Breach Ring of the Titan\n--------\nRequires: Level 59\n--------\nItem Level: 79\n--------\n{ Implicit Modifier }\nMaximum Quality is 50(40)%\n--------\n{ Prefix Modifier "Gentian" (Tier: 5) — Mana }\n+92(90-104) to maximum Mana\n{ Suffix Modifier "of the Titan" (Tier: 1) — Attribute }\n+31(31-33) to Strength';
+
+test('item mágico (texto sintético): busca pela base com a raridade mágica marcada, como o normal', () => {
+  const known = { ...EMPTY_DATA, hasType: (t) => t === 'Breach Ring' };
+  const p = buildPlan(parseItem(MAGIC_RING), known, BROAD);
+  assert.deepEqual([p.mode, p.filters.byBase, p.baseType, p.filters.rarity, p.canToggleBase], ['search', true, 'Breach Ring', { enabled: true, value: 'magic' }, true]);
+  // Plain copy (no affix headers): the base is found inside the name; an unknown base keeps the category search.
+  const plain = MAGIC_RING.replace(/\{ (Prefix|Suffix) Modifier[^}]*\}\n/g, '');
+  assert.deepEqual([buildPlan(parseItem(plain), known, BROAD).baseType, buildPlan(parseItem(plain), known, BROAD).filters.byBase], ['Breach Ring', true]);
+  assert.equal(buildPlan(parseItem(plain), EMPTY_DATA, BROAD).filters.byBase, false);
+});
+
 test('gemas de adaga com níveis do equipamento: busca o nível da própria gema (23 com +5 do equipamento = 18)', () => {
   for (const [file, gem, quality] of [
     ['items/gem-shroud-dagger.txt', 'Shroud', false],
@@ -303,11 +319,12 @@ if (!trade) {
     assert.equal(p.canBase, true);
     const b = plan('items/breach-ring.txt', BROAD, 'base');
     assert.deepEqual([b.preset, b.filters.byBase, b.filters.ilvl, b.filters.rarity, b.filters.noFractured], ['base', true, { enabled: true, min: 79, max: null }, { enabled: true, value: 'nonunique' }, true]);
-    assert.deepEqual(b.stats.filter((s) => s.enabled).map((s) => s.tradeId), ['implicit.stat_275498888', 'pseudo.pseudo_number_of_empty_prefix_mods']);
-    assert.ok(b.stats.filter((s) => s.tag === 'explicit').every((s) => s.hidden), 'raro com 5 mods: explícitos ocultos no preset base');
+    // Like EE2: a rare with 5 mods keeps them; only tier 1-2 checked (of the Titan T1, of Euphoria T2).
+    assert.deepEqual(b.stats.filter((s) => s.enabled).map((s) => s.tradeId), ['implicit.stat_275498888', 'explicit.stat_4080418644', 'explicit.stat_789117908', 'pseudo.pseudo_number_of_empty_prefix_mods']);
+    assert.ok(b.stats.filter((s) => s.tag === 'explicit').every((s) => !s.hidden), 'raro com 5 mods: explícitos visíveis no preset base');
   });
 
-  test('arco: fraturado/profanado/criado com o id normal como alternativa; preset base recusado (tem mod criado)', () => {
+  test('arco: fraturado/profanado/criado com o id normal como alternativa; preset base recusado (qualidade 20)', () => {
     const p = plan('items/obliterator-bow.txt');
     const by = (t) => p.stats.find((s) => s.text === t);
     assert.deepEqual([by('179% increased Physical Damage').origin, by('179% increased Physical Damage').alt, by('179% increased Physical Damage').anyOrigin], ['fractured', 'explicit.stat_1509134228', true]);
@@ -328,6 +345,16 @@ if (!trade) {
     assert.ok(!p.stats.some((s) => s.tag === 'pseudo'));
     assert.deepEqual(p.stats.filter((s) => s.enabled), []);
     assert.deepEqual(plan('items/headhunter.txt', BROAD, 'base').preset, 'pseudo');
+  });
+
+  test('Mageblood: "Legacy of X(...) — Unscalable Value" acha o legado certo e o efeito por duplicata tem valor (como no EE2)', () => {
+    const p = plan('items/mageblood.txt');
+    assert.deepEqual(p.unmatched, []);
+    const legacies = p.stats.filter((s) => s.tradeId?.startsWith('explicit.stat_264262054|'));
+    assert.deepEqual(legacies.map((s) => s.text), ['Legacy of Gold', 'Legacy of Silver', 'Legacy of Quicksilver', 'Legacy of Jade']);
+    assert.ok(legacies.every((s) => s.value === null));
+    const effect = p.stats.find((s) => /^All Mage's Legacies/.test(s.text));
+    assert.equal(effect?.value, 39);
   });
 
   test('faixa dos únicos como no EE2: % da faixa do roll, nunca abaixo do mínimo; exato = valor; cargas exatas', () => {
@@ -358,6 +385,34 @@ if (!trade) {
     }
     const high = buildPlan(parseItem(byName('gemas-emocoes-reliquias#9').replace('Item Level: 62', 'Item Level: 84')), data, BROAD);
     assert.deepEqual(high.filters.ilvl, { enabled: true, min: 80, max: null });
+  });
+
+  test('preset base como no EE2: mod criado não encerra o item; profanado e criado começam desmarcados', () => {
+    const b = buildPlan(parseItem(byName('items/obliterator-bow.txt').replace('Quality: +20%', 'Quality: +19%')), data, BROAD, 'base');
+    assert.deepEqual([b.canBase, b.preset], [true, 'base']);
+    const by = (t) => b.stats.find((s) => s.text === t);
+    assert.deepEqual([by('+24% to Critical Damage Bonus').enabled, by('+2 to Level of all Attack Skills').enabled], [false, false]);
+  });
+
+  test('item mágico (texto sintético): pela base, raridade mágica, mods dele marcados e visíveis, sem pseudo', () => {
+    const p = buildPlan(parseItem(MAGIC_RING), data, BROAD);
+    assert.deepEqual([p.filters.byBase, p.baseType, p.filters.rarity], [true, 'Breach Ring', { enabled: true, value: 'magic' }]);
+    assert.ok(!p.stats.some((s) => s.tag === 'pseudo' && s.enabled), 'sem pseudo ligado');
+    const mods = p.stats.filter((s) => s.tag === 'explicit');
+    assert.deepEqual(mods.map((s) => [s.text, s.enabled, !!s.hidden]), [['+92 to maximum Mana', true, false], ['+31 to Strength', true, false]]);
+    assert.equal(p.stats.find((s) => s.tag === 'implicit').enabled, false, 'implícito vem com a base');
+    const b = buildPlan(parseItem(MAGIC_RING), data, BROAD, 'base');
+    assert.deepEqual([b.preset, b.filters.byBase, b.filters.rarity], ['base', true, { enabled: true, value: 'magic' }]);
+    assert.deepEqual(b.stats.filter((s) => s.tag === 'explicit').map((s) => s.enabled), [false, true], 'preset base: só tier 1-2');
+  });
+
+  test('pedra-guia com 8 mods (EE2): "# Modifiers" ligado com mínimo 8; com 4 mods não aparece', () => {
+    const blocks = fs.readFileSync(new URL('./fixtures/waystones-en.txt', import.meta.url), 'utf8').split(/^=====\r?$/m).map((t) => t.trim()).filter(Boolean);
+    const eight = buildPlan(parseItem(blocks.find((t) => t.includes('Tranquil Progression'))), data, BROAD);
+    assert.deepEqual(eight.stats.filter((s) => s.tradeId === 'pseudo.pseudo_number_of_affix_mods').map((s) => [s.enabled, s.min, s.max, !!s.hidden]), [[true, 8, null, false]]);
+    assert.deepEqual(applyRange(eight, BROAD).stats.find((s) => s.tradeId === 'pseudo.pseudo_number_of_affix_mods').min, 8, 'contagem fica exata');
+    const four = buildPlan(parseItem(blocks.find((t) => t.includes('Stained Charge'))), data, BROAD);
+    assert.ok(!four.stats.some((s) => s.tradeId === 'pseudo.pseudo_number_of_affix_mods'));
   });
 
   test('preset base como no EE2: faixa de no máximo 2% mesmo no amplo', () => {
@@ -589,6 +644,16 @@ if (!trade) {
     assert.notDeepEqual(createStatFilters(split, data, BROAD, false).stats.map((s) => s.tradeId), ['explicit.stat_3686924792']);
   });
 
+
+  test('Ventor\'s Gamble (Discord 16/12): as 3 resistências com faixa -40 a +40 são reconhecidas', () => {
+    for (const n of ['ventors-gamble-foil-reduced.txt', 'ventors-gamble-zero-life.txt', 'ventors-gamble-foil.txt']) {
+      const { stats, unmatched } = createStatFilters(read('items/' + n), data, BROAD, false);
+      assert.deepEqual(unmatched, [], n);
+      const res = stats.filter((s) => /Resistance/.test(s.text));
+      assert.equal(res.length, 3, n);
+      assert.ok(res.every((s) => s.lo === -40 && s.hi === 40), n);
+    }
+  });
 
   test('textos reais de 14/12: Barya, Ultimatum, Kulemak, Knight-errant, frasco, charm, moeda e escudo não identificado', () => {
     const q = (n) => buildSearchQuery(buildPlan(read('items/' + n), data, BROAD), 'online').query;

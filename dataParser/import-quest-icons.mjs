@@ -81,7 +81,7 @@ for (const [name, known] of wanted) {
   const s = slug(name);
   const dest = path.join(questDir, s + '.webp');
   try {
-    if (!fs.existsSync(dest)) {
+    if (!fs.existsSync(dest) || fs.statSync(dest).size < 100) {
       let art = known;
       if (!art) {
         const html = await (await get(`https://poe2db.tw/us/${s}`)).text();

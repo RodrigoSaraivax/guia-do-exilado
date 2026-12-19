@@ -95,7 +95,7 @@ export function defaultConfig(over = {}) {
   return {
     ui: { lang: 'pt', gameNames: 'en' },
     log: { file: null, character: '' },
-    guide: { showOptionals: true, autoAdvance: true, ...(over.guide ?? {}) },
+    guide: { style: 'complete', autoAdvance: true, ...(over.guide ?? {}) },
     timer: { enabled: true, autoStart: true, ...(over.timer ?? {}) },
   };
 }

@@ -2,6 +2,7 @@
 // The followed build is also the Upgrader build: PoB file link, stages rebuilt when the file changes, gem and tree sets for Caps / Alt+T.
 const path = require('node:path');
 const { buildFromPobXml } = require('./pob-follow.cjs');
+const { treeSets } = require('./follow-model.cjs');
 
 const norm = (p) => path.resolve(String(p || '')).toLowerCase();
 
@@ -63,8 +64,7 @@ function toBuildData(build, current, stageName) {
     classId: Number.isInteger(s.tree.classId) ? s.tree.classId : 0,
     ascendClassId: Number.isInteger(s.tree.ascendClassId) ? s.tree.ascendClassId : 0,
     nodes: s.tree.nodes,
-    ...(s.tree.set1 ? { set1: s.tree.set1 } : {}),
-    ...(s.tree.set2 ? { set2: s.tree.set2 } : {}),
+    ...treeSets(s.tree),
   }));
   return {
     profileId: build.id,

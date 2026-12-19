@@ -1,0 +1,300 @@
+:host {
+  display: block;
+  scroll-margin-top: 16px;
+  container-type: inline-size;
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+ol,
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hd {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  .hd-keep {
+    display: grid;
+    flex: none;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-title);
+    font-weight: 800;
+    font-size: var(--fs-2xl);
+    color: var(--title);
+  }
+  p {
+    margin: 4px 0 0;
+    color: var(--text-2);
+    font-size: var(--fs-md);
+  }
+}
+
+.road {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 24px;
+  padding: 26px 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #201b16, #1a1612);
+  .path {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 120px;
+    pointer-events: none;
+    stroke: var(--copper-dim);
+  }
+}
+
+.ms {
+  position: relative;
+  text-align: center;
+  padding: 0 16px;
+  .pin {
+    display: grid;
+    place-items: center;
+    width: 74px;
+    height: 74px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #3a2a1c, #1b140e);
+    border: 2px solid var(--copper-dim);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  }
+  &.now .pin {
+    border-color: var(--ember);
+    box-shadow:
+      0 0 0 5px rgba(255, 155, 74, 0.12),
+      0 6px 18px rgba(0, 0, 0, 0.6);
+  }
+  .n {
+    font-family: var(--font-title);
+    color: var(--copper);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  &.now .n {
+    color: var(--ember);
+  }
+  b {
+    display: block;
+    margin: 3px 0 5px;
+    font-family: var(--font-title);
+    color: var(--title);
+    font-size: var(--fs-md);
+  }
+  span {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+  em {
+    display: block;
+    margin-top: 6px;
+    font-style: normal;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+}
+
+.boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 16px;
+}
+
+.board {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+  .bh {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, rgba(201, 138, 82, 0.12), transparent);
+  }
+  .ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #2c2119;
+  }
+  h3 {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: var(--fs-md);
+    color: var(--title);
+    letter-spacing: 0.04em;
+  }
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+  ol,
+  ul {
+    padding: 12px 16px 14px 34px;
+  }
+  ol {
+    list-style: decimal;
+  }
+  ul {
+    list-style: disc;
+  }
+  li {
+    margin: 0 0 8px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    &:last-child {
+      margin-bottom: 0;
+    }
+    &::marker {
+      color: var(--copper);
+    }
+  }
+  ol li::marker {
+    font-family: var(--font-title);
+  }
+  b {
+    color: var(--title);
+    font-weight: 600;
+  }
+}
+
+.vs {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  .side {
+    padding: 16px 20px;
+  }
+  h3 {
+    margin: 0 0 8px;
+    font-family: var(--font-title);
+    font-size: var(--fs-md);
+    letter-spacing: 0.05em;
+  }
+  .yes {
+    background: linear-gradient(135deg, rgba(127, 209, 139, 0.08), transparent);
+    h3 {
+      color: #a6e2b4;
+    }
+  }
+  .no {
+    background: linear-gradient(225deg, rgba(236, 106, 90, 0.07), transparent);
+    h3 {
+      color: #f0a598;
+    }
+  }
+  .mid {
+    display: grid;
+    place-items: center;
+    padding: 0 10px;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    font-family: var(--font-title);
+    font-size: var(--fs-sm);
+    color: var(--copper);
+    background: #1c1814;
+  }
+  ul {
+    list-style: disc;
+    padding-left: 18px;
+  }
+  li {
+    margin: 0 0 6px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    &::marker {
+      color: var(--copper-dim);
+    }
+  }
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 2px;
+}
+
+// A slight tilt makes the tips read as pinned notes, not more cards.
+.note {
+  flex: 1 0 12.5rem;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #2a2219;
+  border: 1px dashed #5a4630;
+  transform: rotate(-0.6deg);
+  &:nth-child(even) {
+    transform: rotate(0.7deg);
+  }
+  b {
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--font-title);
+    color: #f3d7ae;
+    font-size: var(--fs-sm);
+  }
+  span {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+}
+
+.foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+// The curved road only lines up with four stops in one row.
+@container (max-width: 760px) {
+  .road {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .path {
+      display: none;
+    }
+  }
+  .vs {
+    grid-template-columns: 1fr;
+    .mid {
+      padding: 6px 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+  }
+}
+
+@container (max-width: 440px) {
+  .road {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hd {
+    align-items: center;
+  }
+}

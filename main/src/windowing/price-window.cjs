@@ -135,8 +135,8 @@ function doShowPrice(text, locked) {
   const token = ++showToken;
   // Hidden pages are throttled and skip rendering: off until shown, so the results lay out before the window appears.
   shared.priceWin.webContents.setBackgroundThrottling(false);
-  // Tallest the card may be on this screen; past it the listings scroll inside the window.
-  const maxHeight = screen.getDisplayNearestPoint(priceState.anchor).bounds.height - 12 - 8;
+  // Tallest the card may be on this screen, in page pixels (the page is zoomed); past it the listings scroll inside the window.
+  const maxHeight = Math.floor((screen.getDisplayNearestPoint(priceState.anchor).bounds.height - 12 - 8) / priceZoom());
   overlays.send(shared.priceWin, 'price:show', { text, locked: !!locked, token, maxHeight });
   clearReveal();
   revealTimer = setTimeout(() => revealPrice(token), REVEAL_MAX_MS);

@@ -28,17 +28,18 @@ const TAB_SIZES = {
 };
 
 // Limited to the types main/src/trade/trade.cjs caches.
-const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach']);
+const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium']);
 const TAB_TYPES = {
   abyss: ['Abyss', 'Fragments', 'Ritual'],
   breach: ['Breach', 'Fragments'],
   currency1: ['Currency'],
-  delirium: ['Delirium', 'Fragments', 'Ritual'],
+  delirium: ['Delirium', 'Fragments', 'Ritual', 'SoulCores'],
   essences: ['Essences'],
-  expedition: ['Expedition'],
-  fragments: ['Fragments', 'Breach', 'Ritual'],
+  // poe.ninja lists the Sagas in Ritual and the Verisium and Alloys in Verisium (17/12/2026).
+  expedition: ['Expedition', 'Verisium', 'Ritual'],
+  fragments: ['Fragments', 'Breach', 'Ritual', 'SoulCores'],
   idols: ['Idols'],
-  ritual: ['Ritual'],
+  ritual: ['Ritual', 'Fragments'],
   runes1: ['Runes'],
   runes2: ['Runes'],
   soulcores: ['SoulCores'],

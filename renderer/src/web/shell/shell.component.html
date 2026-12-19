@@ -1,33 +1,64 @@
 <header class="topbar">
-  <div class="brand">
+  <div class="brand" [class.wide]="!mini() && !autoMini()">
     <app-emblem class="emblem" />
-    <div class="brand-text">
-      <span class="name">Guia do<br />Exilado</span>
-      <span class="rule"><i></i><b></b><i></i></span>
-    </div>
+    <span class="name">Guia do Exilado</span>
   </div>
 
-  <nav class="topnav">
-    @for (item of nav; track item.path) {
-      <a [routerLink]="item.path" routerLinkActive="active" class="nav-item">
-        {{ item.label | t }}
-        @if (item.path === '/filtro' && lootfilterNotice.updateAvailable()) {
-          <span class="nav-dot" [title]="'lf.updateDot' | t" [attr.aria-label]="'lf.updateDot' | t"></span>
-        }
-      </a>
+  <div class="crumb">
+    @if (crumb(); as c) {
+      <span class="crumb-group">{{ c.group | t }}</span>
+      <span class="crumb-sep" aria-hidden="true">›</span>
+      <span class="crumb-page">{{ c.page | t }}</span>
     }
-  </nav>
+  </div>
 
   <div class="tools">
     @if (problem()) {
       <button type="button" class="tool alert" (click)="openProblem()" [title]="problem()! | t" [attr.aria-label]="problem()! | t">!</button>
     }
-    <a class="tool" routerLink="/configuracoes" routerLinkActive="active" [title]="'nav.settings' | t" [attr.aria-label]="'nav.settings' | t">
-      <app-icon name="gear" [size]="20" />
+    <!-- Sits against the window buttons and looks like one of them. -->
+    <a class="caption-btn" routerLink="/configuracoes" routerLinkActive="active" [title]="'nav.settings' | t" [attr.aria-label]="'nav.settings' | t">
+      <app-icon name="gear" [size]="18" />
     </a>
-    <a class="tool help-btn" routerLink="/ajuda" routerLinkActive="active">{{ 'nav.help' | t }}</a>
   </div>
 </header>
+
+<aside class="side" [class.mini]="mini()" [class.auto]="autoMini()" [attr.aria-label]="'nav.groups' | t">
+  <nav class="side-nav" [attr.aria-label]="'nav.groups' | t" appSlideInd=".side-item.active" slideAxis="y">
+    @for (g of groups; track g.id) {
+      <div class="cap" role="presentation"><span class="cap-t">{{ g.label | t }}</span></div>
+      @for (l of g.links; track linkKey(l)) {
+        @if (l.tone) {
+          @if (l.path !== CASTLES || castles.available() || isActive(l)) {
+            <a class="fi" [class]="l.tone" [routerLink]="l.path" [queryParams]="l.tab ? { tab: l.tab } : null" [class.active]="isActive(l)" [attr.aria-current]="isActive(l) ? 'page' : null" [title]="mini() ? (l.label | t) : null">
+              <span class="tile"><app-icon [name]="l.icon" [size]="17" [stroke]="1.8" /></span>
+              <span class="lab">{{ l.label | t }}</span>
+              @if (l.path === CASTLES && castlesAttacked()) {
+                <span class="badge" aria-hidden="true">{{ castlesAttacked() }}</span>
+                <span class="dot" [title]="'nav.castlesAttacked' | t" [attr.aria-label]="('nav.castlesAttacked' | t) + ' (' + castlesAttacked() + ')'"></span>
+              }
+            </a>
+          }
+        } @else {
+          <a class="side-item" [routerLink]="l.path" [queryParams]="l.tab ? { tab: l.tab } : null" [class.active]="isActive(l)" [attr.aria-current]="isActive(l) ? 'page' : null" [title]="mini() ? (l.label | t) : null">
+            <app-icon [name]="l.icon" [size]="17" />
+            <span class="lab">{{ l.label | t }}</span>
+            @if (l.path === '/filtro' && lootfilterNotice.updateAvailable()) {
+              <span class="side-dot" [title]="'lf.updateDot' | t" [attr.aria-label]="'lf.updateDot' | t"></span>
+            }
+          </a>
+        }
+      }
+    }
+  </nav>
+
+  <div class="side-foot">
+    <button type="button" class="side-item collapse" (click)="toggleSide()" [title]="mini() ? (footLabel() | t) : null" [attr.aria-label]="footLabel() | t" [attr.aria-expanded]="!mini() && !autoMini()">
+      <app-icon [name]="autoMini() ? 'chevronRight' : 'chevronLeft'" [size]="17" />
+      <span class="lab">{{ footLabel() | t }}</span>
+    </button>
+  </div>
+</aside>
 
 <main class="content">
   <router-outlet />

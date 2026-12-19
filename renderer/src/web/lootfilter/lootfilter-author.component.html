@@ -1,0 +1,94 @@
+<section class="zh" [attr.aria-busy]="reading()">
+  <header class="zh-head">
+    <div class="zh-title">
+      <span class="crest" aria-hidden="true"></span>
+      <h2>{{ 'lf.zh.title' | t }}</h2>
+    </div>
+    <div class="zh-tools">
+      @if (readAt()) {
+        <small class="muted">{{ readAt() }}</small>
+      }
+      <button class="btn small" (click)="refresh()" [disabled]="reading() || !!following()"><app-icon name="reset" [size]="14" /> {{ 'lf.zh.refresh' | t }}</button>
+    </div>
+  </header>
+  <p class="zh-sub">{{ 'lf.zh.sub' | t }}</p>
+
+  @if (data(); as d) {
+    @if (!d.loggedIn || d.problem === 'login') {
+      <p class="banner">
+        <app-icon name="info" [size]="16" /> <span class="grow">{{ (filters().length ? 'lf.zh.loginFollow' : 'lf.zh.loginList') | t }}</span>
+        <button class="btn small primary" (click)="login()" [disabled]="reading()">{{ 'lf.zh.login' | t }}</button>
+      </p>
+    } @else if (d.problem === 'blocked') {
+      <p class="banner">
+        <app-icon name="shield" [size]="16" /> <span class="grow">{{ 'lf.zh.blocked' | t }}</span>
+        <button class="btn small primary" (click)="check()" [disabled]="reading()">{{ 'lf.zh.check' | t }}</button>
+      </p>
+    } @else if (d.problem) {
+      <p class="banner warn"><app-icon name="info" [size]="16" /> {{ (filters().length ? 'lf.zh.problemKept' : 'lf.zh.problem') | t }}</p>
+    }
+  } @else if (failed()) {
+    <p class="banner warn"><app-icon name="info" [size]="16" /> {{ 'lf.zh.problem' | t }}</p>
+  }
+
+  @if (following()) {
+    <p class="banner up"><app-icon name="external" [size]="16" /> {{ 'lf.zh.windowOpen' | t }}</p>
+  } @else if (justClosed()) {
+    <p class="banner"><app-icon name="info" [size]="16" /> {{ 'lf.zh.afterFollow' | t: { name: justClosed() } }}</p>
+  }
+
+  @if (filters().length) {
+    <div class="grid">
+      @for (f of filters(); track f.id) {
+        <article class="card fcard" [class.on]="!!f.file">
+          <h3><span class="crest" aria-hidden="true"></span>{{ f.name }}</h3>
+          @if (f.tags.length) {
+            <div class="tags">
+              @for (tag of f.tags; track tag) {
+                <span class="tag">{{ 'lf.zh.tag.' + tag | t }}</span>
+              }
+            </div>
+          }
+          @if (f.description) {
+            <p class="desc">{{ f.description }}</p>
+          }
+          <p class="meta">
+            @if (f.version) {
+              <span>{{ 'lf.zh.version' | t: { v: f.version } }}</span>
+            }
+            @if (day(f); as when) {
+              <span>{{ 'lf.zh.updated' | t: { date: when } }}</span>
+            }
+            @if (f.followers !== null) {
+              <span>{{ 'lf.zh.followers' | t: { n: f.followers } }}</span>
+            }
+          </p>
+          <span class="state" [class.ok]="!!f.file"><span class="dot" aria-hidden="true"></span>{{ (f.file ? 'lf.zh.following' : 'lf.zh.notFollowing') | t }}</span>
+          <div class="acts">
+            @if (f.file) {
+              <button class="btn primary" (click)="adjust(f)" [disabled]="lf.busy() || lf.status()?.active?.file === f.file">
+                <app-icon name="sliders" [size]="16" /> {{ (lf.status()?.active?.file === f.file ? 'lf.zh.adjusting' : 'lf.zh.adjust') | t }}
+              </button>
+              <button class="btn" (click)="follow(f)" [disabled]="!!following() || !data()?.loggedIn" [title]="'lf.zh.openSiteTip' | t"><app-icon name="external" [size]="16" /> {{ 'lf.zh.openSite' | t }}</button>
+            } @else {
+              <button class="btn primary" (click)="follow(f)" [disabled]="!!following() || !data()?.loggedIn" [title]="(data()?.loggedIn ? 'lf.zh.followTip' : 'lf.zh.loginFirst') | t">
+                <app-icon name="external" [size]="16" /> {{ 'lf.zh.follow' | t }}
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  } @else if (reading()) {
+    <p class="muted">{{ 'lf.zh.reading' | t }}</p>
+  }
+
+  <div class="howto">
+    <strong>{{ 'lf.zh.howTitle' | t }}</strong>
+    <ol>
+      <li>{{ 'lf.zh.how1' | t }}</li>
+      <li>{{ 'lf.zh.how2' | t }}</li>
+      <li>{{ 'lf.zh.how3' | t }}</li>
+    </ol>
+  </div>
+</section>

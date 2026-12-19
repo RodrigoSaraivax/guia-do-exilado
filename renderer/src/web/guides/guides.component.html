@@ -52,16 +52,16 @@
               </div>
               <div class="csoc">
                 @if (c.youtube) {
-                  <button class="ghost yt" (click)="state.link(c.youtube)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg> YouTube</button>
+                  <button class="btn yt" (click)="state.link(c.youtube)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg> YouTube</button>
                 }
                 @if (c.twitch) {
-                  <button class="ghost tw" (click)="state.link(c.twitch)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg> Twitch</button>
+                  <button class="btn tw" (click)="state.link(c.twitch)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg> Twitch</button>
                 }
                 @if (c.mobalytics) {
-                  <button class="ghost" (click)="state.link(c.mobalytics)"><app-icon name="route" [size]="16" /> Mobalytics</button>
+                  <button class="btn" (click)="state.link(c.mobalytics)"><app-icon name="route" [size]="16" /> Mobalytics</button>
                 }
                 @if (c.maxroll) {
-                  <button class="ghost" (click)="state.link(c.maxroll)"><app-icon name="route" [size]="16" /> Maxroll</button>
+                  <button class="btn" (click)="state.link(c.maxroll)"><app-icon name="route" [size]="16" /> Maxroll</button>
                 }
               </div>
             </div>

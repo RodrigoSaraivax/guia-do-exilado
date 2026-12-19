@@ -23,8 +23,8 @@ const COLUMN = {
   quality: '34px',
   dps: '46px',
   itemLevel: '36px',
-  seller: 'minmax(0,88px)',
-  listed: 'minmax(0,74px)',
+  seller: 'minmax(0,112px)',
+  listed: 'minmax(0,84px)',
   action: '22px',
   actions: '50px',
 };

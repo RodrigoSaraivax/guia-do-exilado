@@ -2,23 +2,33 @@
   <h3>{{ 'craft.materials' | t }}</h3>
   <input class="search" type="text" [placeholder]="'craft.searchMat' | t" [value]="state.matQuery()" (input)="state.matQuery.set($any($event.target).value)" />
 
-  @for (sec of sections(); track sec.id) {
-    <div class="sec">
-      <div class="sech" role="button" tabindex="0" [attr.aria-expanded]="!isCollapsed(sec.id)" (click)="toggleSection(sec.id)" (keydown.enter)="toggleSection(sec.id)">
-        <svg class="car" [class.shut]="isCollapsed(sec.id)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        @if (state.iconAny(sec.icon)) {
-          <img [src]="state.iconAny(sec.icon)" alt="" draggable="false" />
+  <div class="tabs" role="tablist">
+    <button role="tab" [class.on]="state.matTab() === 'all'" [attr.aria-selected]="state.matTab() === 'all'" (click)="pickTab('all')">{{ 'craft.all' | t }}</button>
+    @for (t of tabs(); track t.id) {
+      <button role="tab" [class.on]="state.matTab() === t.id" [attr.aria-selected]="state.matTab() === t.id" (click)="pickTab(t.id)">
+        @if (state.iconAny(t.icon)) {
+          <img [src]="state.iconAny(t.icon)" alt="" draggable="false" />
         }
-        <span>{{ state.gt(sec.label) }}</span>
-        @if (sec.id === 'omens') {
-          <span class="grow"></span>
-          @if (state.omens().length) {
-            <button class="x sm" (click)="clearOmens(); $event.stopPropagation()" [title]="'craft.omenClear' | t">×</button>
+        {{ state.gt(t.label) }}
+      </button>
+    }
+  </div>
+
+  <div class="opts">
+    <label><input type="checkbox" [checked]="state.onlyUsable()" (change)="setUsable($any($event.target).checked)" /> {{ 'craft.onlyUsable' | t }}</label>
+    <span class="cnt" [title]="'craft.usableCount' | t: { n: counts().ok, t: counts().total }"><app-icon name="circleCheck" [size]="14" /> {{ counts().ok }}/{{ counts().total }}</span>
+  </div>
+
+  <div class="list">
+    @for (sec of sections(); track sec.id) {
+      @if (sections().length > 1) {
+        <div class="sech">
+          @if (state.iconAny(sec.icon)) {
+            <img [src]="state.iconAny(sec.icon)" alt="" draggable="false" />
           }
-          <label class="keep" (click)="$event.stopPropagation()"><input type="checkbox" [checked]="state.keepOmens()" (change)="state.keepOmens.set($any($event.target).checked)" /> {{ 'craft.omenKeep' | t }}</label>
-        }
-      </div>
-      @if (!isCollapsed(sec.id)) {
+          <span>{{ state.gt(sec.label) }}</span>
+        </div>
+      }
       <div class="grid">
         @if (sec.id === 'omens') {
           @for (o of sec.omens; track o.id) {
@@ -32,35 +42,71 @@
           }
         } @else {
           @for (g of sec.groups; track g.key) {
-            @let m = g.list[0];
-            @if (g.list.length > 1) {
-              <div class="tiers" [class.big]="g.list.length > 4" [style.grid-column]="'span ' + g.list.length">
-                @for (t of g.list; track t.id) {
-                  <button class="mat" [class.on]="state.sel()?.id === t.id" [class.dim]="state.blocked().has(t.id)" (click)="choose(t, $event)" (mouseenter)="state.hover.set(t)" (mouseleave)="state.hover.set(null)" [attr.aria-label]="state.shown(t.name)">
-                    @if (state.matIcon(t)) {
-                      <img [appTrimmedIcon]="state.matIcon(t)" [alt]="t.name" draggable="false" />
-                    } @else {
-                      <app-icon name="gem" [size]="20" />
-                    }
-                    <span class="tl">{{ tierShort(t) }}</span>
-                  </button>
-                }
-              </div>
-            } @else {
-              <button class="mat" [class.on]="groupSelected(g)" [class.dim]="groupBlocked(g)" (click)="chooseGroup(g, $event)" (mouseenter)="state.hover.set(m)" (mouseleave)="state.hover.set(null)" [attr.aria-label]="state.shown(m.name)">
-                @if (groupIcon(g)) {
-                  <img [appTrimmedIcon]="groupIcon(g)" [alt]="m.name" draggable="false" />
+            @for (t of g.list; track t.id) {
+              <button class="mat" [class.on]="state.sel()?.id === t.id" [class.dim]="state.blocked().has(t.id)" (click)="choose(t, $event)" (mouseenter)="state.hover.set(t)" (mouseleave)="state.hover.set(null)" [attr.aria-label]="state.shown(t.name)">
+                @if (state.matIcon(t)) {
+                  <img [appTrimmedIcon]="state.matIcon(t)" [alt]="t.name" draggable="false" />
                 } @else {
                   <app-icon name="gem" [size]="20" />
+                }
+                @if (g.list.length > 1 && t.tier !== 'normal') {
+                  <span class="tl">{{ tierShort(t) }}</span>
                 }
               </button>
             }
           }
         }
       </div>
-      }
+    } @empty {
+      <p class="muted">{{ 'craft.noMat' | t }}</p>
+    }
+  </div>
+
+  @if (focus(); as m) {
+    <div class="mcard">
+      <div class="mt">
+        @if (state.matIcon(m)) {
+          <img [src]="state.matIcon(m)" alt="" draggable="false" />
+        }
+        <b>{{ state.shown(m.name) }}</b>
+      </div>
+      <p>{{ state.matDesc(m) }}</p>
+      <div class="ms">
+        @if (state.blocked().get(m.id); as why) {
+          <span class="bad"><app-icon name="minus" [size]="14" /> {{ why }}</span>
+        } @else {
+          <span class="ok"><app-icon name="check" [size]="14" /> {{ 'craft.canApply' | t }}</span>
+        }
+        <span class="price"><app-icon name="coins" [size]="14" /> {{ state.priceOf(m.name) }}</span>
+      </div>
     </div>
-  } @empty {
-    <p class="muted">{{ 'craft.noMat' | t }}</p>
+  } @else if (state.hoverOmen(); as o) {
+    <div class="mcard">
+      <div class="mt">
+        @if (state.icon(o.name)) {
+          <img [src]="state.icon(o.name)" alt="" draggable="false" />
+        }
+        <b>{{ state.shown(o.name) }}</b>
+      </div>
+      <p>{{ state.omenDesc(o) }}</p>
+      <div class="ms"><span></span><span class="price"><app-icon name="coins" [size]="14" /> {{ state.priceOf(o.name) }}</span></div>
+    </div>
   }
+
+  <div class="omh">
+    <span>{{ 'craft.omensActive' | t }}</span>
+    <label class="keep"><input type="checkbox" [checked]="state.keepOmens()" (change)="state.keepOmens.set($any($event.target).checked)" /> {{ 'craft.omenKeep' | t }}</label>
+  </div>
+  <div class="omens">
+    @for (o of state.omens(); track o.id) {
+      <button class="mat sm on" (click)="chooseOmen(o)" (mouseenter)="state.hoverOmen.set(o)" (mouseleave)="state.hoverOmen.set(null)" [title]="state.shown(o.name)" [attr.aria-label]="state.shown(o.name)">
+        @if (state.icon(o.name)) {
+          <img [src]="state.icon(o.name)" alt="" draggable="false" />
+        } @else {
+          <app-icon name="spark" [size]="18" />
+        }
+      </button>
+    }
+    <button class="mat sm add" (click)="pickTab('omens')" [title]="'craft.omenAdd' | t" [attr.aria-label]="'craft.omenAdd' | t"><app-icon name="plus" [size]="18" /></button>
+  </div>
 </section>

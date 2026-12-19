@@ -3,7 +3,7 @@
   @if (patt(b); as pat) {
     <div class="code-row">
       <code>{{ pat }}</code>
-      <button (click)="copy(pat)"><app-icon [name]="state.copiedPattern() === pat ? 'check' : 'copy'" [size]="16" /> {{ (state.copiedPattern() === pat ? 'guides.copied' : 'guides.copy') | t }}</button>
+      <button class="btn small" (click)="copy(pat)"><app-icon [name]="state.copiedPattern() === pat ? 'check' : 'copy'" [size]="16" /> {{ (state.copiedPattern() === pat ? 'guides.copied' : 'guides.copy') | t }}</button>
     </div>
   } @else {
     <small class="warn">{{ 'guides.noPtPattern' | t }}</small>

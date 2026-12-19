@@ -147,7 +147,7 @@ export class FollowService {
     }
     const id = link?.profileId ?? '';
     // Same Upgrader build with a newer PoB file (imported again, edited in PoB2): the Upgrader reads it again.
-    const reload = !!link && this.pob.activeProfile()?.id === id && this.syncedMtime !== link.mtimeMs;
+    const reload = !!link && this.pob.followedProfile()?.id === id && !this.pob.characterProfile() && this.syncedMtime !== link.mtimeMs;
     this.syncedMtime = link?.mtimeMs ?? 0;
     if (reload) await this.pob.loadActiveProfile();
     else await this.pob.setActive(id);

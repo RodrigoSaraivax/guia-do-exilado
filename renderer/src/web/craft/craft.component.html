@@ -4,20 +4,16 @@
   } @else if (state.failed() || !state.view()) {
     <p class="state err">{{ 'craft.loadError' | t }}</p>
   } @else {
+    <app-craft-setup />
     <div class="cols">
-      <div class="col">
       <app-craft-materials />
-      </div>
-
-      <div class="col">
-      <app-craft-setup />
       <app-craft-item />
+      <div class="stack">
+        <section class="panel"><app-craft-history /></section>
+        <app-craft-spending />
       </div>
-
-      <app-craft-pool />
     </div>
-
-    <app-craft-spending />
+    <app-craft-pool />
   }
 
   <div #tip class="tip" [class.on]="state.hover() || state.hoverOmen()">

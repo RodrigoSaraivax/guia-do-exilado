@@ -28,19 +28,15 @@ class PobTrust {
     this.store?.write({ paths: [...this.paths] });
   }
 
-  // Discovery reply: folders it found on its own are trusted; the "saved" one came from the page, so it is not.
+  // Discovery reply: only the pick it verified as the official PoB2 on its own; scanned or page-sent folders still ask.
   trustDiscovery(data) {
-    if (!data || typeof data !== 'object') return;
-    const found = (c) => c?.path && c.source !== 'saved' && c.source !== 'explicit';
-    if (found(data.selected)) this.trust(data.selected.path);
-    for (const list of [data.candidates, data.ambiguous]) {
-      if (Array.isArray(list)) for (const c of list) if (found(c)) this.trust(c.path);
-    }
+    const sel = data && typeof data === 'object' ? data.selected : null;
+    if (sel?.path && sel.identity_status === 'verified' && sel.source !== 'saved' && sel.source !== 'explicit') this.trust(sel.path);
   }
 
   // Asks once per folder: parallel calls share the same question.
   async allow(folder) {
-    if (!String(folder || '').trim()) return true; // the host falls back to its own discovery
+    if (!String(folder || '').trim()) return false;
     if (this.isTrusted(folder)) return true;
     const k = key(folder);
     if (!this.asking.has(k)) {

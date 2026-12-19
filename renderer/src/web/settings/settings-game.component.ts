@@ -53,8 +53,14 @@ export class SettingsGameComponent {
     this.cfg.patch('log', { character: name.trim() });
   }
 
+  protected readonly gameTitleBad = signal(false);
+
+  // Same rule as the main process (security.cjs): a short title would make any window count as the game.
   protected setGameTitle(text: string): void {
-    this.cfg.patch('window', { gameTitle: text.trim() });
+    const t = text.trim();
+    const bad = t !== '' && (t.length < 4 || t.length > 100 || /[\u0000-\u001f\u007f-\u009f]/.test(t));
+    this.gameTitleBad.set(bad);
+    if (!bad) this.cfg.patch('window', { gameTitle: t });
   }
 
   protected async autoLog(ev: Event): Promise<void> {

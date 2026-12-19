@@ -1,17 +1,17 @@
-<footer class="bar" (appClickOutside)="state.usedOpen.set(false)">
-  <button class="used" (click)="state.usedOpen.set(!state.usedOpen())">
-    <app-icon name="coins" [size]="18" /> {{ 'craft.used' | t: { n: usedCount() } }}
-  </button>
-  @if (usedCount()) {
+<section class="panel bar" (appClickOutside)="state.usedOpen.set(false)">
+  <h3>{{ 'craft.cost' | t }} <span class="src">{{ 'craft.prices' | t }}</span></h3>
+  <div class="nums">
+    <button class="used" (click)="state.usedOpen.set(!state.usedOpen())" [title]="'craft.used' | t: { n: usedCount() }">
+      <app-icon name="bag" [size]="20" /> <b>{{ usedCount() }}</b>
+    </button>
     <span class="cost">
-      {{ 'craft.cost' | t }}: <b>{{ state.fmt(totalEx()) }} ex</b>
+      <app-icon name="coins" [size]="20" />
+      <b>{{ state.fmt(totalEx()) }} ex</b>
       @if (totalDiv() >= 0.01) {
-        · <b>{{ state.fmt(totalDiv()) }} div</b>
+        <small>{{ state.fmt(totalDiv()) }} div</small>
       }
     </span>
-  }
-  <span class="grow"></span>
-  <span class="src">{{ 'craft.prices' | t }}</span>
+  </div>
   @if (state.usedOpen()) {
     <div class="used-pop">
       @for (u of usedList(); track u.id) {
@@ -30,4 +30,4 @@
       }
     </div>
   }
-</footer>
+</section>

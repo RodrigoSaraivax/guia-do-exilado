@@ -9,6 +9,7 @@ import { LogWatcherService } from '../background/log-watcher.service';
 import { TimerService } from './timer.service';
 import { ToolsService } from '../tools/tools.service';
 import { RewardsService } from './rewards.service';
+import { guideStyleOf, showsLeague, visibleOptionals } from './guide-style';
 import type { HudSnapshot } from '../background/models';
 
 // The main window owns the state; this publishes a snapshot to the HUD and runs its commands.
@@ -42,12 +43,14 @@ export class HudSyncService {
     const cfg = this.cfg.config();
     // Entered the area of an optional of the step (e.g. Mud Burrow): it becomes the objective until leaving it.
     const here = this.log.areaId();
-    const focus = cfg.guide.showOptionals && here ? (step?.optionals ?? []).find((o) => typeof o !== 'string' && o.area === here) : undefined;
+    const style = guideStyleOf(cfg.guide.style);
+    const shown = visibleOptionals(step, style);
+    const focus = here ? shown.find((o) => typeof o !== 'string' && o.area === here) : undefined;
     const focusInfo = focus ? this.rewards.optional(focus) : null;
     const bonuses = step ? this.rewards.bonusesOf(step).filter((b) => !focus || b.area === here) : [];
     const focusItems = focusInfo ? this.rewards.withoutBonuses({ items: focusInfo.reward }, bonuses).items : [];
     // Extra line on top of the usual optionals: the step's area, or the optional side area being played (not a stale log area).
-    const leagueInfo = cfg.guide.showOptionals ? this.rewards.leagueOf(focus ? here : step?.area) : undefined;
+    const leagueInfo = showsLeague(style) ? this.rewards.leagueOf(focus ? here : step?.area) : undefined;
     const league = leagueInfo && { ...leagueInfo, league: true };
     const town = !!step && (step.kind === 'town' || /town/i.test(step.area ?? '')) && !focus;
     const favs = cfg.regex.saved.filter((x) => x.fav && x.variants.length).length;
@@ -57,7 +60,7 @@ export class HudSyncService {
       stepTitle: focusInfo ? focusInfo.text : step ? this.data.localize(step.title) : '',
       stepKind: focus ? 'optional' : (step?.kind ?? 'quest'),
       stepNotes: focus ? [] : (step?.notes ?? []),
-      optionals: [...(league ? [league] : []), ...(focus || !cfg.guide.showOptionals ? [] : (step?.optionals ?? []).map((o) => this.rewards.optionalOf(step!, o)))],
+      optionals: [...(league ? [league] : []), ...(focus ? [] : shown.map((o) => this.rewards.optionalOf(step!, o)))],
       rewards: focusInfo ? (focusItems.length ? [{ items: focusItems }] : []) : step ? this.rewards.forStep(step) : [],
       bonuses: bonuses.map((b) => ({ title: b.title, where: this.rewards.bonusPlace(b, this.data.areaName(focus && here ? here : step?.area)), items: this.rewards.questItems(b) })),
       destination: !focus && step?.target ? this.data.areaName(step.target) : '',

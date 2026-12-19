@@ -5,6 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 import { CampaignSettingsComponent } from '../leveling/campaign-settings.component';
 import { MapsSettingsComponent } from '../map-check/maps-settings.component';
 import { RegexSettingsComponent } from '../stash-search/regex-settings.component';
@@ -26,6 +27,7 @@ import { applySettingsFilter } from './settings-search';
     NgTemplateOutlet,
     TPipe,
     IconComponent,
+    SlideIndicatorDirective,
     CampaignSettingsComponent,
     RegexSettingsComponent,
     MapsSettingsComponent,

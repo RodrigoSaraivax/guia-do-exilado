@@ -1,0 +1,75 @@
+:host {
+  // Fixed width for the button column, so the header lines up with the rows.
+  --svc-go: 8.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// Service, player, rating, hours, deadline, price, button; less important columns go first on narrow windows.
+.tr {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 0.9fr) var(--svc-go);
+}
+
+@container (max-width: 1080px) {
+  .tr {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.9fr) var(--svc-go);
+  }
+  .c-eta {
+    display: none !important;
+  }
+}
+
+@container (max-width: 880px) {
+  .tr {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 0.9fr) var(--svc-go);
+  }
+  .c-rate {
+    display: none !important;
+  }
+}
+
+@container (max-width: 640px) {
+  .tr {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) var(--svc-go);
+  }
+  .c-hours,
+  .tr > app-svc-who,
+  .th > span:nth-child(2) {
+    display: none !important;
+  }
+}
+
+.c-eta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.go {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.msg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.skel {
+  display: block;
+  height: 64px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+}
+
+.row-note {
+  padding: 6px 16px;
+  justify-content: flex-end;
+}
+
+.box p.small {
+  margin: 0;
+}

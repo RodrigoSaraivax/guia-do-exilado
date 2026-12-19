@@ -11,9 +11,10 @@
 }
 
 .result {
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-line);
   border-radius: 14px;
-  background: #1a1510;
+  background: rgba(36, 32, 28, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.05);
   flex-direction: column;
   margin-top: 4px;
   padding: 10px 14px;
@@ -80,27 +81,10 @@
 }
 
 .copy {
-  display: flex;
-  align-items: center;
   justify-content: center;
   gap: 10px;
-  border: 1px solid var(--copper-dim);
-  border-radius: 12px;
-  background: linear-gradient(180deg, #4a3322, #3a281a);
-  color: #f4ebde;
-  font: inherit;
-  cursor: pointer;
   padding: 9px 16px;
   font-size: var(--fs-sm);
-}
-
-.copy:hover:not(:disabled) {
-  border-color: var(--copper);
-}
-
-.copy:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .result > * {

@@ -118,7 +118,7 @@ same(pobFollow.pairStages([{ title: 'A' }], [{ title: '1' }, { title: '2' }, { t
 // --- current stage by level ---
 const areas = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/areas.json'), 'utf8')).areas;
 const acts = stage.actStarts(areas);
-same([acts.get(1), acts.get(2), acts.get(3), acts.get(4), acts.get(5)], [1, 13, 28, 41, undefined], 'nível de início de cada ato (areas.json)');
+same([acts.get(1), acts.get(2), acts.get(3), acts.get(4), acts.get(5), acts.get(6)], [1, 13, 28, 41, 54, 61], 'nível de início de cada ato (areas.json)');
 const mk = (title, extra = {}) => ({ ...model.makeStage({ title, groups: [{ label: '', enabled: true, gems: [{ name: title, support: false, level: 1, gameId: '' }] }] }), ...extra });
 const mob = [mk('Até level 14'), mk('Do 15 ao 30'), mk('Do 31 ao 51'), mk('59+'), mk('Early Endgame'), mk('Medium Budget')];
 same([0, 1, 14, 15, 30, 31, 58, 59, 90].map((lv) => stage.currentStageIndex(mob, lv, acts)), [0, 0, 0, 1, 1, 2, 2, 3, 3], 'etapa de cada nível');

@@ -14,11 +14,12 @@ export interface SearchOpts {
   find: boolean;
   minStars: number;
   all: boolean;
+  round: boolean;
 }
 
 export const SEARCH_KEY = 'gde.mapsearch.v2';
 
-const DEFAULT_OPTS: SearchOpts = { avoid: true, avoidSkulls: 3, find: true, minStars: 1, all: false };
+const DEFAULT_OPTS: SearchOpts = { avoid: true, avoidSkulls: 3, find: true, minStars: 1, all: false, round: false };
 
 @Injectable()
 export class MapsState {

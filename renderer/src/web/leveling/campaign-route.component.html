@@ -15,7 +15,7 @@
       <li><app-icon name="check" [size]="16" class="green" /> {{ 'camp.leg.done' | t }}</li>
     </ul>
   }
-  <ol class="qlist">
+  <ol class="qlist" appSlideInd="li.current" slideAxis="y">
     @for (st of viewSteps(); track st.id) {
       @let stepStatus = stepState(st);
       <li [class]="stepStatus" [class.in-area]="inArea(st)">

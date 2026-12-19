@@ -20,7 +20,10 @@ export class ObsAppViewService {
     this.maskInputs = maskInputs;
     bridge.obs.onAppView((on) => {
       this.wanted = on;
-      void (on ? this.begin() : this.end());
+      // A failed start used to vanish (async, nobody awaits it): main writes it to debug.log.
+      void (on ? this.begin() : Promise.resolve().then(() => this.end())).catch((err: unknown) =>
+        bridge.obs.appEvent({ base: '', event: null, error: String((err as Error)?.message ?? err).slice(0, 160) }),
+      );
     });
     // Only while recording: rrweb throws when asked for a full frame while stopped.
     bridge.obs.onAppSnapshot(() => {
@@ -41,7 +44,8 @@ export class ObsAppViewService {
       checkoutEveryNms: FULL_FRAME_EVERY_MS,
       sampling: { mousemove: false, mouseInteraction: false, scroll: 80, input: 'last' },
     });
-    this.recording.set(!!this.stop);
+    if (!this.stop) throw new Error('rrweb record returned nothing');
+    this.recording.set(true);
   }
 
   private end(): void {

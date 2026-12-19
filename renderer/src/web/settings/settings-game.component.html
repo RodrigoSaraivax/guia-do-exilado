@@ -57,7 +57,7 @@
 <div class="set-row">
   <div class="set-label">
     <span class="t">{{ 'set.gameTitle' | t }}</span>
-    <span class="d">{{ 'set.gameTitle.d' | t }}</span>
+    <span class="d" [class.warn]="gameTitleBad()">{{ (gameTitleBad() ? 'set.gameTitle.bad' : 'set.gameTitle.d') | t }}</span>
   </div>
   <div class="set-ctrl">
     <input class="text" [ngModel]="state.c().window.gameTitle ?? ''" (change)="setGameTitle($any($event.target).value)" [placeholder]="'set.gameTitle.ph' | t" />

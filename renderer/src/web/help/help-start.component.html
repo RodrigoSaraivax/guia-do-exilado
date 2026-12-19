@@ -21,7 +21,7 @@
 </div>
 
 <div class="all">
-  <nav class="moments" [attr.aria-label]="'help.all' | t">
+  <nav class="moments" [attr.aria-label]="'help.all' | t" appSlideInd=".on" slideAxis="y">
     @for (m of moments; track m.id) {
       <button type="button" [class.on]="activeMoment() === m.id" (click)="goMoment(m.id)">{{ 'help.mo.' + m.id | t }}</button>
     }

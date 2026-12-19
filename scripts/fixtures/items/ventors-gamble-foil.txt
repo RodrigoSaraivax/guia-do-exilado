@@ -1,0 +1,31 @@
+Item Class: Rings
+Rarity: Unique
+Ventor's Gamble
+Gold Ring
+--------
+Requires: Level 64
+--------
+Item Level: 65
+--------
+{ Implicit Modifier }
+12(6-15)% increased Rarity of Items found
+--------
+{ Unique Modifier — Life }
++69(0-80) to maximum Life
+{ Unique Modifier }
++5(0-20) to Spirit
+{ Unique Modifier }
+18(-25-25)% increased Rarity of Items found
+{ Unique Modifier — Elemental, Fire, Resistance }
+-26(-40-+40)% to Fire Resistance
+{ Unique Modifier — Elemental, Cold, Resistance }
++10(-40-+40)% to Cold Resistance
+{ Unique Modifier — Elemental, Lightning, Resistance }
+-13(-40-+40)% to Lightning Resistance
+--------
+In a blaze of glory,
+An anomaly defying all odds
+The "unkillable" beast met the divine
+And Ventor met his latest trophy.
+--------
+Foil Unique

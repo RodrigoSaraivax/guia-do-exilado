@@ -1,0 +1,96 @@
+<div class="chips" role="group" [attr.aria-label]="'svc.type.label' | t">
+  <button type="button" class="cat-chip" [class.on]="!type()" (click)="type.set('')"><app-icon name="list" [size]="15" /> {{ 'svc.type.all' | t }} <span class="n">{{ all().length }}</span></button>
+  @for (t of types; track t) {
+    <button type="button" class="cat-chip" [class.on]="type() === t" (click)="pick(t)"><app-icon [name]="icons[t]" [size]="15" /> {{ 'svc.type.' + t | t }} <span class="n">{{ counts()[t] ?? 0 }}</span></button>
+  }
+</div>
+
+<div class="filters">
+  <label class="search">
+    <app-icon name="search" [size]="15" />
+    <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" [placeholder]="'svc.search.services' | t" [attr.aria-label]="'svc.search.services' | t" />
+  </label>
+  <label class="toggle"><input type="checkbox" [checked]="nowOnly()" (change)="nowOnly.set($any($event.target).checked)" /> {{ 'svc.nowOnly' | t }}</label>
+  <app-select [options]="sortOptions()" [value]="sort()" [sort]="false" icon="sliders" (valueChange)="sort.set($any($event))" [label]="'svc.sort' | t" />
+</div>
+
+<div class="table">
+  <div class="tr th">
+    <span>{{ 'svc.col.service' | t }}</span>
+    <span>{{ 'svc.col.player' | t }}</span>
+    <span class="c-rate">{{ 'svc.col.rating' | t }}</span>
+    <span class="c-hours">{{ 'svc.col.hours' | t }}</span>
+    <span class="c-eta">{{ 'svc.col.eta' | t }}</span>
+    <span>{{ 'svc.col.price' | t }}</span>
+    <span></span>
+  </div>
+
+  @if (state.errors().service; as err) {
+    <div class="msg">
+      <p class="bad">{{ err }}</p>
+      <button class="btn small primary" [disabled]="!!state.loading()" (click)="state.loadList('service', true)">{{ 'svc.retry' | t }}</button>
+    </div>
+  } @else if (!state.lists().service) {
+    @for (i of [1, 2, 3]; track i) {
+      <div class="tr skel" aria-busy="true"><span></span></div>
+    }
+  } @else {
+    @for (s of shown(); track s.id) {
+      <div class="tr row" role="button" tabindex="0" [class.sel]="open() === s.id" [attr.aria-expanded]="open() === s.id" (click)="toggle(s.id)" (keydown.enter)="$event.target === $event.currentTarget && toggle(s.id)" (keydown.space)="$event.target === $event.currentTarget && $event.preventDefault(); $event.target === $event.currentTarget && toggle(s.id)">
+        <div class="item">
+          <span class="ico"><app-icon [name]="icons[s.type]" [size]="20" /></span>
+          <div>
+            <div class="name">{{ s.title }}</div>
+            <div class="cat">{{ 'svc.type.' + s.type | t }}</div>
+          </div>
+        </div>
+        <app-svc-who [s]="s" />
+        <app-svc-rep class="c-rate" [rep]="s.rep" />
+        <app-svc-hours class="c-hours" [schedule]="s.schedule" />
+        <span class="c-eta muted small"><app-icon name="clock" [size]="13" /> {{ 'svc.eta.' + (s.eta ?? 'deal') | t }}</span>
+        <app-svc-price [amount]="s.amount" [currency]="s.currency" size="lg" />
+        <div class="go">
+          @if (mine(s)) {
+            <span class="own">{{ 'svc.yours' | t }}</span>
+          } @else {
+            <button class="btn small primary" [disabled]="!!state.busy()" (click)="request($event, s, 'whisper')" [title]="'svc.request.d' | t"><app-icon name="chat" [size]="14" /> {{ 'svc.request' | t }}</button>
+          }
+        </div>
+      </div>
+      @if (state.note()?.key === 'svc:' + s.id) {
+        <p class="row-note small" [class.bad]="state.note()!.bad" [class.good]="!state.note()!.bad">{{ state.note()!.text }}</p>
+      }
+      @if (open() === s.id) {
+        <div class="detail">
+          <div>
+            <h3>{{ s.title }}</h3>
+            <p class="desc">{{ s.details || ('svc.noDetails' | t) }}</p>
+            <div class="kv">
+              <span>{{ 'svc.needs' | t }}</span><b>{{ s.needs || ('svc.needs.none' | t) }}</b>
+              <span>{{ 'svc.col.eta' | t }}</span><b>{{ 'svc.eta.' + (s.eta ?? 'deal') | t }}</b>
+              <span>{{ 'svc.hours.yours' | t }}</span><b>{{ hours(s) }}</b>
+              <span>{{ 'svc.col.price' | t }}</span><b><app-svc-price [amount]="s.amount" [currency]="s.currency" /></b>
+            </div>
+            @if (s.schedule) {
+              <app-svc-week [schedule]="s.schedule" />
+            }
+          </div>
+          <div class="box">
+            <h4>{{ 'svc.rep.of' | t: { name: s.character } }}</h4>
+            <app-svc-rep [rep]="s.rep" />
+            <app-svc-who [s]="s" />
+            <p class="muted small">{{ 'svc.rep.how' | t }}</p>
+            @if (!mine(s)) {
+              <div class="acts">
+                <button class="btn small ghost" [disabled]="!!state.busy()" (click)="request($event, s, 'copy')"><app-icon name="copy" [size]="14" /> {{ 'svc.copy' | t }}</button>
+                <button class="btn small primary" [disabled]="!!state.busy()" (click)="request($event, s, 'whisper')"><app-icon name="chat" [size]="14" /> {{ 'svc.request' | t }}</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    } @empty {
+      <p class="empty">{{ (all().length ? 'svc.emptyFilter' : 'svc.empty') | t }}</p>
+    }
+  }
+</div>

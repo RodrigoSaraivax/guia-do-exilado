@@ -1,36 +1,199 @@
-<div class="lib">
-  <div class="lib-top">
-    <nav class="filters">
-      @for (s of filters; track s) {
-        <button [class.on]="state.libSection() === s" (click)="state.libSection.set(s)">
-          @if (s === 'favs') {
-            <app-icon name="star" [size]="15" />
-          }
-          {{ 'regex.libf.' + s | t }}
-        </button>
+<div class="page lib" (scroll)="closeMenu()">
+  <div class="lib-h">
+    <label class="search">
+      <app-icon name="search" [size]="16" />
+      <input type="search" [placeholder]="'rxl.search' | t" [attr.aria-label]="'rxl.search' | t" [value]="query()" (input)="query.set($any($event.target).value)" />
+    </label>
+    <div class="fchips" role="group">
+      @for (f of filters; track f) {
+        <button class="fchip" [class.on]="state.libFilter() === f" [attr.aria-pressed]="state.libFilter() === f" (click)="state.libFilter.set(f)">{{ filterLabel(f) | t }}</button>
       }
-    </nav>
-    <input class="pill-search" type="search" [placeholder]="'regex.lib.filter' | t" [value]="state.libFilter()" (input)="state.libFilter.set($any($event.target).value)" />
+    </div>
+    <div class="lib-tools">
+      <button class="btn small ghost" (click)="editText(null)"><app-icon name="plus" [size]="15" /> {{ 'rxl.new' | t }}</button>
+      <button class="btn small ghost" (click)="state.exportCollection()" [title]="'rxl.exportHint' | t"><app-icon name="download" [size]="15" class="up" /> {{ 'map.profile.export' | t }}</button>
+      <button class="btn small ghost" (click)="openImport()"><app-icon name="download" [size]="15" /> {{ 'map.profile.import' | t }}</button>
+    </div>
   </div>
 
-  @for (sec of sections(); track sec.id) {
+  <div class="f6">
+    <span class="k">{{ f6Key() }}</span>
+    <b>{{ 'rxl.f6.title' | t }}</b>
+    @for (s of f6Slots(); track s.id; let i = $index, last = $last) {
+      <span
+        class="slot"
+        tabindex="0"
+        draggable="true"
+        [attr.data-slot]="s.id"
+        [class.drag]="dragId() === s.id"
+        [title]="'regex.quick.drag' | t"
+        [attr.aria-label]="i + 1 + '. ' + s.name"
+        aria-keyshortcuts="ArrowLeft ArrowRight"
+        (keydown.arrowleft)="moveSlot(s.id, -1, $event)"
+        (keydown.arrowright)="moveSlot(s.id, 1, $event)"
+        (dragstart)="dragId.set(s.id)"
+        (dragend)="dragId.set(null)"
+        (dragover)="$event.preventDefault()"
+        (drop)="dropOn(s.id)"
+      >
+        <em>{{ i + 1 }}</em><span class="nm">{{ s.name }}</span>
+        @if (i > 0) {
+          <button type="button" class="mv" tabindex="-1" [title]="'regex.quick.up' | t" [attr.aria-label]="'regex.quick.up' | t" (click)="moveSlot(s.id, -1)">◀</button>
+        }
+        @if (!last) {
+          <button type="button" class="mv" tabindex="-1" [title]="'regex.quick.down' | t" [attr.aria-label]="'regex.quick.down' | t" (click)="moveSlot(s.id, 1)">▶</button>
+        }
+      </span>
+    }
+    @if (f6Extra()) {
+      <span class="slot extra" [title]="'rxl.f6.extra' | t">+{{ f6Extra() }}</span>
+    }
+    <span class="f6-hint">{{ (f6Slots().length ? 'rxl.f6.hint' : 'rxl.f6.empty') | t }}</span>
+  </div>
+
+  <div class="cards">
+    @for (c of cards(); track c.s.id) {
+      <article class="rcard">
+        <div class="card-h">
+          <span class="ico"><app-icon [name]="c.icon" [size]="18" [stroke]="1.6" /></span>
+          <div class="ttl">
+            @if (renaming() === c.s.id) {
+              <input #renameInput class="rename" [value]="c.s.name" maxlength="80" [attr.aria-label]="'regex.saved.rename' | t" (keydown.enter)="rename(c.s.id, $any($event.target).value)" (keydown.escape)="renaming.set(null)" (blur)="rename(c.s.id, $any($event.target).value)" />
+            } @else {
+              <h4>{{ c.s.name }}</h4>
+            }
+            <small>{{ c.cat }}</small>
+          </div>
+          <button class="star" [class.on]="c.s.fav" (click)="state.toggleFav(c.s.id)" [title]="'rxl.star' | t: { key: f6Key() }" [attr.aria-label]="'rxl.star' | t: { key: f6Key() }" [attr.aria-pressed]="!!c.s.fav">
+            <app-icon name="star" [size]="18" />
+          </button>
+        </div>
+
+        @if (c.chips.length) {
+          <div class="picks">
+            @for (p of c.chips; track $index) {
+              <span class="pick" [class]="p.type" [title]="p.text">
+                @if (p.type === 'w') {
+                  <i aria-hidden="true">✓</i>
+                } @else if (p.type === 'x') {
+                  <i aria-hidden="true">✕</i>
+                }
+                <span>{{ p.text }}</span>
+              </span>
+            }
+            @if (c.more) {
+              <span class="pick more">+{{ c.more }}</span>
+            }
+          </div>
+        }
+
+        @if (c.rx) {
+          <code class="code" [title]="c.rx">{{ c.rx }}</code>
+        } @else {
+          <p class="muted small">{{ 'regex.saved.noRx' | t }}</p>
+        }
+
+        @if (tradeNote(); as n) {
+          @if (n.id === c.s.id) {
+            <div class="note" [class.bad]="!n.ok" role="status">
+              @for (l of n.lines; track $index) {
+                <span>{{ l }}</span>
+              }
+            </div>
+          }
+        }
+
+        <div class="card-a">
+          <button class="btn primary" [disabled]="!c.rx" (click)="copy(c)"><app-icon name="copy" [size]="15" /> {{ 'regex.copy' | t }}</button>
+          @if (c.tradeable) {
+            <button class="btn trade" [disabled]="tradeBusy() !== null" (click)="trade(c)" [title]="'rxl.tradeHint' | t">
+              <app-icon name="external" [size]="15" /> {{ (tradeBusy() === c.s.id ? 'rxl.trade.busy' : 'mp.tab.trade') | t }}
+            </button>
+          }
+          @if (c.editable) {
+            <button class="btn" (click)="edit(c)" [title]="'regex.saved.customizeHint' | t"><app-icon name="sliders" [size]="15" /> {{ 'regex.saved.edit' | t }}</button>
+          }
+          <div #moreWrap class="more-wrap" (appClickOutside)="menuFor() === c.s.id && menuFor.set(null)" (keydown.escape)="closeMenuByKey(moreWrap)">
+            <button class="btn more" [class.on]="menuFor() === c.s.id" (click)="toggleMenu(c.s.id, $event)" [title]="'rxl.more' | t" [attr.aria-label]="'rxl.more' | t" [attr.aria-expanded]="menuFor() === c.s.id">⋯</button>
+            @if (menuFor() === c.s.id) {
+              <div class="menu" role="menu" [style.top.px]="menuPos().top" [style.bottom.px]="menuPos().bottom" [style.left.px]="menuPos().left" [style.max-height.px]="menuPos().maxH">
+                <button role="menuitem" (click)="startRename(c.s.id)"><app-icon name="edit" [size]="15" /> {{ 'regex.saved.rename' | t }}</button>
+                <button role="menuitem" (click)="duplicate(c.s.id)"><app-icon name="copy" [size]="15" /> {{ 'rxl.duplicate' | t }}</button>
+                <button role="menuitem" (click)="editText(c.s)"><app-icon name="type" [size]="15" /> {{ 'regex.saved.editText' | t }}</button>
+                <button role="menuitem" class="danger" (click)="remove(c.s.id)"><app-icon name="trash" [size]="15" /> {{ 'regex.delete' | t }}</button>
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <p class="muted pad empty">{{ (hasAny() ? 'regex.saved.noMatch' : 'rxl.empty') | t }}</p>
+    }
+  </div>
+
+  @if (ready().length) {
     <div class="sec-title">
-      <app-icon [name]="sec.icon" [size]="16" [stroke]="1.7" />
-      <h3>{{ 'regex.libf.' + sec.id | t }}</h3>
+      <app-icon name="spark" [size]="16" [stroke]="1.7" />
+      <h3>{{ 'rxl.ready' | t }}</h3>
       <i></i>
     </div>
     <div class="cards">
-      @for (e of sec.items; track e.id) {
-        <article class="rx-card" [title]="e.sub">
-          <span class="c-ic"><app-icon [name]="e.icon" [size]="20" [stroke]="1.6" /></span>
-          <b class="c-name">{{ e.name }}</b>
-          <button class="ib copy" (click)="state.copy(e.text)" [title]="('regex.copy' | t) + ': ' + e.text" [attr.aria-label]="'regex.copy' | t"><app-icon name="copy" [size]="16" /></button>
-          <button class="ib" (click)="state.customize(e.sel)" [title]="'regex.lib.customize' | t" [attr.aria-label]="'regex.lib.customize' | t"><app-icon name="sliders" [size]="16" /></button>
-          <button class="ib star" [class.on]="e.fav" (click)="state.libStar(e)" [title]="'regex.lib.save' | t" [attr.aria-label]="'regex.lib.save' | t" [attr.aria-pressed]="e.fav"><app-icon name="star" [size]="16" /></button>
+      @for (e of ready(); track e.id) {
+        <article class="rcard ready">
+          <div class="card-h">
+            <span class="ico"><app-icon [name]="e.icon" [size]="18" [stroke]="1.6" /></span>
+            <div class="ttl">
+              <h4>{{ e.name }}</h4>
+              <small>{{ e.desc }}</small>
+            </div>
+          </div>
+          <code class="code" [title]="e.text">{{ e.text }}</code>
+          <div class="card-a">
+            <button class="btn primary" (click)="state.copy(e.text)"><app-icon name="copy" [size]="15" /> {{ 'regex.copy' | t }}</button>
+            <button class="btn" (click)="state.customize(e.sel)" [title]="'regex.saved.customizeHint' | t"><app-icon name="sliders" [size]="15" /> {{ 'regex.saved.edit' | t }}</button>
+            <button class="btn" [class.done]="e.saved" [disabled]="e.saved" (click)="state.saveLibrary(e)">
+              <app-icon [name]="e.saved ? 'check' : 'bookmark'" [size]="15" /> {{ (e.saved ? 'rxl.inMine' : 'rxl.saveMine') | t }}
+            </button>
+          </div>
         </article>
       }
     </div>
-  } @empty {
-    <p class="muted pad">{{ (state.libSection() === 'favs' && !state.libFilter() ? 'regex.lib.noFavs' : 'map.noMatch') | t }}</p>
   }
 </div>
+
+@if (editing() || importing() !== null) {
+  <div class="backdrop" (click)="backdropClose()"></div>
+  <div #dialog class="panel card" role="dialog" aria-modal="true" aria-labelledby="rxl-dlg-title" (keydown.escape)="closePanel()">
+    @if (importing() !== null) {
+      <h2 id="rxl-dlg-title" class="p-title">{{ 'map.profile.import' | t }}</h2>
+      <label class="field">
+        {{ 'regex.saved.importPh' | t }}
+        <textarea rows="6" [value]="importing()" (input)="importing.set($any($event.target).value)"></textarea>
+      </label>
+      <div class="p-actions">
+        <button class="btn" (click)="closePanel()">{{ 'regex.saved.cancel' | t }}</button>
+        <button class="btn primary" (click)="doImport()">{{ 'map.profile.import' | t }}</button>
+      </div>
+    } @else if (editing(); as e) {
+      <h2 id="rxl-dlg-title" class="p-title">{{ (e.id ? 'regex.saved.editText' : 'rxl.new') | t }}</h2>
+      <label class="field">{{ 'regex.saved.name' | t }}<input [value]="e.name" maxlength="80" (input)="patchEditing('name', $any($event.target).value)" /></label>
+      <label class="field">{{ 'regex.saved.category' | t }}<input [value]="e.category" maxlength="40" (input)="patchEditing('category', $any($event.target).value)" /></label>
+      <label class="field">
+        {{ 'regex.saved.variants' | t }}
+        <textarea rows="5" [value]="editVariants()" (input)="editVariants.set($any($event.target).value)"></textarea>
+      </label>
+      <div class="var-counts">
+        @for (v of editedVariants(); track $index) {
+          <span class="count" [class.over]="v.length > state.limit">{{ $index + 1 }}: {{ v.length }}/{{ state.limit }}</span>
+        }
+      </div>
+      @if (e.sel) {
+        <p class="hint">{{ 'rxl.editTextWarn' | t }}</p>
+      }
+      <div class="p-actions">
+        <button class="btn" (click)="closePanel()">{{ 'regex.saved.cancel' | t }}</button>
+        <button class="btn primary" (click)="saveEditing()" [disabled]="!canSave()">{{ 'regex.saved.save' | t }}</button>
+      </div>
+    }
+  </div>
+}

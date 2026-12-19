@@ -182,21 +182,35 @@ function obsCursor(on) {
   }
 }
 
+// Asked this many times with no frame: written once to debug.log (the window is not recording).
+const ASKS_LOGGED = 3;
+
 function setRec(win, st, on) {
   const now = Date.now();
   if (st.on === on) {
     if (on && !st.got && now - st.askedAt > ASK_AGAIN_MS) {
       st.askedAt = now;
+      st.asks = (st.asks || 0) + 1;
+      if (st.asks === ASKS_LOGGED) dlog('obs: janela sem quadro', { w: st.name, url: pageName(win) });
       overlays.send(win, 'obs:app-view', true);
     }
     return;
   }
-  Object.assign(st, { on, got: false, askedAt: now });
+  Object.assign(st, { on, got: false, askedAt: now, asks: 0, errLogged: false });
   if (win === shared.mainWin) {
     obsCursor(on);
     dlog('obs-app', { ligado: on });
-  }
+  } else if (on) dlog('obs-janela', { w: st.name, url: pageName(win) });
   overlays.send(win, 'obs:app-view', on);
+}
+
+// Only the route (price, live...), never a full address.
+function pageName(win) {
+  try {
+    return new URL(win.webContents.getURL()).hash.replace(/^#\/?/, '').split(/[?/]/)[0].slice(0, 30);
+  } catch {
+    return '';
+  }
 }
 
 function startObs() {
@@ -270,9 +284,16 @@ function registerObsIpc() {
     const win = BrowserWindow.fromWebContents(e.sender);
     const st = win && recs.get(win.id);
     if (!st?.on) return;
+    // Re-asked every second while it fails: written once per recording.
+    if (typeof payload.error === 'string') {
+      if (!st.errLogged) dlog('obs: gravação falhou', { w: st.name, msg: payload.error.slice(0, 160) });
+      st.errLogged = true;
+      return;
+    }
     shared.obs.publishApp(st.name, String(payload.base || ''), payload.event);
     if (payload.event?.type === 2 && !st.got) {
       st.got = true;
+      if (win !== shared.mainWin) dlog('obs: primeiro quadro', { w: st.name });
       obsMirrorTick();
     }
   });

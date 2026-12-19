@@ -11,17 +11,17 @@ const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-const CONFIG_VERSION = 21;
+const CONFIG_VERSION = 22;
 
 export const APP_SCALE_DEFAULT = 1;
 
 const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
   log: { file: null, character: '' },
-  guide: { showOptionals: true, autoAdvance: true },
+  guide: { style: 'complete', autoAdvance: true },
   timer: { enabled: true, autoStart: true },
-  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1, compare: 1, layouts: 1, gems: 1, tree: 1, stash: 1, runes: 1, follow: 1, notice: 1, live: 1 }, layout: 'panel' },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: 'Alt+H', guideHold: 'Escape', openGuide: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C', zoneLayouts: 'Alt+L', passiveTree: 'Alt+T', stashPrices: 'F7', runeshape: 'Alt+R', followBuild: 'Alt+B', liveSearch: 'F8', gemSetPrev: 'Q', gemSetNext: 'E', treePrev: 'Q', treeNext: 'E', treeZoomIn: '=', treeZoomOut: '-', treeUp: 'Up', treeDown: 'Down', treeLeft: 'Left', treeRight: 'Right' },
+  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1, compare: 1, layouts: 1, gems: 1, tree: 1, stash: 1, runes: 1, follow: 1, notice: 1, live: 1, castles: 1 }, layout: 'panel' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: 'Alt+H', guideHold: 'Escape', openGuide: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C', zoneLayouts: 'Alt+L', passiveTree: 'Alt+T', stashPrices: 'F7', runeshape: 'F9', followBuild: 'Alt+B', liveSearch: 'F8', gemSetPrev: 'Q', gemSetNext: 'E', treePrev: 'Q', treeNext: 'E', treeZoomIn: '=', treeZoomOut: '-', treeUp: 'Up', treeDown: 'Down', treeLeft: 'Left', treeRight: 'Right' },
   layouts: { enabled: true, pos: null, pinned: false },
   // New sections and keys need no migration: merge() fills them in.
   // --- slot: anoints ---
@@ -42,9 +42,12 @@ const DEFAULT_CONFIG: AppConfig = {
   follow: { enabled: true, activeId: '', notify: true, pos: null, pinned: false },
   // --- slot: live ---
   live: { card: true, sound: true, volume: 0.6, pos: null, pinned: false },
+  // --- slot: castles ---
+  castles: { account: '', league: '', card: false, notifyAttack: true, notifyLost: true, follow: [], faction: '', pos: null, pinned: false },
 
   price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: false, restoreClipboard: false },
   pob: { enabled: false, pobPath: '', activeProfileId: '', profiles: [], overlayPosition: 'cursor' },
+  character: { profileId: '', pastedAt: 0, level: null, className: '', ascendancy: '', sourceUrl: '' },
   macros: {
     items: [
       { id: 'm-hideout', label: 'Hideout', command: '/hideout' },
@@ -60,7 +63,7 @@ const DEFAULT_CONFIG: AppConfig = {
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: APP_SCALE_DEFAULT, welcomed: false },
   window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
-  mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
+  mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-rarity': 3, 'p-monsterRarity': 2, 'p-pack': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
   regex: { saved: [], seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true } },
 };
 
@@ -262,14 +265,14 @@ export class ConfigService {
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 17) {
-      // v17: live search list off Alt+W (the W walked the character, as Alt+S did in v13); F8, or F9 if taken.
+      // v17: live search list off Alt+W (the W walked the character, as Alt+S did in v13); F8, F9 or F10 (runes default to F9).
       const used = new Set(
         Object.entries(cfg.hotkeys)
           .filter(([k]) => k !== 'liveSearch')
           .map(([, v]) => String(v || '').trim().toLowerCase())
           .filter(Boolean),
       );
-      const free = ['F8', 'F9'].find((k) => !used.has(k.toLowerCase())) ?? '';
+      const free = ['F8', 'F9', 'F10'].find((k) => !used.has(k.toLowerCase())) ?? '';
       // The defaults already filled in F8 here, so a clash with another key (stash prices moved to F8 in v13) also moves it.
       const cur = String(cfg.hotkeys.liveSearch || '').trim();
       const liveSearch = !cur || cur === 'Alt+W' || used.has(cur.toLowerCase()) ? free : cur;
@@ -312,6 +315,12 @@ export class ConfigService {
       cfg = { ...cfg, version: 21, price: { ...cfg.price, restoreClipboard: cfg.price.restoreClipboard === true } };
       await bridge.config.set(cfg);
     }
+    if ((cfg.version ?? 1) < 22) {
+      // v22: "show optionals" became a guide style; off = Rush, on or missing = Complete.
+      const { showOptionals, ...guide } = cfg.guide as AppConfig['guide'] & { showOptionals?: unknown };
+      cfg = { ...cfg, version: 22, guide: { ...guide, style: showOptionals === false ? 'rush' : 'complete' } };
+      await bridge.config.set(cfg);
+    }
     if (!cfg.regex.seeded) {
       const lg = cfg.ui.lang;
       const seeds = SEED_STRINGS.map((x) => ({ ...x, name: seedName(x.id, lg, x.name), category: vendorCategory(lg) }));
@@ -324,15 +333,16 @@ export class ConfigService {
     bridge.config.onChanged((c) => this.config.set(withDefaults(c)));
   }
 
-  update(fn: (c: AppConfig) => AppConfig): void {
+  // Resolves once the main process has the new config (most callers do not wait).
+  update(fn: (c: AppConfig) => AppConfig): Promise<boolean> {
     const prev = this.config();
     let next = fn(structuredClone(prev));
     if (next.ui?.lang && next.ui.lang !== prev.ui?.lang) next = translateDefaults(next, next.ui.lang);
     this.config.set(next);
-    void bridge.config.set(next);
+    return bridge.config.set(next);
   }
 
-  patch<K extends Exclude<keyof AppConfig, 'version'>>(section: K, values: Partial<AppConfig[K]>): void {
-    this.update((c) => ({ ...c, [section]: { ...c[section], ...values } }));
+  patch<K extends Exclude<keyof AppConfig, 'version'>>(section: K, values: Partial<AppConfig[K]>): Promise<boolean> {
+    return this.update((c) => ({ ...c, [section]: { ...c[section], ...values } }));
   }
 }

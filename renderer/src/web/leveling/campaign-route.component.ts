@@ -4,6 +4,7 @@ import { LogWatcherService } from '../background/log-watcher.service';
 import type { FlatStep } from '../background/models';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { SlideIndicatorDirective } from '../ui/slide-indicator.directive';
 import { CampaignState } from './campaign.state';
 import { GuideEngine } from './guide-engine.service';
 import { RewardsService } from './rewards.service';
@@ -11,7 +12,7 @@ import { RewardsService } from './rewards.service';
 @Component({
   selector: 'app-campaign-route',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, SlideIndicatorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign-route.component.html',
   styleUrl: './campaign-route.component.scss',

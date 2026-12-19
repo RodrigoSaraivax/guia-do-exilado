@@ -140,6 +140,17 @@ await test('busca em cache não é recusada', async () => {
   assert.equal(c.calls.length, 1);
 });
 
+await test('noCache: leitura do patrimônio não grava no cache do price check', async () => {
+  const c = fakeClient();
+  c.cache.set('search:Standardprice', { at: clock, value: { id: 'p' } });
+  await c.search('Standard', { q: 9 }, { noCache: true, maxWaitMs: 15_000 });
+  c.httpOrAnonymous = async () => ({ result: [{ id: 'a' }] });
+  await c.fetchListings(['ab'], 'q1', { noCache: true });
+  assert.deepEqual([...c.cache.keys()], ['search:Standardprice']);
+  await c.search('Standard', { q: 9 }, { maxWaitMs: 15_000 });
+  assert.equal(c.cache.size, 2, 'sem noCache continua gravando');
+});
+
 await test('troca: só olha o limite da troca', async () => {
   const c = fakeClient();
   fill(c.gates.fetch, 12);
@@ -149,12 +160,128 @@ await test('troca: só olha o limite da troca', async () => {
   assert.deepEqual(c.calls, ['exchange']);
 });
 
+await test('reserva: a leitura longa deixa vagas livres em cada regra', () => {
+  const g = new RateGate([{ max: 5, period: 10 }, { max: 15, period: 60 }]);
+  fill(g, 3);
+  assert.equal(g.waitMs(2), 10_000, 'com reserva 2, 3 de 5 já é cheio');
+  assert.equal(g.waitMs(), 0, 'sem reserva (price check) continua livre');
+  assert.equal(g.peekMs(Date.now(), 2), 10_000);
+  assert.equal(g.peekMs(), 0);
+});
+
+await test('reserva: regra pequena ainda deixa um pedido passar', () => {
+  const g = new RateGate([{ max: 2, period: 10 }]);
+  assert.equal(g.waitMs(5), 0);
+  g.record();
+  assert.equal(g.waitMs(5), 10_000);
+});
+
+await test('reserva: bloqueio do site vale para todos', () => {
+  const g = new RateGate([{ max: 5, period: 10 }]);
+  g.blockedUntil = clock + 30_000;
+  assert.equal(g.waitMs(2), 30_000);
+});
+
+await test('http: espera cancelada para na hora e não gasta vaga', async () => {
+  const c = Object.create(TradeClient.prototype);
+  c.log = () => {};
+  c.hostBlockedUntil = new Map();
+  c.hasLogin = async () => false;
+  c.gates = { fetch: new RateGate([{ max: 1, period: 10 }]) };
+  Date.now = realNow;
+  c.gates.fetch.record();
+  const ctl = new AbortController();
+  const p = c.http('https://pathofexile2.com/api/trade/fetch/ab?query=q&realm=poe2', { gate: 'fetch', maxWaitMs: 60_000, signal: ctl.signal });
+  setTimeout(() => ctl.abort(), 20);
+  await assert.rejects(p, (err) => err instanceof TradeError && err.code === 'cancelled');
+  assert.equal(c.gates.fetch.rules[0].hits.length, 1);
+});
+
 await test('janela de verificação: só a página da checagem e as do Cloudflare', async () => {
   const { isSiteUrl } = require('../main/src/trade/trade-check-window.cjs');
-  const ok = ['https://www.pathofexile.com/api/trade2/data/leagues', 'https://br.pathofexile.com/api/trade2/data/leagues?x=1', 'https://www.pathofexile.com/cdn-cgi/challenge-platform/h/b', 'https://challenges.cloudflare.com/turnstile/v0/x'];
-  const no = ['http://www.pathofexile.com/api/trade2/data/leagues', 'https://www.pathofexile.com/login', 'https://www.pathofexile.com/trade2/search/poe2/Standard', 'https://pathofexile.com.attacker.io/api/trade2/data/leagues', 'https://evilpathofexile.com/api/trade2/data/leagues', 'not a url'];
+  const ok = ['https://pathofexile2.com/api/trade/data/static', 'https://pathofexile2.com/api/trade/data/static?x=1', 'https://pathofexile2.com/cdn-cgi/challenge-platform/h/b', 'https://challenges.cloudflare.com/turnstile/v0/x'];
+  const no = ['http://pathofexile2.com/api/trade/data/static', 'https://pathofexile2.com/login', 'https://pathofexile2.com/trade/search/poe2/Standard', 'https://pathofexile2.com.attacker.io/api/trade/data/static', 'https://evilpathofexile2.com/api/trade/data/static', 'https://www.pathofexile.com/api/trade/data/static', 'not a url'];
   for (const u of ok) assert.equal(isSiteUrl(u), true, u);
   for (const u of no) assert.equal(isSiteUrl(u), false, u);
+});
+
+await test('login vencido: com anonRetry false o pedido não sai de novo sem login', async () => {
+  const c = Object.create(TradeClient.prototype);
+  const sent = [];
+  c.http = async (url, init) => {
+    sent.push(!!init.forceAnonymous);
+    throw Object.assign(new TradeError('401'), { status: 401, authExpired: true });
+  };
+  await assert.rejects(c.httpOrAnonymous('u', { gate: 'search' }, false), (e) => e.authExpired);
+  assert.deepEqual(sent, [false]);
+  sent.length = 0;
+  await assert.rejects(c.httpOrAnonymous('u', { gate: 'search' }));
+  assert.deepEqual(sent, [false, true], 'os outros chamadores continuam repetindo sem login');
+});
+
+await test('anúncios: noCache sempre pede e anonRetry chega no pedido', async () => {
+  const c = fakeClient();
+  c.spentTokens = new Set();
+  const retries = [];
+  c.httpOrAnonymous = async (url, init, anonRetry = true) => {
+    c.calls.push(init.gate);
+    retries.push(anonRetry);
+    return { result: [{ id: 'a' }] };
+  };
+  await c.fetchListings(['ab12'], 'q1');
+  await c.fetchListings(['ab12'], 'q1');
+  assert.equal(c.calls.length, 1, 'sem noCache usa a memória');
+  await c.fetchListings(['ab12'], 'q1', { noCache: true, anonRetry: false });
+  assert.equal(c.calls.length, 2);
+  assert.deepEqual(retries, [true, false]);
+});
+
+await test('poe.ninja com watch false não fica renovando em segundo plano', async () => {
+  const c = Object.create(TradeClient.prototype);
+  c.prices = new Map();
+  let timers = 0;
+  c.watchPrices = () => timers++;
+  c.downloadPrices = async (entry) => (entry.value = { at: Date.now(), lines: {} });
+  await c.ninja('Standard', 'Currency', false, { watch: false });
+  assert.equal(timers, 0);
+  assert.equal(c.prices.get('Standard:Currency').interest, 0);
+  await c.ninja('Standard', 'Currency');
+  assert.equal(timers, 1);
+  assert.ok(c.prices.get('Standard:Currency').interest > 0);
+});
+
+await test('checagem de login tem limite próprio e respeita bloqueio do site', async () => {
+  Date.now = () => clock;
+  const c = Object.create(TradeClient.prototype);
+  c.hostBlockedUntil = new Map();
+  c.gates = { search: new RateGate([{ max: 5, period: 10 }]), auth: new RateGate([{ max: 3, period: 10 }]) };
+  assert.equal(c.beginAuthCheck(), true, 'livre');
+  assert.equal(c.gates.search.waitMs(), 0, 'não gasta vaga do price check');
+  fill(c.gates.auth, 2);
+  assert.equal(c.beginAuthCheck(), false, 'limite próprio');
+  clock += 11_000;
+  c.hostBlockedUntil.set('pathofexile2.com', clock + 5000);
+  assert.equal(c.beginAuthCheck(), false, 'host bloqueado');
+  clock += 6000;
+  c.gates.search.blockedUntil = clock + 5000;
+  assert.equal(c.beginAuthCheck(), false, 'busca bloqueada (429)');
+  clock += 6000;
+  assert.equal(c.beginAuthCheck(), true, 'liberado');
+  c.endAuthCheck({ status: 429, headers: new Headers({ 'retry-after': '30' }) });
+  assert.ok(c.gates.auth.blockedUntil >= clock + 30_000);
+});
+
+await test('busca ao vivo espera 429 do site, da busca e das páginas', async () => {
+  Date.now = () => clock;
+  const c = Object.create(TradeClient.prototype);
+  c.hostBlockedUntil = new Map();
+  c.gates = { search: new RateGate([{ max: 5, period: 10 }]), fetch: new RateGate([{ max: 12, period: 4 }]) };
+  assert.ok(c.liveBlockedUntil() <= clock);
+  c.gates.search.blockedUntil = clock + 9000;
+  assert.equal(c.liveBlockedUntil(), clock + 9000, 'busca');
+  c.gates.fetch.blockedUntil = clock + 12_000;
+  c.hostBlockedUntil.set('pathofexile2.com', clock + 3000);
+  assert.equal(c.liveBlockedUntil(), clock + 12_000);
 });
 
 Date.now = realNow;

@@ -496,6 +496,186 @@
    "name": "Plunder's Point"
   },
   {
+   "id": "g5_town",
+   "act": 5,
+   "name": "The Hideaway",
+   "town": true
+  },
+  {
+   "id": "g5_1",
+   "act": 5,
+   "name": "Oriath Harbour",
+   "levelMin": 54,
+   "levelMax": 54
+  },
+  {
+   "id": "g5_2",
+   "act": 5,
+   "name": "Slums of Theopolis",
+   "levelMin": 54,
+   "levelMax": 54
+  },
+  {
+   "id": "g5_3_1",
+   "act": 5,
+   "name": "The Cisterns",
+   "levelMin": 55,
+   "levelMax": 55
+  },
+  {
+   "id": "g5_4",
+   "act": 5,
+   "name": "Den of Pleasure",
+   "levelMin": 59,
+   "levelMax": 59
+  },
+  {
+   "id": "g5_5",
+   "act": 5,
+   "name": "Plaza of Patrons",
+   "levelMin": 55,
+   "levelMax": 55
+  },
+  {
+   "id": "g5_6",
+   "act": 5,
+   "name": "The Grand Arena",
+   "levelMin": 56,
+   "levelMax": 56
+  },
+  {
+   "id": "g5_7",
+   "act": 5,
+   "name": "Eternal Pantheon",
+   "levelMin": 56,
+   "levelMax": 56
+  },
+  {
+   "id": "g5_8_1",
+   "act": 5,
+   "name": "The Hallowed Tombs",
+   "levelMin": 56,
+   "levelMax": 56
+  },
+  {
+   "id": "g5_8_2",
+   "act": 5,
+   "name": "Blighted Crypt",
+   "levelMin": 58,
+   "levelMax": 58
+  },
+  {
+   "id": "g5_9",
+   "act": 5,
+   "name": "Gardens of Cecilia",
+   "levelMin": 57,
+   "levelMax": 57
+  },
+  {
+   "id": "g5_10",
+   "act": 5,
+   "name": "Fallen Estates",
+   "levelMin": 57,
+   "levelMax": 57
+  },
+  {
+   "id": "g5_11",
+   "act": 5,
+   "name": "Estate of the High Templar",
+   "levelMin": 58,
+   "levelMax": 58
+  },
+  {
+   "id": "g5_12",
+   "act": 5,
+   "name": "The Undercroft",
+   "levelMin": 58,
+   "levelMax": 58
+  },
+  {
+   "id": "g5_13",
+   "act": 5,
+   "name": "Cradle of the Nine",
+   "levelMin": 59,
+   "levelMax": 59
+  },
+  {
+   "id": "g5_14",
+   "act": 5,
+   "name": "The Procession Hall",
+   "levelMin": 59,
+   "levelMax": 59
+  },
+  {
+   "id": "g5_15",
+   "act": 5,
+   "name": "Noble Terraces",
+   "levelMin": 60,
+   "levelMax": 60
+  },
+  {
+   "id": "g5_16",
+   "act": 5,
+   "name": "Square of the Saviour",
+   "levelMin": 60,
+   "levelMax": 60
+  },
+  {
+   "id": "g6_town",
+   "act": 6,
+   "name": "All That Remains",
+   "town": true
+  },
+  {
+   "id": "g6_1",
+   "act": 6,
+   "name": "Corrupted Expanse",
+   "levelMin": 61,
+   "levelMax": 61
+  },
+  {
+   "id": "g6_2",
+   "act": 6,
+   "name": "Asala's Dream",
+   "levelMin": 61,
+   "levelMax": 61
+  },
+  {
+   "id": "g6_3",
+   "act": 6,
+   "name": "Doryani's Dream",
+   "levelMin": 62,
+   "levelMax": 62
+  },
+  {
+   "id": "g6_4",
+   "act": 6,
+   "name": "Tavakai's Dream",
+   "levelMin": 63,
+   "levelMax": 63
+  },
+  {
+   "id": "g6_5",
+   "act": 6,
+   "name": "Oriana's Dream",
+   "levelMin": 63,
+   "levelMax": 63
+  },
+  {
+   "id": "g6_6_1",
+   "act": 6,
+   "name": "Domain of the Beast",
+   "levelMin": 64,
+   "levelMax": 64
+  },
+  {
+   "id": "g6_6_2",
+   "act": 6,
+   "name": "Nexus of Nightmare",
+   "levelMin": 64,
+   "levelMax": 64
+  },
+  {
    "id": "g_endgame_town",
    "act": 8,
    "name": "Ziggurat Refuge",

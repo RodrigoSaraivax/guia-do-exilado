@@ -13,7 +13,18 @@ function hotkeyEnabled(c: AppConfig, id: HotkeyId): boolean {
     case 'passiveTree':
     case 'treePrev':
     case 'treeNext':
+    case 'treeZoomIn':
+    case 'treeZoomOut':
+    case 'treeUp':
+    case 'treeDown':
+    case 'treeLeft':
+    case 'treeRight':
       return c.tree?.enabled !== false;
+    case 'gemSetPrev':
+    case 'gemSetNext':
+      return c.gems?.enabled !== false;
+    case 'pobCompare':
+      return c.pob?.enabled === true;
     case 'stashPrices':
       return c.stash?.enabled !== false;
     case 'runeshape':

@@ -74,15 +74,19 @@ function slotOf(name) {
   return extra ? `${extra[1]}${extra[2]}` : null;
 }
 
-// Weapon set 1 and 2 points (they are in "nodes" too), kept only when present.
+// Weapon set 1/2 points and the attribute picked on attribute points (all in "nodes" too), kept only when present.
 function treeSets(t) {
   const out = {};
-  for (const k of ['set1', 'set2']) {
+  for (const k of ['set1', 'set2', 'str', 'dex', 'int']) {
     const ids = Array.isArray(t?.[k]) ? t[k].filter((n) => Number.isInteger(n) && n > 0) : [];
     if (ids.length) out[k] = ids;
   }
   return out;
 }
+
+// Item and gem art the source gives (poe.ninja): only GGG's image host, same as the window CSP.
+const RE_GAME_ICON = /^https:\/\/web\.poecdn\.com\/[^\s"'<>()\\]{1,400}$/;
+const gameIcon = (v) => (typeof v === 'string' && RE_GAME_ICON.test(v) ? v : '');
 
 function makeStage(fields) {
   const hints = levelHints(fields.title);
@@ -122,4 +126,4 @@ function makeBuild(fields) {
   };
 }
 
-Object.assign(exports, { FOLLOW_FORMAT, fold, cleanTitle, levelHints, slotOf, SLOT_ORDER, treeSets, makeStage, makeBuild });
+Object.assign(exports, { FOLLOW_FORMAT, fold, cleanTitle, levelHints, slotOf, SLOT_ORDER, treeSets, gameIcon, makeStage, makeBuild });

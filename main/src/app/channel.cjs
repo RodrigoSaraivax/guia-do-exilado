@@ -2,11 +2,10 @@
 // Only reads a status file: no Twitch calls, no user data, no keys.
 const { net } = require('electron');
 
-// Empty = GitHub file only.
-const WORKER_URL = 'https://guia-twitch-status.zahduk.workers.dev/';
-const GITHUB_URL = 'https://raw.githubusercontent.com/zahduk/guia-do-exilado/status/twitch.json';
+// Empty = GitHub file only. A per-user Worker poll blew the account-wide 100k/day Workers limit.
+const WORKER_URL = '';
+const GITHUB_URL = 'https://raw.githubusercontent.com/zahduk/guia-do-exilado-status/main/twitch.json';
 const STATUS_URLS = [WORKER_URL, GITHUB_URL].filter(Boolean);
-// Worker: 3 min (~480 requests/day per user fits the free plan); GitHub only: 5 min.
 const POLL_MS = WORKER_URL ? 3 * 60 * 1000 : 5 * 60 * 1000;
 /** A status older than this is ignored (the bot stopped or GitHub is late). */
 const MAX_AGE_MS = 40 * 60 * 1000;

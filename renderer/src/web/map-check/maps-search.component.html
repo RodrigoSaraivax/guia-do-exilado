@@ -1,4 +1,4 @@
-<section class="panel">
+<section class="panel search-panel">
 
   @let o = state.sOpt();
 
@@ -61,6 +61,7 @@
       </div>
       <label class="radio"><button type="button" class="dot" [class.on]="!o.all" (click)="patchOpt({ all: false })"></button> {{ 'mp.q.any' | t }}</label>
       <label class="radio"><button type="button" class="dot" [class.on]="o.all" (click)="patchOpt({ all: true })"></button> {{ 'mp.q.all' | t }}</label>
+      <label class="radio" [title]="'mp.q.round.d' | t"><button type="button" class="dot" [class.on]="o.round" (click)="patchOpt({ round: !o.round })" role="switch" [attr.aria-checked]="o.round"></button> {{ 'mp.q.round' | t }}</label>
       <p class="muted names">{{ wantNames().length ? wantNames().join(', ') : ('mp.q.none.want' | t) }}</p>
     }
   </div>

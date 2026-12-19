@@ -1,0 +1,151 @@
+@if (!me()?.loggedIn) {
+  <section class="card login">
+    <h3><app-icon name="users" [size]="16" /> {{ 'svc.login.title' | t }}</h3>
+    <p class="muted">{{ 'svc.login.d' | t }}</p>
+    <div class="row-acts">
+      <button class="btn primary" [disabled]="!!state.busy()" (click)="state.login()"><app-icon name="chat" [size]="15" /> {{ (state.busy() === 'login' ? 'svc.login.waiting' : 'svc.login.btn') | t }}</button>
+      @if (state.note()?.key === 'login') {
+        <span class="small" [class.bad]="state.note()!.bad">{{ state.note()!.text }}</span>
+      }
+    </div>
+  </section>
+} @else {
+  <section class="card account">
+    <div class="sec-head">
+      <h3><app-icon name="users" [size]="16" /> {{ me()!.user?.name }}</h3>
+      <div class="row-acts">
+        @if (me()!.rep; as rep) {
+          <span class="chip">{{ 'svc.rep.count' | t: { n: rep.count } }}</span>
+          @if (rep.tier !== 'none') {
+            <span class="chip tier">{{ 'svc.tier.' + rep.tier | t }}</span>
+          }
+        }
+        <button class="btn small ghost" [disabled]="!!state.busy()" [title]="'svc.logout.d' | t" (click)="state.logout()"><app-icon name="logout" [size]="14" /> {{ 'svc.logout' | t }}</button>
+      </div>
+    </div>
+
+    @for (l of unverified(); track l.id) {
+      <div class="verify">
+        <app-icon name="shield" [size]="22" />
+        <div class="grow">
+          <b>{{ l.character }}</b> <span class="badge off" [title]="'svc.unverified.d' | t">{{ 'svc.unverified' | t }}</span>
+          <ol class="steps small">
+            <li>{{ 'svc.verify.s1' | t }}</li>
+            <li>{{ 'svc.verify.s2' | t }}</li>
+            <li>{{ 'svc.verify.s3' | t }} <span class="dc-room">{{ 'svc.verify.room' | t }}</span> {{ 'svc.verify.s3End' | t }}</li>
+            <li>{{ 'svc.verify.s4' | t }}</li>
+            <li>{{ 'svc.verify.s5' | t }}</li>
+          </ol>
+        </div>
+        @if (me()!.verifyUrl) {
+          <button class="btn small" (click)="openVerify()"><app-icon name="chat" [size]="14" /> {{ 'svc.verify.btn' | t }}</button>
+        }
+      </div>
+    }
+
+    <div class="links">
+      <div class="sec-head">
+        <h3><app-icon name="sword" [size]="15" /> {{ 'svc.links' | t }}</h3>
+        <span class="chip">{{ links().length }}/3</span>
+      </div>
+      @for (l of links(); track l.id) {
+        <div class="row">
+          <b>{{ l.character }}</b>
+          @if (!l.verified) {
+            <span class="badge off" [title]="'svc.unverified.d' | t">{{ 'svc.unverified' | t }}</span>
+          }
+          <span class="muted small">{{ l.league }}</span>
+          <span class="grow"></span>
+          <button class="ic del" [disabled]="!!state.busy()" (click)="removeLink(l.id, l.character)" [title]="'svc.link.remove' | t" [attr.aria-label]="'svc.link.remove' | t">
+            <app-icon name="trash" [size]="15" />
+          </button>
+        </div>
+        @if (state.note()?.key === 'link:' + l.id) {
+          <p class="bad small">{{ state.note()!.text }}</p>
+        }
+      } @empty {
+        <p class="empty">{{ 'svc.links.empty' | t }}<br />{{ 'svc.links.emptyHint' | t }}</p>
+      }
+      @if (!full()) {
+        <div class="form">
+          <input type="text" maxlength="23" [placeholder]="'svc.link.character' | t" [ngModel]="character()" (ngModelChange)="character.set($event)" />
+          <input type="text" maxlength="37" [placeholder]="'svc.link.account' | t" [ngModel]="account()" (ngModelChange)="account.set($event)" />
+          @if (leagueOptions().length) {
+            <select [ngModel]="linkLeague()" (ngModelChange)="linkLeague.set($event)" [attr.aria-label]="'svc.league' | t">
+              @for (o of leagueOptions(); track o.value) {
+                <option [value]="o.value">{{ o.label }}</option>
+              }
+            </select>
+          }
+          <button class="btn small primary" [disabled]="!!state.busy() || !character().trim() || !account().trim()" (click)="addLink()"><app-icon name="plus" [size]="14" /> {{ 'svc.link.add' | t }}</button>
+        </div>
+      }
+      @if (state.note()?.key === 'link') {
+        <p class="bad small">{{ state.note()!.text }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="mine-head">
+    <div class="sec-head">
+      <h3><app-icon name="scroll" [size]="15" /> {{ 'svc.mine' | t }}</h3>
+      <button class="btn small primary" [disabled]="allFull()" (click)="state.creating.set(true)"><app-icon name="plus" [size]="14" /> {{ 'svc.new' | t }}</button>
+    </div>
+    <p class="muted small">{{ 'svc.mine.d' | t }}</p>
+    <div class="meters">
+      @for (m of meters(); track m.kind) {
+        <div class="meter" [class.full]="m.full">
+          <div class="m-top">
+            <span>{{ 'svc.limit.' + m.kind | t }}</span>
+            <b>{{ m.n }} <small>{{ 'svc.limit.of' | t: { max: m.max } }}</small></b>
+          </div>
+          <div class="pips" aria-hidden="true">
+            @for (on of m.pips; track $index) {
+              <i [class.f]="on"></i>
+            }
+          </div>
+          <p>{{ (m.full ? 'svc.limit.full.' + m.kind : m.left === 1 ? 'svc.limit.left1' : 'svc.limit.leftN') | t: { n: m.left } }}</p>
+        </div>
+      }
+    </div>
+    @if (state.note()?.key === 'mine') {
+      <p class="small" [class.bad]="state.note()!.bad" [class.good]="!state.note()!.bad">{{ state.note()!.text }}</p>
+    }
+  </section>
+
+  <div class="grid">
+    @for (s of listings(); track s.id) {
+      <article class="card listing" [attr.data-kind]="s.kind">
+        <div class="top">
+          <span class="kind">{{ 'svc.kind.' + s.kind | t }}</span>
+          <span class="muted small">· {{ typeKey(s.kind, s.type) | t }}</span>
+          <span class="grow"></span>
+          <app-svc-price [amount]="s.amount" [currency]="s.currency" size="md" />
+        </div>
+        <h4 class="title">{{ s.title }}</h4>
+        <p class="muted small">
+          @if (s.kind === 'service') {
+            <app-icon name="clock" [size]="12" /> {{ 'svc.eta.' + (s.eta ?? 'deal') | t }}
+          } @else {
+            {{ 'svc.mine.stock' | t: { n: s.qty ?? 0, min: s.minQty ?? 0 } }}
+          }
+        </p>
+        <app-svc-hours [schedule]="s.schedule" />
+        <p class="muted small char">
+          {{ s.character }}
+        </p>
+        <div class="foot">
+          <span class="muted small"><app-icon name="clock" [size]="12" /> {{ 'svc.expires' | t: { t: expires(s) } }}</span>
+          <span class="grow"></span>
+          <button class="btn small" [disabled]="!!state.busy()" (click)="state.renew(s.id)" [title]="'svc.renew.d' | t"><app-icon name="reset" [size]="13" /> {{ 'svc.renew' | t }}</button>
+          <button class="btn small ghost danger" [disabled]="!!state.busy()" (click)="remove(s.id)" [title]="'svc.mine.remove' | t"><app-icon name="trash" [size]="13" /> {{ 'svc.mine.remove' | t }}</button>
+        </div>
+        @if (state.note()?.key === 'mine:' + s.id) {
+          <p class="small" [class.bad]="state.note()!.bad" [class.good]="!state.note()!.bad">{{ state.note()!.text }}</p>
+        }
+      </article>
+    } @empty {
+      <p class="empty">{{ 'svc.mine.empty' | t }}</p>
+    }
+  </div>
+}

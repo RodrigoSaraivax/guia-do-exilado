@@ -29,6 +29,9 @@ module.exports = {
   // --- slot: live ---
   liveWin: null,
 
+  // --- slot: castles ---
+  castlesWin: null,
+
   exclusiveOverlays: new Map(),
 
   widgetWins: {},

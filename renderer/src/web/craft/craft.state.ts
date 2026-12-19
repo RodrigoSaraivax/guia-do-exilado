@@ -1,13 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DataService } from '../background/data.service';
 import { I18n } from '../i18n/i18n';
+import { parseItem } from '../../parser/item-parser';
 import { CraftDataService } from './craft-data.service';
+import { canImport, importCandidates, importItem } from './craft-import';
 import { CURRENCIES, FLUXES, alloyMaterials, boneMaterials, defaultSockets, essenceMaterials, essenceType, modText, rareCap, sideMax, socketMaterials, tierMap, tierOf, whyNot } from './craft-engine';
 import type { CraftClassData, CraftItem, CraftMod, CraftRow, Material, Omen } from './craft-types';
-
-export type OriginTab = 'base' | 'desecrated' | 'essence' | 'alloy' | 'other';
-
-export type Side = 'all' | 1 | 2;
 
 export interface Step {
   item: CraftItem;
@@ -59,13 +57,22 @@ export class CraftState {
   readonly item = signal<CraftItem | null>(null);
   readonly matQuery = signal('');
 
-  readonly collapsed = signal<Set<string>>(CraftState.loadCollapsed());
+  readonly matTab = signal<string>(CraftState.loadPref('gde.craft.tab', 'currencies'));
+  readonly onlyUsable = signal(CraftState.loadPref('gde.craft.usable', '') === '1');
 
-  private static loadCollapsed(): Set<string> {
+  private static loadPref(key: string, def: string): string {
     try {
-      return new Set(JSON.parse(localStorage.getItem('gde.craft.collapsed') ?? '[]') as string[]);
+      return localStorage.getItem(key) ?? def;
     } catch {
-      return new Set();
+      return def;
+    }
+  }
+
+  savePref(key: string, value: string): void {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      /* no storage: only holds for this session */
     }
   }
 
@@ -89,10 +96,8 @@ export class CraftState {
   readonly toast = signal<{ text: string; kind: 'ok' | 'err' } | null>(null);
   readonly shake = signal(false);
   readonly flash = signal<Set<number>>(new Set());
-  readonly side = signal<Side>('all');
   readonly query = signal('');
   readonly open = signal<Set<string>>(new Set());
-  readonly origin = signal<OriginTab>('base');
 
   readonly revealing = signal<Reveal | null>(null);
   // Only open while the item is the one it was rolled for.
@@ -185,6 +190,7 @@ export class CraftState {
       slotsSuf: Math.max(3, maxSuf),
       ilvl: it.ilvl,
       corrupted: !!it.corrupted,
+      sanctified: !!it.sanctified,
       sockets: Array.from({ length: it.sockets }, (_, i) => ({ i, rune: it.socketed[i] ?? null })),
     };
   });
@@ -208,6 +214,32 @@ export class CraftState {
     } finally {
       if (req === this.classReq) this.loading.set(false);
     }
+  }
+
+  async importText(raw: string): Promise<boolean> {
+    const p = parseItem(raw);
+    await this.cd.loadIndex();
+    const classes = this.cd.index()?.classes ?? [];
+    if (!p || !canImport(p)) {
+      this.say(this.i18n.t('craft.import.fail'), 'err');
+      return false;
+    }
+    for (const slug of importCandidates(p, classes)) {
+      const d = await this.cd.loadClass(slug).catch(() => null);
+      const r = d && importItem(p, d);
+      if (!d || !r) continue;
+      this.classReq++;
+      this.slug.set(slug);
+      this.data.set(d);
+      this.baseName.set(r.item.base.name);
+      this.ilvl.set(r.item.ilvl);
+      this.resetItem();
+      this.item.set(r.item);
+      this.say(r.missed ? this.i18n.t('craft.import.missed', { n: r.missed }) : this.i18n.t('craft.import.ok'), r.missed ? 'err' : 'ok');
+      return true;
+    }
+    this.say(this.i18n.t('craft.import.fail'), 'err');
+    return false;
   }
 
   resetItem(): void {
@@ -295,6 +327,35 @@ export class CraftState {
     this.toast.set({ text, kind });
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.set(null), kind === 'err' ? 4500 : 6000);
+  }
+
+  matDesc(m: Material): string {
+    const lang = this.lang();
+    switch (m.action) {
+      case 'essence': {
+        const key = m.tier === 'alloy' ? 'craft.desc.alloy' : m.tier === 'perfect' || m.tier === 'corrupted' ? 'craft.desc.essencePerfect' : 'craft.desc.essence';
+        return this.i18n.t(key) + (m.row ? ' ' + this.rowText(m.row) : '');
+      }
+      case 'desecrate':
+        return this.i18n.t(m.altered ? 'craft.desc.altered' : 'craft.desc.desecrate') + (m.maxIlvl ? ' ' + this.i18n.t('craft.maxIlvl', { n: m.maxIlvl }) : '');
+      case 'flux':
+        return this.i18n.t('craft.desc.' + m.id.replace(':', '.'));
+      case 'socket': {
+        const s = m.socket!;
+        return this.i18n.t('craft.desc.socket') + ' ' + (lang === 'pt' && s.pt ? s.pt : s.en);
+      }
+      default:
+        return this.i18n.t('craft.desc.' + m.action);
+    }
+  }
+
+  omenDesc(o: Omen): string {
+    return this.i18n.t('craft.desc.omen', { effect: this.i18n.t('craft.omenFx.' + o.effect) });
+  }
+
+  priceOf(name: string): string {
+    const ex = this.cd.info1(name)?.ex;
+    return ex == null ? this.i18n.t('craft.noPrice') : this.fmt(ex) + ' ex';
   }
 
   rowText(row: CraftMod['row']): string {

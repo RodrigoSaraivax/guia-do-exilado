@@ -4,10 +4,10 @@ export const CLASS_TO_CATEGORY: Record<string, string> = {
   Gloves: 'armour.gloves',
   Boots: 'armour.boots',
   Shields: 'armour.shield',
-  // 1.0 split Shields into three classes; the trade category is assumed unchanged until checked on 11/12.
-  'Tower Shields': 'armour.shield',
-  'Crest Shields': 'armour.shield',
-  Targes: 'armour.shield',
+  // 1.0 split Shields into three classes, each with its own trade category.
+  'Tower Shields': 'armour.towershield',
+  'Crest Shields': 'armour.crestshield',
+  Targes: 'armour.targe',
   Bucklers: 'armour.buckler',
   Foci: 'armour.focus',
   Quivers: 'armour.quiver',

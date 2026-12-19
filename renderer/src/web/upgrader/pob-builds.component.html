@@ -1,33 +1,34 @@
-<header class="hdr">
-  <h1><app-icon name="swords" [size]="22" [stroke]="1.8" /> {{ 'tools.tab.pob' | t }}</h1>
+<div class="top">
+  <nav class="nav" role="tablist">
+    @for (v of views; track v.id) {
+      <button role="tab" [attr.aria-selected]="view() === v.id" [class.on]="view() === v.id" (click)="view.set(v.id)">
+        <app-icon [name]="v.icon" [size]="20" [stroke]="1.7" />
+        <b>{{ 'pob.nav.' + v.id | t }}</b>
+        <small>{{ 'pob.nav.' + v.id + '.d' | t }}</small>
+      </button>
+    }
+  </nav>
 
+  <!-- PoB2 status as a fifth card beside the views; red when the folder is missing or wrong. -->
   <div class="install" [class]="'st-' + installState()" [title]="pob.pobConfig().pobPath || ''">
-    <span class="dot"></span>
     <div class="in-t">
+      <span class="dot"></span>
       <b>{{ 'pob.install.name' | t }}</b>
-      <small>{{ installText() }}</small>
     </div>
-    <button class="icon-btn" [disabled]="pob.busy()" (click)="pob.discover(true)" [title]="'pob.install.detect' | t" [attr.aria-label]="'pob.install.detect' | t">
-      <app-icon name="search" [size]="16" />
-    </button>
-    <button class="icon-btn" [disabled]="pob.busy()" (click)="pob.pickPobFolder()" [title]="'pob.install.pick' | t" [attr.aria-label]="'pob.install.pick' | t">
-      <app-icon name="folder" [size]="16" />
-    </button>
-    <button class="icon-btn" (click)="openSettings()" [title]="'pob.install.settings' | t" [attr.aria-label]="'pob.install.settings' | t">
-      <app-icon name="gear" [size]="16" />
-    </button>
+    <small>{{ installText() }}</small>
+    <div class="in-act">
+      <button class="icon-btn" [disabled]="pob.busy()" (click)="pob.discover(true)" [title]="'pob.install.detect' | t" [attr.aria-label]="'pob.install.detect' | t">
+        <app-icon name="search" [size]="16" />
+      </button>
+      <button class="icon-btn" [disabled]="pob.busy()" (click)="pob.pickPobFolder()" [title]="'pob.install.pick' | t" [attr.aria-label]="'pob.install.pick' | t">
+        <app-icon name="folder" [size]="16" />
+      </button>
+      <button class="icon-btn" (click)="openSettings()" [title]="'pob.install.settings' | t" [attr.aria-label]="'pob.install.settings' | t">
+        <app-icon name="gear" [size]="16" />
+      </button>
+    </div>
   </div>
-</header>
-
-<nav class="nav" role="tablist">
-  @for (v of views; track v.id) {
-    <button role="tab" [attr.aria-selected]="view() === v.id" [class.on]="view() === v.id" (click)="view.set(v.id)">
-      <app-icon [name]="v.icon" [size]="20" [stroke]="1.7" />
-      <b>{{ 'pob.nav.' + v.id | t }}</b>
-      <small>{{ 'pob.nav.' + v.id + '.d' | t }}</small>
-    </button>
-  }
-</nav>
+</div>
 
 @if (follow.withoutPob()) {
   <div class="nopob-banner">
@@ -93,7 +94,7 @@
 
         <div class="prof-list">
           @for (prof of pob.profiles(); track prof.id) {
-            <div class="prof" [class.on]="pob.activeProfile()?.id === prof.id">
+            <div class="prof" [class.on]="pob.followedProfile()?.id === prof.id">
               @if (editingId() === prof.id) {
                 <input class="rename-inp" [ngModel]="editingName()" (ngModelChange)="editingName.set($event)" (keydown.enter)="saveRename(prof.id)" (keydown.escape)="editingId.set('')" />
                 <button class="icon-btn" (click)="saveRename(prof.id)" [attr.aria-label]="'pob.profiles.rename' | t"><app-icon name="check" [size]="14" /></button>
@@ -101,7 +102,7 @@
                 <button class="prof-main" (click)="useProfile(prof.id)">
                   <span class="pname">
                     {{ prof.name }}
-                    @if (pob.activeProfile()?.id === prof.id) {
+                    @if (pob.followedProfile()?.id === prof.id) {
                       <span class="following">{{ 'pob.follow.tag' | t }}</span>
                     }
                   </span>
@@ -163,7 +164,7 @@
         <section class="card sheet">
           <span class="lbl">{{ 'pob.sheet.label' | t }}</span>
           <header class="s-head">
-            <h2 class="s-name">{{ active.name }}</h2>
+            <h2 class="s-name">{{ pob.profileLabel(active) }}</h2>
             <small>{{ buildLine() }}</small>
           </header>
 

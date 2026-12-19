@@ -35,7 +35,12 @@ type RunesBlock = 'runes';
 // --- slot: follow ---
 type FollowBlock = 'follow';
 
-type BlockId = 'hud' | 'layouts' | 'item' | 'map' | 'compare' | 'price' | 'alarm' | 'note' | GemsBlock | TreeBlock | StashBlock | RunesBlock | FollowBlock;
+// --- slot: castles ---
+import { ACCOUNT_RE } from '../castles/castles-data';
+import { CastlesService } from '../castles/castles.service';
+type CastlesBlock = 'castles';
+
+type BlockId = 'hud' | 'layouts' | 'item' | 'map' | 'compare' | 'price' | 'alarm' | 'note' | GemsBlock | TreeBlock | StashBlock | RunesBlock | FollowBlock | CastlesBlock;
 interface Block {
   id: BlockId;
   icon: string;
@@ -101,6 +106,9 @@ export class SettingsOverlaysComponent {
 
     // --- slot: follow ---
     follow: { id: 'follow', icon: 'swords', title: 'set.follow.title' },
+
+    // --- slot: castles ---
+    castles: { id: 'castles', icon: 'shield', title: 'castles.set.title' },
   };
   private readonly open = signal<ReadonlySet<BlockId>>(new Set());
 
@@ -123,6 +131,19 @@ export class SettingsOverlaysComponent {
   }
 
   protected readonly restored = signal<string>('');
+
+  // --- slot: castles ---
+  protected readonly accountBad = signal(false);
+  // Empty field: the account the app found (price check or trade login) shows as the hint.
+  protected readonly castlesAccount = computed(() => this.castlesSvc.state()?.account || 'Exile#1234');
+  private readonly castlesSvc = inject(CastlesService);
+
+  protected setCastlesAccount(ev: Event): void {
+    const v = (ev.target as HTMLInputElement).value.trim();
+    const bad = !!v && !ACCOUNT_RE.test(v);
+    this.accountBad.set(bad);
+    if (!bad) this.cfg.patch('castles', { account: v });
+  }
 
   protected readonly posOptions = computed<SelectOption[]>(() => [
     { value: 'cursor', label: this.i18n.t('set.ov.comparePos.cursor') },
