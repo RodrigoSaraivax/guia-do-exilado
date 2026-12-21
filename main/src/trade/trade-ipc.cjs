@@ -27,7 +27,7 @@ function registerTradeIpc() {
     try {
       return { ok: true, data: await fn(...args) };
     } catch (err) {
-      dlog('preço: erro', { msg: err.message, status: err.status, network: err.network, detail: err.detail });
+      dlog('preço: erro', { msg: err.message, status: err.status, network: err.network, detail: err.detail, url: err.url || '', code: err.code || '', timeout: !!err.timeout, cause: err.cause || '' });
       return { ok: false, error: String(err.message || err), retry: err.retry || 0, status: err.status || 0, ...(typeof err.code === 'string' ? { code: err.code } : {}) };
     }
   };
@@ -44,9 +44,9 @@ function registerTradeIpc() {
     const mods = list.slice(0, 60).map((m) => `${String(m?.id ?? '').slice(0, 24)}: ${String(m?.text ?? '').slice(0, 120)}`);
     dlog('trade: linhas sem id no site', { total: list.length, mods });
   });
-  ipcMain.handle('price:leagues', priceCall((force) => shared.trade.leagues(force === true)));
-  ipcMain.handle('price:data', priceCall(() => shared.trade.data()));
-  ipcMain.handle('price:stats-pt', priceCall(() => shared.trade.statsPt()));
+  ipcMain.handle('price:leagues', priceCall((force) => shared.trade.leagues(force === true, { retryNetwork: true })));
+  ipcMain.handle('price:data', priceCall(() => shared.trade.data({ retryNetwork: true })));
+  ipcMain.handle('price:stats-pt', priceCall(() => shared.trade.statsPt({ retryNetwork: true })));
   ipcMain.handle('price:search', priceCall((league, query) => shared.trade.search(String(league), query)));
   ipcMain.handle('price:fetch', priceCall((ids, queryId) => shared.trade.fetchListings(ids, String(queryId))));
   ipcMain.handle('price:travel', priceCall((token) => shared.trade.travelToHideout(token)));

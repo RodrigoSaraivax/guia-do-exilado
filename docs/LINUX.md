@@ -23,7 +23,7 @@ npm run build
 npm run dist:linux
 ```
 
-O AppImage fica em `release/`, com nome `Guia do Exilado-<versão>-linux.AppImage`. `dist:linux` já executa o `build`; o comando separado acima é o mesmo que se usa para conferir o app antes de empacotar.
+O AppImage fica em `release/`, com nome `Guia do Exilado-<versão>-linux.AppImage`. A pasta descompactada `release/linux-unpacked/` sai no mesmo `dist:linux` e abre mais rápido, sem a montagem do AppImage. `dist:linux` já executa o `build`; o comando separado acima é o mesmo que se usa para conferir o app antes de empacotar. O AppImage Linux usa compressão normal para a abertura não ficar presa na descompressão.
 
 O script `scripts/install-linux.sh` faz esses passos, copia o AppImage para `~/.local/bin` e cria o atalho `.desktop`.
 
@@ -67,7 +67,7 @@ Se o rodapé não achar o log, em **Configurações → Integrações** escolha 
 
 ## Se algo falhar
 
-O log de diagnóstico fica em `~/.config/guia-do-exilado/debug.log`. Procure estas linhas:
+O log de diagnóstico fica em `~/.config/guia-do-exilado/debug.log`. Falhas de rede do trade registram `preço: pedido falhou` com URL, código e se foi timeout. Procure estas linhas:
 
 - `atalhos registrados` — a tecla foi aceita
 - `atalho NÃO registrado` — outro programa está com a tecla, ou o Wayland não entregou o atalho
@@ -102,7 +102,7 @@ npm run build
 npm run dist:linux
 ```
 
-The AppImage is written to `release/` as `Guia do Exilado-<version>-linux.AppImage`. `dist:linux` already runs the build; the separate `npm run build` above is how you check the app before packaging.
+The AppImage is written to `release/` as `Guia do Exilado-<version>-linux.AppImage`. The unpacked folder `release/linux-unpacked/` is produced by the same `dist:linux` and starts faster, without AppImage mount. `dist:linux` already runs the build; the separate `npm run build` above is how you check the app before packaging. The Linux AppImage uses normal compression so startup is not stuck decompressing.
 
 `scripts/install-linux.sh` runs these steps, copies the AppImage to `~/.local/bin`, and writes the `.desktop` launcher.
 
@@ -146,7 +146,7 @@ If the footer does not find the log, pick `Client.txt` from the game's `logs` fo
 
 ### When something fails
 
-The diagnostic log is `~/.config/guia-do-exilado/debug.log`. Look for:
+The diagnostic log is `~/.config/guia-do-exilado/debug.log`. Trade network failures write `preço: pedido falhou` with the URL, code and whether it was a timeout. Look for:
 
 - `atalhos registrados` — the hotkey was accepted
 - `atalho NÃO registrado` — another program owns the key, or Wayland did not deliver it
