@@ -24,6 +24,10 @@ const PRICE_INTEREST_MS = 20 * 60 * 1000;
 const DATA_TTL_MS = 12 * 60 * 60 * 1000;
 // A failed load is not asked again on every screen opening.
 const FAIL_TTL_MS = 3 * 60 * 1000;
+// Boot timeouts are transient: a short pause is enough before the next try.
+const NETWORK_FAIL_TTL_MS = 15 * 1000;
+const NETWORK_WAIT_MS = 15 * 1000;
+const WARMUP_RETRY_MS = [1500, 4000];
 const NINJA_RETRY_MS = 30 * 1000;
 // Same names as the trade "static" group ids.
 const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium']);
@@ -48,6 +52,38 @@ class TradeError extends Error {
 }
 
 const cancelled = () => new TradeError(tr('Leitura cancelada.', 'Reading cancelled.'), { code: 'cancelled' });
+
+// Host + path only: query strings and cookies never go to debug.log.
+function tradeLogUrl(url) {
+  try {
+    const u = new URL(String(url));
+    return `${u.protocol}//${u.host}${u.pathname}`.slice(0, 180);
+  } catch {
+    return '?';
+  }
+}
+
+function networkDetail(err) {
+  const cause = err && err.cause;
+  const msg = String((err && err.message) || err || '');
+  const timeout = !!(err && (err.name === 'TimeoutError' || err.name === 'AbortError' || /aborted due to timeout/i.test(msg)));
+  return {
+    name: (err && err.name) || '',
+    code: String((err && err.code) || (cause && cause.code) || (timeout ? 'timeout' : '') || ''),
+    msg: msg.slice(0, 180),
+    cause: cause ? String(cause.code || cause.message || cause).slice(0, 120) : '',
+    timeout,
+  };
+}
+
+function networkError(url, err, ms, signed) {
+  const info = networkDetail(err);
+  const safe = tradeLogUrl(url);
+  return {
+    log: { url: safe, ms, signed, name: info.name, code: info.code, timeout: info.timeout, msg: info.msg, cause: info.cause },
+    extra: { network: true, detail: info.msg, url: safe, code: info.code || 'network', timeout: info.timeout, cause: info.cause },
+  };
+}
 
 // A wait that ends early when the reading is cancelled.
 function sleep(ms, signal) {
@@ -178,7 +214,28 @@ class TradeClient {
 
   recentFailure(key) {
     const f = this.failures.get(key);
-    return f && Date.now() - f.at < FAIL_TTL_MS ? f.err : null;
+    if (!f) return null;
+    const ttl = f.err && f.err.network ? NETWORK_FAIL_TTL_MS : FAIL_TTL_MS;
+    return Date.now() - f.at < ttl ? f.err : null;
+  }
+
+  forgetNetworkFailures() {
+    for (const [key, f] of this.failures) {
+      if (f && f.err && f.err.network) this.failures.delete(key);
+    }
+  }
+
+  async waitUntilOnline(timeoutMs = NETWORK_WAIT_MS) {
+    if (typeof net.isOnline !== 'function') return true;
+    const started = Date.now();
+    while (!net.isOnline()) {
+      if (Date.now() - started >= timeoutMs) {
+        this.log('preço: rede ainda offline, seguindo mesmo assim', { ms: Date.now() - started });
+        return false;
+      }
+      await sleep(250);
+    }
+    return true;
   }
 
   failed(key, err) {
@@ -272,9 +329,11 @@ class TradeClient {
       });
     } catch (err) {
       if (signal?.aborted) throw cancelled();
-      throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
+      const fail = networkError(url, err, Date.now() - t0, signed);
+      this.log('preço: pedido falhou', fail.log);
+      throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), fail.extra);
     }
-    this.log('preço: pedido', { path: new URL(url).pathname.slice(0, 40), ms: Date.now() - t0, status: res.status, signed });
+    this.log('preço: pedido', { url: tradeLogUrl(url), path: new URL(url).pathname.slice(0, 40), ms: Date.now() - t0, status: res.status, signed });
     if (g) g.sync(res.headers);
     if (res.status === 429) {
       const retry = Number(res.headers.get('retry-after')) || 10;
@@ -287,7 +346,9 @@ class TradeClient {
       text = await res.text();
     } catch (err) {
       if (signal?.aborted) throw cancelled();
-      throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
+      const fail = networkError(url, err, Date.now() - t0, signed);
+      this.log('preço: leitura falhou', fail.log);
+      throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), fail.extra);
     }
     let json = null;
     try {
@@ -311,12 +372,13 @@ class TradeClient {
     return json;
   }
 
-  async leagues(force = false) {
+  async leagues(force = false, opts = {}) {
     if (this.leagueList && !force) return this.leagueList;
+    const retryNetwork = !!opts.retryNetwork;
     const guess = this.leagueGuess;
-    if (guess && !force && Date.now() - guess.at < FAIL_TTL_MS) return guess.value;
+    if (guess && !force && !retryNetwork && Date.now() - guess.at < FAIL_TTL_MS) return guess.value;
     const failure = !force && this.recentFailure('leagues');
-    if (failure) throw failure;
+    if (failure && !(retryNetwork && failure.network)) throw failure;
     const tradeList = this.tradeLeagues(force).catch((err) => ({ err }));
     const [j, st] = await Promise.all([tradeList, this.http(`${NINJA}/poe2/api/data/index-state`, { fresh: force }).catch((err) => { this.log('liga: index-state falhou, liga adivinhada', { msg: err.message }); return null; })]);
     const list = j.err ? this.ninjaLeagues(st, j.err) : (j.result || []).map((l) => ({ id: l.id, text: l.text || l.id }));
@@ -352,35 +414,53 @@ class TradeClient {
   }
 
   async warmUp(league, pt = false) {
+    await this.waitUntilOnline();
     // The first Portuguese download takes a few seconds.
-    if (pt) void this.statsPt().catch(() => null);
-    const [, l] = await Promise.allSettled([this.data(), this.leagues()]);
-    const id = league || (l.status === 'fulfilled' ? l.value.suggested : '');
+    if (pt) void this.statsPt({ retryNetwork: true }).catch(() => null);
+    let dataOk = false;
+    let leaguesRes = { status: 'rejected' };
+    for (let attempt = 0; attempt <= WARMUP_RETRY_MS.length; attempt++) {
+      if (attempt) {
+        this.forgetNetworkFailures();
+        this.log('preço: aquecimento vai tentar de novo', { tentativa: attempt + 1 });
+        await sleep(WARMUP_RETRY_MS[attempt - 1]);
+        await this.waitUntilOnline();
+      }
+      const [d, l] = await Promise.allSettled([this.data({ retryNetwork: attempt > 0 }), this.leagues(false, { retryNetwork: attempt > 0 })]);
+      dataOk = d.status === 'fulfilled';
+      leaguesRes = l;
+      if (dataOk && l.status === 'fulfilled') break;
+      const netFail = [d, l].some((x) => x.status === 'rejected' && x.reason && x.reason.network);
+      if (!netFail) break;
+    }
+    const id = league || (leaguesRes.status === 'fulfilled' ? leaguesRes.value.suggested : '');
     if (id) await this.ninja(id, 'Currency').catch(() => null);
   }
 
-  data() {
-    return this.siteData('data', {}, 'trade-data-en.json', true);
+  data(opts = {}) {
+    return this.siteData('data', {}, 'trade-data-en.json', true, opts);
   }
 
   // Same lists in the same order as the English site (same ids).
-  statsPt() {
-    return this.siteData('data-pt', site.PT_HEADERS, 'trade-data-pt.json', false);
+  statsPt(opts = {}) {
+    return this.siteData('data-pt', site.PT_HEADERS, 'trade-data-pt.json', false, opts);
   }
 
   // The start-up warm-up and the window ask at the same time: one download serves both.
-  siteData(key, headers, name, stamp) {
+  siteData(key, headers, name, stamp, opts = {}) {
+    const failed = this.recentFailure(key);
     const mem = this.cached(key, DATA_TTL_MS);
-    if (mem) return Promise.resolve(mem);
+    // After a timeout, a player retry asks the site again even if old disk data is in memory.
+    if (mem && !(opts.retryNetwork && failed && failed.network)) return Promise.resolve(mem);
     let pending = this.loading.get(key);
     if (!pending) {
-      pending = this.loadSiteData(key, headers, name, stamp).finally(() => this.loading.delete(key));
+      pending = this.loadSiteData(key, headers, name, stamp, opts).finally(() => this.loading.delete(key));
       this.loading.set(key, pending);
     }
     return pending;
   }
 
-  async loadSiteData(key, headers, name, stamp) {
+  async loadSiteData(key, headers, name, stamp, opts = {}) {
     const file = path.join(this.dataDir, name);
     try {
       const st = fs.statSync(file);
@@ -389,6 +469,7 @@ class TradeClient {
       /* no disk cache */
     }
     let failure = this.recentFailure(key);
+    if (failure && opts.retryNetwork && failure.network) failure = null;
     if (!failure) {
       try {
         const [stats, items, stat] = await Promise.all(['stats', 'items', 'static'].map((p) => this.http(`${API}/data/${p}`, { forceAnonymous: true, headers })));
@@ -402,7 +483,7 @@ class TradeClient {
         return this.remember(key, data);
       } catch (err) {
         failure = this.failed(key, err);
-        this.log('preço: dados do site falharam', { key, msg: err.message });
+        this.log('preço: dados do site falharam', { key, msg: err.message, url: err.url || '', code: err.code || '', timeout: !!err.timeout, cause: err.cause || '' });
       }
     }
     let old;
@@ -412,7 +493,8 @@ class TradeClient {
       throw failure;
     }
     // Kept only until the failure expires, so the site is asked again then.
-    this.cache.set(key, { at: Date.now() - DATA_TTL_MS + FAIL_TTL_MS, value: old });
+    const failTtl = failure && failure.network ? NETWORK_FAIL_TTL_MS : FAIL_TTL_MS;
+    this.cache.set(key, { at: Date.now() - DATA_TTL_MS + failTtl, value: old });
     return old;
   }
 

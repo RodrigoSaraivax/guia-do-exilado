@@ -230,7 +230,7 @@ app.whenReady().then(() => {
   hudWindow.createHudWindow();
   pobIpc.initPobWorker();
   shared.trade = new TradeClient(dlog);
-  if (shared.config?.price?.enabled !== false) setTimeout(() => shared.trade.warmUp(shared.config?.price?.league || '', shared.config?.ui?.gameNames === 'pt').catch((err) => dlog('preço: aquecimento falhou', { msg: err.message })), 4000);
+  if (shared.config?.price?.enabled !== false) setTimeout(() => shared.trade.warmUp(shared.config?.price?.league || '', shared.config?.ui?.gameNames === 'pt').catch((err) => dlog('preço: aquecimento falhou', { msg: err.message, url: err.url || '', code: err.code || '', timeout: !!err.timeout })), 4000);
   hotkeys.registerHotkeys();
   // --- slot: castles ---
   castlesIpc.startCastles();

@@ -44,7 +44,7 @@ if ! node -e "require('electron')" >/dev/null 2>&1; then
   node node_modules/electron/install.js
 fi
 
-# dist:linux runs the Angular build and then electron-builder --linux AppImage.
+# dist:linux runs the Angular build and then electron-builder --linux AppImage dir.
 npm run dist:linux
 
 APPIMAGE="$(ls -1t release/*.AppImage | head -1)"

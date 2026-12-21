@@ -81,6 +81,7 @@
     "test:security": "node --no-warnings scripts/test-security.mjs",
     "test:linux-paths": "node --no-warnings scripts/test-linux-paths.mjs",
     "test:linux-x11": "node --no-warnings scripts/test-linux-x11.mjs",
+    "test:trade-client": "node --no-warnings scripts/test-trade-client.mjs",
     "test:div-rate": "node --no-warnings scripts/test-div-rate.mjs",
     "test:ninja-uniques": "node --no-warnings scripts/test-ninja-uniques.mjs",
     "test:dataparser-safety": "node --no-warnings scripts/test-dataparser-safety.mjs",
@@ -102,7 +103,7 @@
     "app": "npm run build && electron .",
     "dev": "npm run content && concurrently -k -n ng,electron \"ng serve --port 4300\" \"wait-on http-get://localhost:4300 && node scripts/dev-electron.mjs\"",
     "dist": "npm run build && electron-builder --win",
-    "dist:linux": "npm run build && electron-builder --linux AppImage",
+    "dist:linux": "npm run build && electron-builder --linux AppImage dir --config.compression=normal",
     "dist:dir": "npm run build && electron-builder --win --dir",
     "dist:teste": "npm run build && electron-builder --win portable --config.directories.output=release-teste",
     "icon": "electron scripts/make-icon.cjs"
@@ -207,6 +208,12 @@
       "target": [
         {
           "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "dir",
           "arch": [
             "x64"
           ]
